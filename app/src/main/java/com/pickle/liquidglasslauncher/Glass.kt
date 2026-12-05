@@ -169,7 +169,10 @@ fun GlassSurface(
                     outline = outline,
                     borderAlpha = borderAlpha,
                     glint = glint.floatValue,
-                    drawBackdrop = !blurLive
+                    drawBackdrop = true,
+                    // With live blur we keep a light pre-blurred base underneath, so a pane
+                    // can never come out empty if a driver refuses the RenderEffect blur.
+                    backdropAlpha = if (blurLive) 0.72f else 1f
                 )
                 drawContent()
                 if (ags) {
@@ -204,7 +207,8 @@ fun DrawScope.drawGlassFill(
     outline: Outline? = null,
     borderAlpha: Float = 0.6f,
     glint: Float = 0.5f,
-    drawBackdrop: Boolean = true
+    drawBackdrop: Boolean = true,
+    backdropAlpha: Float = 1f
 ) {
     val w = size.width
     val h = size.height
@@ -225,10 +229,11 @@ fun DrawScope.drawGlassFill(
                 srcSize = IntSize(srcW, srcH),
                 dstOffset = IntOffset.Zero,
                 dstSize = IntSize(w.roundToInt().coerceAtLeast(1), h.roundToInt().coerceAtLeast(1)),
+                alpha = backdropAlpha.coerceIn(0f, 1f),
                 filterQuality = FilterQuality.Low
             )
             // Refraction lift: glass brightens and cools what is behind it.
-            drawRect(Color.White.copy(alpha = 0.055f * refraction))
+            drawRect(Color.White.copy(alpha = 0.055f * refraction * backdropAlpha))
         }
     }
 
