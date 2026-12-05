@@ -69,6 +69,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.BoxScope
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.haze
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -78,6 +80,7 @@ import kotlin.math.roundToInt
 fun LauncherScreen(model: LauncherModel, bridge: SystemBridge) {
     val glint = remember { mutableFloatStateOf(0.52f) }
     val context = androidx.compose.ui.platform.LocalContext.current
+    val hazeState = remember { HazeState() }
 
     LaunchedEffect(model.wallpaperId) {
         val dm = context.resources.displayMetrics
@@ -104,6 +107,7 @@ fun LauncherScreen(model: LauncherModel, bridge: SystemBridge) {
     var appPicker by remember { mutableStateOf(false) }
     var wallpaperPicker by remember { mutableStateOf(false) }
     var showGuide by remember { mutableStateOf(model.consumeGuideFlag()) }
+    var physicsMode by remember { mutableStateOf(false) }
 
     val battery = rememberBattery()
     val pagerState = rememberPagerState(pageCount = { model.pages.size + 1 })
@@ -116,6 +120,7 @@ fun LauncherScreen(model: LauncherModel, bridge: SystemBridge) {
 
     CompositionLocalProvider(
         LocalGlassBackdrop provides backdrop,
+        LocalHazeState provides hazeState,
         LocalGlint provides glint
     ) {
         Box(
@@ -124,14 +129,24 @@ fun LauncherScreen(model: LauncherModel, bridge: SystemBridge) {
                 .background(Color(0xFF02070D))
                 .glintTracker(glint)
         ) {
-            // wallpaper
+            // wallpaper — declared as the Haze source, so glass panes blur the live backdrop
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .then(if (hazeSupported) Modifier.haze(hazeState) else Modifier)
+            ) {
+                if (wallpaper != null) {
+                    Image(
+                        bitmap = wallpaper.full,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+            }
+            // The drifting sheen stays outside the blur source: Haze then keeps a static
+            // backdrop and does not have to re-blur the whole screen every animation frame.
             if (wallpaper != null) {
-                Image(
-                    bitmap = wallpaper.full,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
                 WallpaperShimmer(accent = wallpaper.accent, id = wallpaper.id)
             }
 
@@ -213,7 +228,12 @@ fun LauncherScreen(model: LauncherModel, bridge: SystemBridge) {
                 model = model,
                 bridge = bridge,
                 visible = controlCenter,
-                onClose = { controlCenter = false }
+                onClose = { controlCenter = false },
+                onOpenWallpaper = { wallpaperPicker = true },
+                onOpenPhysics = {
+                    controlCenter = false
+                    physicsMode = true
+                }
             )
             SpotlightOverlay(
                 model = model,
@@ -259,6 +279,17 @@ fun LauncherScreen(model: LauncherModel, bridge: SystemBridge) {
                 bridge = bridge,
                 visible = showGuide,
                 onClose = { showGuide = false }
+            )
+
+            // ---- real rigid-body playground (JBox2D) -------------------------
+            ShakeListener(enabled = !physicsMode && !showGuide) { physicsMode = true }
+            PhysicsPlaygroundOverlay(
+                model = model,
+                items = model.pages.getOrNull(
+                    pagerState.currentPage.coerceIn(0, (model.pages.size - 1).coerceAtLeast(0))
+                ).orEmpty(),
+                visible = physicsMode,
+                onClose = { physicsMode = false }
             )
         }
     }
@@ -447,8 +478,7 @@ private fun AppCell(
     onDragCancel: () -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
-    val scope = rememberCoroutineScope()
-    val tapScale = remember(item.pkg, item.id) { Animatable(1f) }
+    val tapScale = rememberSpringFloat(1f)
     val draggingNow = androidx.compose.runtime.rememberUpdatedState(isDragging)
     val jiggle = rememberInfiniteTransition(label = "jiggle")
     val rot by jiggle.animateFloat(
@@ -501,10 +531,8 @@ private fun AppCell(
                 } else {
                     detectTapGestures(
                         onTap = {
-                            scope.launch {
-                                tapScale.animateTo(0.84f, tween(60))
-                                tapScale.animateTo(1f, spring(dampingRatio = 0.34f, stiffness = 620f))
-                            }
+                            // wired to a real SpringAnimation: overshoot comes from damping, not keyframes
+                            tapScale.bounce(pressed = 0.84f)
                             onTap()
                         },
                         onLongPress = {

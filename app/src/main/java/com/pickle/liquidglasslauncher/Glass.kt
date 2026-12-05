@@ -2,6 +2,7 @@
 
 package com.pickle.liquidglasslauncher
 
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
@@ -50,6 +51,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.hazeChild
 import kotlin.math.roundToInt
 
 /** Pre-blurred wallpaper used to fake the refraction of a glass pane. */
@@ -73,6 +77,15 @@ object LG {
 val LocalGlassBackdrop = compositionLocalOf<GlassBackdrop?> { null }
 
 /**
+ * The live backdrop blurred by Haze. When it is present (Android 12+) every glass pane
+ * blurs whatever is really behind it, every frame, on the GPU.
+ */
+val LocalHazeState = compositionLocalOf<HazeState?> { null }
+
+/** Haze needs API 31 for RenderEffect-backed realtime blur. */
+val hazeSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+/**
  * Finger/scroll driven highlight position (0..1). Read inside draw scope only, so
  * moving the finger repaints glass without recomposing anything.
  */
@@ -90,14 +103,21 @@ fun GlassSurface(
     borderAlpha: Float = 0.65f,
     refraction: Float = 1f,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    liveBlur: Boolean = true,
+    ags: Boolean = false,
+    agsEnergy: Float = 1f,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
     val backdrop = LocalGlassBackdrop.current
     val glint = LocalGlint.current
+    val hazeState = LocalHazeState.current
     val interaction = remember { MutableInteractionSource() }
     var origin by remember { mutableStateOf(IntOffset.Zero) }
+
+    // Real-time GPU blur of the live backdrop, or the pre-blurred bitmap as a fallback.
+    val blurLive = liveBlur && hazeState != null && hazeSupported
 
     val clickModifier: Modifier = when {
         onClick != null && onLongClick != null -> Modifier.combinedClickable(
@@ -122,14 +142,53 @@ fun GlassSurface(
             }
             .clip(shape)
             .then(clickModifier)
+            .then(
+                if (blurLive && hazeState != null) {
+                    Modifier.hazeChild(
+                        state = hazeState,
+                        shape = shape,
+                        style = HazeStyle(
+                            tint = Color.Transparent,
+                            blurRadius = 22.dp,
+                            noiseFactor = 0f
+                        )
+                    )
+                } else Modifier
+            )
             .drawWithContent {
                 val outline = try {
                     shape.createOutline(size, layoutDirection, this)
                 } catch (t: Throwable) {
                     null
                 }
-                drawGlassFill(backdrop, origin, tint, refraction, outline, borderAlpha, glint.floatValue)
+                drawGlassFill(
+                    backdrop = backdrop,
+                    origin = origin,
+                    tint = tint,
+                    refraction = refraction,
+                    outline = outline,
+                    borderAlpha = borderAlpha,
+                    glint = glint.floatValue,
+                    drawBackdrop = !blurLive
+                )
                 drawContent()
+                if (ags) {
+                    val cornerPx = when (val o = outline) {
+                        is Outline.Rounded -> o.roundRect.topLeftCornerRadius.x
+                        else -> 0f
+                    }
+                    with(AgsGlass) {
+                        drawAgsGlass(
+                            bitmap = backdrop?.blurred,
+                            origin = origin,
+                            scaleX = backdrop?.scaleX ?: 0f,
+                            scaleY = backdrop?.scaleY ?: 0f,
+                            cornerPx = cornerPx,
+                            glint = glint.floatValue,
+                            energy = agsEnergy
+                        )
+                    }
+                }
             }
     ) {
         Box(Modifier.padding(contentPadding), content = content)
@@ -144,13 +203,14 @@ fun DrawScope.drawGlassFill(
     refraction: Float,
     outline: Outline? = null,
     borderAlpha: Float = 0.6f,
-    glint: Float = 0.5f
+    glint: Float = 0.5f,
+    drawBackdrop: Boolean = true
 ) {
     val w = size.width
     val h = size.height
     if (w <= 0f || h <= 0f) return
 
-    if (backdrop != null) {
+    if (drawBackdrop && backdrop != null) {
         val img = backdrop.blurred
         val imgW = img.width
         val imgH = img.height

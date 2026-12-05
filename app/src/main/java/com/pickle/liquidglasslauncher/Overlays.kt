@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -114,7 +116,8 @@ fun ControlCenterOverlay(
     bridge: SystemBridge,
     visible: Boolean,
     onClose: () -> Unit,
-    onOpenWallpaper: () -> Unit = { }
+    onOpenWallpaper: () -> Unit = { },
+    onOpenPhysics: () -> Unit = { }
 ) {
     val progress = remember { Animatable(0f) }
     LaunchedEffect(visible) {
@@ -207,11 +210,15 @@ fun ControlCenterOverlay(
                         },
                         CcAction(Glyph.Settings, "設定", false) {
                             bridge.openSettings()
+                        },
+                        CcAction(Glyph.Chip, "物理", false) {
+                            onOpenPhysics()
                         }
                     )
 
-                    // 4 columns × 2 rows
-                    for (row in 0 until 2) {
+                    // 4 columns × N rows
+                    val rows = (tiles.size + 3) / 4
+                    for (row in 0 until rows) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                             for (col in 0 until 4) {
                                 val entry = tiles.getOrNull(row * 4 + col)
@@ -228,7 +235,7 @@ fun ControlCenterOverlay(
                                 }
                             }
                         }
-                        if (row == 0) Spacer(Modifier.height(10.dp))
+                        if (row < rows - 1) Spacer(Modifier.height(10.dp))
                     }
 
                     Spacer(Modifier.height(16.dp))
@@ -269,6 +276,14 @@ fun ControlCenterOverlay(
                             Txt("明るさ・回転の保存には設定権限が必要", size = 9.sp, color = LG.Faint)
                         }
                     }
+                    Spacer(Modifier.height(8.dp))
+                    Txt(
+                        "Built with Pickle AI ・ Haze / JBox2D / AGSL",
+                        size = 8.5.sp,
+                        color = LG.Faint,
+                        align = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }
@@ -292,6 +307,8 @@ private fun CcTile(
 ) {
     val bg = if (on) LG.Cyan.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.13f)
     val fg = if (on) Color(0xFF04212B) else LG.Text
+    val press = rememberSpringFloat(1f)
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     Column(
         modifier.padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -300,16 +317,32 @@ private fun CcTile(
             size = 52.dp,
             tint = bg,
             borderAlpha = if (on) 0.9f else 0.5f,
-            onClick = onClick
+            onClick = {
+                // a real spring: pressed in, then flung back with overshoot
+                press.bounce(pressed = 0.86f)
+                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
         ) {
-            GlyphView(glyph, size = 22.dp, color = fg, stroke = 1.8.dp)
+            Box(Modifier.graphicsLayer {
+                val s = press.value
+                scaleX = s
+                scaleY = s
+            }) {
+                GlyphView(glyph, size = 22.dp, color = fg, stroke = 1.8.dp)
+            }
         }
         Spacer(Modifier.height(6.dp))
         Txt(label, size = 10.sp, color = LG.Sub, align = TextAlign.Center)
     }
 }
 
-/** Horizontal frosted slider (brightness, volume). */
+/**
+ * Horizontal frosted slider (brightness, volume).
+ *
+ * The fill follows the finger directly, while a separate knob rides on a real spring:
+ * let go and it overshoots the value and settles — elastic, not linear.
+ */
 @Composable
 fun GlassSlider(
     value: Float,
@@ -317,13 +350,29 @@ fun GlassSlider(
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val knob = rememberSpringFloat(value.coerceIn(0f, 1f))
+    var dragging by remember { mutableStateOf(false) }
+
+    LaunchedEffect(value, dragging) {
+        if (!dragging) {
+            knob.animateTo(
+                value.coerceIn(0f, 1f),
+                dampingRatio = 0.28f,
+                stiffness = 480f
+            )
+        }
+    }
+
     GlassSurface(
         modifier = modifier.fillMaxWidth().height(54.dp),
         shape = RoundedCornerShape(27.dp),
         tint = Color.White.copy(alpha = 0.10f),
-        borderAlpha = 0.55f
+        borderAlpha = 0.55f,
+        ags = true,
+        agsEnergy = 1.15f
     ) {
-        Box(Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val trackWidth = maxWidth - 40.dp
             // fill
             Box(
                 Modifier
@@ -347,22 +396,58 @@ fun GlassSlider(
                 Spacer(Modifier.weight(1f))
                 Txt("${(value * 100).toInt()}%", size = 11.sp, color = LG.Sub)
             }
+            // spring knob
+            Box(
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .offset(x = 20.dp + trackWidth * knob.value.coerceIn(0f, 1f) - 7.dp)
+                    .size(14.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.92f))
+                    .graphicsLayer {
+                        val stretch = 1f + (knob.velocity() / 9000f).coerceIn(-0.35f, 0.6f)
+                        scaleX = stretch
+                        scaleY = 1f / stretch.coerceAtLeast(0.6f)
+                    }
+            )
             Box(
                 Modifier
                     .fillMaxSize()
                     .pointerInput(Unit) {
                         detectTapGestures { pos ->
-                            if (size.width > 0) onValueChange((pos.x / size.width).coerceIn(0f, 1f))
+                            if (size.width > 0) {
+                                val v = (pos.x / size.width).coerceIn(0f, 1f)
+                                knob.snap(v)
+                                onValueChange(v)
+                            }
                         }
                     }
                     .pointerInput(Unit) {
                         detectDragGestures(
                             onDragStart = { pos ->
-                                if (size.width > 0) onValueChange((pos.x / size.width).coerceIn(0f, 1f))
+                                dragging = true
+                                if (size.width > 0) {
+                                    val v = (pos.x / size.width).coerceIn(0f, 1f)
+                                    knob.snap(v)
+                                    onValueChange(v)
+                                }
                             },
+                            onDragEnd = {
+                                dragging = false
+                                knob.animateTo(
+                                    value.coerceIn(0f, 1f),
+                                    dampingRatio = 0.26f,
+                                    stiffness = 460f
+                                )
+                            },
+                            onDragCancel = { dragging = false },
                             onDrag = { change, _ ->
                                 change.consume()
-                                if (size.width > 0) onValueChange((change.position.x / size.width).coerceIn(0f, 1f))
+                                if (size.width > 0) {
+                                    val v = (change.position.x / size.width).coerceIn(0f, 1f)
+                                    knob.snap(v)
+                                    onValueChange(v)
+                                }
                             }
                         )
                     }
@@ -989,6 +1074,7 @@ fun LauncherGuideOverlay(
                     GuideLine("コントロールセンター", "画面右上の端を下にスワイプ、またはウィジェットのスライダーボタン。")
                     GuideLine("検索", "下の「検索」ピルをタップ、またはホームの空きを下にスワイプ。")
                     GuideLine("編集", "アイコンを長押しでジグルモード。ドラッグで並べ替え、アイコンに重ねるとフォルダ。")
+                    GuideLine("物理モード", "ホームを振るかコントロールセンターの「物理」で、アイコンが重力で落ちて跳ね回ります。弾いて遊べます。")
                     GuideLine("壁紙", "ホームの空きを長押しで壁紙を切り替え。")
                     Spacer(Modifier.height(16.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1016,6 +1102,14 @@ fun LauncherGuideOverlay(
                             }
                         }
                     }
+                    Spacer(Modifier.height(12.dp))
+                    Txt(
+                        "Built with Pickle AI ・ Haze / JBox2D / AGSL",
+                        size = 9.sp,
+                        color = LG.Faint,
+                        align = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }

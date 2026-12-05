@@ -218,6 +218,8 @@ fun TopWidget(
         shape = RoundedCornerShape(30.dp),
         tint = Color.White.copy(alpha = 0.09f),
         contentPadding = PaddingValues(horizontal = 20.dp),
+        ags = true,
+        agsEnergy = 1.15f,
         onClick = { model.cycleWidgetStyle() }
     ) {
         when (style) {
@@ -312,7 +314,9 @@ fun Dock(
             .height(84.dp),
         shape = RoundedCornerShape(34.dp),
         tint = Color.White.copy(alpha = 0.10f),
-        contentPadding = PaddingValues(horizontal = 8.dp)
+        contentPadding = PaddingValues(horizontal = 8.dp),
+        ags = true,
+        agsEnergy = 1.25f
     ) {
         Row(
             Modifier.fillMaxSize(),
@@ -328,8 +332,8 @@ fun Dock(
 
 @Composable
 private fun DockItem(model: LauncherModel, item: HomeItem, key: String) {
-    val scale = remember(key) { Animatable(1f) }
-    val scope = rememberCoroutineScope()
+    // real spring: press sinks the icon, release flings it back with overshoot
+    val scale = rememberSpringFloat(1f)
     Box(
         Modifier
             .size(72.dp)
@@ -338,10 +342,7 @@ private fun DockItem(model: LauncherModel, item: HomeItem, key: String) {
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
             ) {
-                scope.launch {
-                    scale.animateTo(0.82f, tween(70))
-                    scale.animateTo(1f, spring(dampingRatio = 0.34f, stiffness = 640f))
-                }
+                scale.bounce(pressed = 0.8f)
                 model.launch(item.pkg)
             },
         contentAlignment = Alignment.Center
@@ -406,6 +407,7 @@ fun SearchPill(
         tint = Color.White.copy(alpha = 0.12f),
         borderAlpha = 0.55f,
         contentPadding = PaddingValues(horizontal = 16.dp),
+        ags = true,
         onClick = onClick
     ) {
         Row(

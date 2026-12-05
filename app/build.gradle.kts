@@ -39,6 +39,12 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-compose:1.9.0")
+    // Real-time backdrop blur drawn by the GPU (RenderEffect) instead of a pre-blurred bitmap.
+    implementation("dev.chrisbanes.haze:haze:0.7.3")
+    // Real spring physics (SpringAnimation / SpringForce) for taps, flings and sliders.
+    implementation("androidx.dynamicanimation:dynamicanimation-ktx:1.1.0")
+    // Real rigid-body physics: gravity, restitution, friction, collisions for the icon playground.
+    implementation("org.jbox2d:jbox2d-library:2.2.1.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.3")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.3")
     implementation(platform("androidx.compose:compose-bom:2024.06.00"))
