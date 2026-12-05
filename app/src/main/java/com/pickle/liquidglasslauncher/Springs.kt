@@ -82,6 +82,28 @@ class SpringFloat(initial: Float = 0f) {
         )
     }
 
+    /**
+     * Touch-down: sink fast and hold while the finger stays down. High stiffness and
+     * near-critical damping so it reads as "pressed", not as a wobble.
+     */
+    fun pressDown(scale: Float = 0.78f) {
+        animateTo(scale, velocity = -3f, dampingRatio = 0.95f, stiffness = 2400f)
+    }
+
+    /**
+     * Finger up: fling the sprite back past rest. [overshootVelocity] is in units/second,
+     * and at stiffness 760 (ω≈27.5 rad/s) a value of ~9 peaks around 1.13–1.16 — the
+     * visible "プルン" before it settles at 1.0.
+     */
+    fun popUp(overshootVelocity: Float = 9f) {
+        animateTo(1f, velocity = overshootVelocity, dampingRatio = 0.28f, stiffness = 760f)
+    }
+
+    /** Gesture cancelled: come back to rest without the pop. */
+    fun settle() {
+        animateTo(1f, dampingRatio = 0.9f, stiffness = 900f)
+    }
+
     fun snap(v: Float) {
         try {
             animation?.cancel()
@@ -130,12 +152,14 @@ class JellySpring(private val bands: Int = 3) {
         springs.forEachIndexed { i, s ->
             val dir = if (i % 2 == 0) 1f else -1f
             val stiffness = 420f + i * 260f
+            // A velocity kick toward the target, released at zero: the sum of three
+            // out-of-phase springs reads as a liquid ripple that keeps wobbling.
             s.animateTo(
-                strength * dir * (1f - i * 0.22f),
-                dampingRatio = 0.24f + i * 0.05f,
+                0f,
+                velocity = strength * dir * (1f - i * 0.22f) * 26f,
+                dampingRatio = 0.20f + i * 0.06f,
                 stiffness = stiffness
             )
-            s.animateTo(0f, dampingRatio = 0.55f, stiffness = stiffness)
         }
     }
 

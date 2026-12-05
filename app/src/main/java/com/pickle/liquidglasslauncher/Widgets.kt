@@ -18,6 +18,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,7 +48,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -152,6 +156,10 @@ private fun placeholderBrush(seed: String): Brush {
 }
 
 /** App icon with a graceful gradient placeholder while the real icon loads. */
+/**
+ * Every app icon is re-drawn inside the same OS squircle with a glass rim, so Play Store,
+ * Samsung and sticker icons all look like one system's icons.
+ */
 @Composable
 fun AppIcon(
     model: LauncherModel,
@@ -161,32 +169,12 @@ fun AppIcon(
     modifier: Modifier = Modifier
 ) {
     val bmp = model.icons[pkg]
-    val shape = RoundedCornerShape(percent = 27)
-    Box(modifier.size(size)) {
-        if (bmp != null) {
-            Image(
-                bitmap = bmp,
-                contentDescription = label,
-                modifier = Modifier.fillMaxSize().clip(shape),
-                contentScale = ContentScale.Fit
-            )
-        } else {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .clip(shape)
-                    .background(placeholderBrush(label)),
-                contentAlignment = Alignment.Center
-            ) {
-                Txt(
-                    text = label.take(1).uppercase(Locale.getDefault()),
-                    size = (size.value * 0.42f).sp,
-                    color = Color.White.copy(alpha = 0.92f),
-                    weight = FontWeight.SemiBold
-                )
-            }
-        }
-    }
+    SquircleIcon(
+        label = label,
+        size = size,
+        modifier = modifier,
+        bitmap = bmp
+    )
 }
 
 /** Clock + date + battery + memory glass widget at the top of home. */
@@ -304,19 +292,32 @@ private fun ControlButton(onClick: () -> Unit, size: Dp) {
 @Composable
 fun Dock(
     model: LauncherModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onLaunch: ((HomeItem, Float, Float, Float) -> Unit)? = null
 ) {
     val items = model.dock
     if (items.isEmpty()) return
+    val breathe = rememberInfiniteTransition(label = "dockBreathe")
+    val glow by breathe.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(3200, easing = androidx.compose.animation.core.FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "dockGlow"
+    )
     GlassSurface(
         modifier = modifier
             .fillMaxWidth()
-            .height(84.dp),
+            .height(84.dp)
+            .graphicsLayer {
+                val s = 1f + 0.012f * glow
+                scaleX = s
+                scaleY = s
+            },
         shape = RoundedCornerShape(34.dp),
-        tint = Color.White.copy(alpha = 0.10f),
+        tint = Color.White.copy(alpha = 0.10f + 0.03f * glow),
         contentPadding = PaddingValues(horizontal = 8.dp),
         ags = true,
-        agsEnergy = 1.25f
+        agsEnergy = 1.25f + 0.35f * glow
     ) {
         Row(
             Modifier.fillMaxSize(),
@@ -324,26 +325,49 @@ fun Dock(
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             for (item in items) {
-                DockItem(model = model, item = item, key = item.id)
+                DockItem(model = model, item = item, onLaunch = onLaunch)
             }
         }
     }
 }
 
 @Composable
-private fun DockItem(model: LauncherModel, item: HomeItem, key: String) {
-    // real spring: press sinks the icon, release flings it back with overshoot
+private fun DockItem(
+    model: LauncherModel,
+    item: HomeItem,
+    onLaunch: ((HomeItem, Float, Float, Float) -> Unit)? = null
+) {
+    // real spring: the icon sinks under the finger, then pops past 1.0 and settles
     val scale = rememberSpringFloat(1f)
+    var cx by remember { mutableStateOf(0f) }
+    var cy by remember { mutableStateOf(0f) }
+    var side by remember { mutableStateOf(0f) }
+    val scope = rememberCoroutineScope()
     Box(
         Modifier
             .size(72.dp)
+            .onGloballyPositioned { coords ->
+                val b = coords.boundsInRoot()
+                cx = b.center.x
+                cy = b.center.y
+                side = minOf(b.width, b.height).coerceAtLeast(1f)
+            }
             .clip(RoundedCornerShape(22.dp))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) {
-                scale.bounce(pressed = 0.8f)
-                model.launch(item.pkg)
+            .pointerInput(item.id) {
+                detectTapGestures(
+                    onPress = {
+                        scale.pressDown(0.76f)
+                        val released = tryAwaitRelease()
+                        if (released) scale.popUp(10f) else scale.settle()
+                    },
+                    onTap = {
+                        scope.launch {
+                            delay(45)
+                            if (onLaunch != null && !item.isFolder) onLaunch(item, cx, cy, side)
+                            else model.launch(item.pkg)
+                        }
+                    }
+                )
             },
         contentAlignment = Alignment.Center
     ) {

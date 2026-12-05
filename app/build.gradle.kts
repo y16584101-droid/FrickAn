@@ -11,8 +11,8 @@ android {
         applicationId = "com.pickle.liquidglasslauncher"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "3.0.0"
+        versionCode = 4
+        versionName = "4.0.0"
         vectorDrawables { useSupportLibrary = true }
     }
 

@@ -45,9 +45,26 @@ class MainActivity : ComponentActivity() {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = false
         }
+        // The launcher draws its own iOS status bar, island and home indicator, so the
+        // system bars step aside (swipe from the edge still reveals them momentarily).
+        try {
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            controller.hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+            controller.hide(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
+            controller.systemBarsBehavior =
+                androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                window.attributes = window.attributes.apply {
+                    layoutInDisplayCutoutMode =
+                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                }
+            }
+        } catch (t: Throwable) {
+        }
 
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         model = LauncherModel(applicationContext, scope)
+        model.activity = this
         bridge = SystemBridge(applicationContext)
         bridge.activity = this
 

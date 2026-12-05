@@ -69,6 +69,9 @@ class LauncherModel(private val ctx: Context, private val scope: CoroutineScope)
 
     val icons = mutableStateMapOf<String, ImageBitmap>()
 
+    /** The hosting activity, set by MainActivity so launches can carry an ActivityOptions. */
+    var activity: android.app.Activity? = null
+
     var wallpaperId by mutableStateOf(prefs.getString(KEY_WALLPAPER, "deepsea") ?: "deepsea")
         private set
     var widgetStyle by mutableStateOf(prefs.getInt(KEY_WIDGET_STYLE, 0))
@@ -319,7 +322,7 @@ class LauncherModel(private val ctx: Context, private val scope: CoroutineScope)
 
     // ---- actions -----------------------------------------------------------
 
-    fun launch(pkg: String) {
+    fun launch(pkg: String, scaleFrom: android.graphics.Rect? = null) {
         if (pkg.isBlank()) return
         try {
             val intent = pm.getLaunchIntentForPackage(pkg)
@@ -328,7 +331,25 @@ class LauncherModel(private val ctx: Context, private val scope: CoroutineScope)
                 return
             }
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-            ctx.startActivity(intent)
+            val act = activity
+            val options = if (scaleFrom != null && act != null) {
+                try {
+                    android.app.ActivityOptions.makeScaleUpAnimation(
+                        act.window.decorView,
+                        scaleFrom.left,
+                        scaleFrom.top,
+                        scaleFrom.width().coerceAtLeast(1),
+                        scaleFrom.height().coerceAtLeast(1)
+                    ).toBundle()
+                } catch (t: Throwable) {
+                    null
+                }
+            } else null
+            if (act != null && !act.isFinishing) {
+                act.startActivity(intent, options)
+            } else {
+                ctx.startActivity(intent)
+            }
         } catch (t: Throwable) {
             toast("起動できませんでした: ${t.javaClass.simpleName}")
         }

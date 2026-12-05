@@ -5,7 +5,9 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -32,6 +34,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -40,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -62,6 +66,7 @@ import org.jbox2d.dynamics.BodyType
 import org.jbox2d.dynamics.FixtureDef
 import org.jbox2d.dynamics.World
 import org.jbox2d.dynamics.contacts.Contact
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -113,13 +118,14 @@ class PhysicsWorld(
             val col = index % cols
             val row = index / cols
             val x = ((col + 0.5f) * cellW) / PPM
-            val y = ((row + 0.5f) * cellH) / PPM
+            // start above the screen so entering physics is a real drop, not a nudge
+            val y = -0.45f - row * 0.22f - (index % 3) * 0.06f
             val def = BodyDef().apply {
                 type = BodyType.DYNAMIC
                 position = Vec2(x, y)
-                angle = 0f
-                linearDamping = 0.06f
-                angularDamping = 0.22f
+                angle = (index % 5 - 2) * 0.08f
+                linearDamping = 0.05f
+                angularDamping = 0.18f
                 allowSleep = true
                 awake = true
                 fixedRotation = false
@@ -130,7 +136,7 @@ class PhysicsWorld(
                 this.shape = shape
                 density = 1f
                 friction = 0.38f
-                restitution = 0.58f
+                restitution = 0.66f
             }
             body.createFixture(fixture)
             made.add(Entry(item, body))
@@ -162,7 +168,7 @@ class PhysicsWorld(
         val h = heightPx / PPM
         val t = 0.5f
         wall(w / 2f, h + t, w / 2f + t, t)      // floor
-        wall(w / 2f, -t, w / 2f + t, t)         // ceiling
+        wall(w / 2f, -8f, w / 2f + t, t)        // ceiling, far above so icons can drop in
         wall(-t, h / 2f, t, h / 2f + t)         // left
         wall(w + t, h / 2f, t, h / 2f + t)      // right
     }
@@ -238,6 +244,50 @@ class PhysicsWorld(
         }
     }
 
+    /** A gust of random sideways force — the "横風" that makes the drop lively. */
+    fun wind(power: Float = 1f) {
+        try {
+            val rnd = java.util.Random(System.nanoTime())
+            entries.forEach { entry ->
+                if (entry.grabbed) return@forEach
+                entry.body.type = BodyType.DYNAMIC
+                val fx = (rnd.nextFloat() - 0.5f) * 9f * power
+                val fy = (0.4f + rnd.nextFloat() * 0.6f) * 4f * power
+                entry.body.applyLinearImpulse(
+                    Vec2(fx * entry.body.mass, fy * entry.body.mass),
+                    entry.body.worldCenter
+                )
+                entry.body.setAngularVelocity((rnd.nextFloat() - 0.5f) * 9f)
+            }
+        } catch (t: Throwable) {
+        }
+    }
+
+    /** A tap ripple: everything within [radiusPx] is blown away from the touch point. */
+    fun push(at: Offset, power: Float = 1f, radiusPx: Float = 340f) {
+        try {
+            val px = at.x / PPM
+            val py = at.y / PPM
+            val r = radiusPx / PPM
+            entries.forEach { entry ->
+                if (entry.grabbed) return@forEach
+                val dx = entry.body.position.x - px
+                val dy = entry.body.position.y - py
+                val d = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(0.05f)
+                if (d > r) return@forEach
+                val fall = (1f - d / r) * power
+                entry.body.type = BodyType.DYNAMIC
+                entry.body.applyLinearImpulse(
+                    Vec2(dx / d * fall * 14f * entry.body.mass, (dy / d * 0.8f - 0.6f) * fall * 12f * entry.body.mass),
+                    entry.body.worldCenter
+                )
+                entry.body.setAngularVelocity((dx / d) * fall * 6f)
+            }
+            impact = max(impact, 2f)
+        } catch (t: Throwable) {
+        }
+    }
+
     /** Shake the device (or press "ゆらす"): every icon gets a random kick. */
     fun shake(power: Float = 1f) {
         try {
@@ -257,7 +307,7 @@ class PhysicsWorld(
         }
     }
 
-    /** Drops every icon again from the top of the screen. */
+    /** Drops every icon again from above the screen. */
     fun reset() {
         try {
             val cols = 4
@@ -268,10 +318,10 @@ class PhysicsWorld(
                 entry.grabbed = false
                 entry.body.type = BodyType.DYNAMIC
                 entry.body.setTransform(
-                    Vec2(((col + 0.5f) * cellW) / PPM, (row * 0.5f + 0.5f)),
+                    Vec2(((col + 0.5f) * cellW) / PPM, -0.45f - row * 0.22f),
                     0f
                 )
-                entry.body.setLinearVelocity(Vec2(0f, 0f))
+                entry.body.setLinearVelocity(Vec2(0f, 1.5f))
                 entry.body.setAngularVelocity(0f)
             }
         } catch (t: Throwable) {
@@ -335,7 +385,10 @@ fun PhysicsPlaygroundOverlay(
         LaunchedEffect(world, gravIndex) {
             val w = world ?: return@LaunchedEffect
             w.gravityY = gravities[gravIndex].second
-            w.shake(0.55f)
+            // entering physics = a real drop from above, with a sideways gust
+            w.reset()
+            w.wind(1f)
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             var last = 0L
             while (true) {
                 withFrameNanos { now ->
@@ -351,11 +404,46 @@ fun PhysicsPlaygroundOverlay(
             }
         }
 
+        var rippleCenter by remember { mutableStateOf<Offset?>(null) }
+        val rippleP = remember { Animatable(0f) }
+        val fxScope = rememberCoroutineScope()
+
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.18f))
+                .background(Color.Black.copy(alpha = 0.22f))
+                .pointerInput(world) {
+                    detectTapGestures { pos ->
+                        rippleCenter = pos
+                        fxScope.launch {
+                            rippleP.snapTo(0f)
+                            rippleP.animateTo(1f, tween(620))
+                        }
+                        world?.push(pos, 1f)
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    }
+                }
         )
+
+        // tap ripple: two expanding rings, drawn under the icons
+        Canvas(Modifier.fillMaxSize()) {
+            val c = rippleCenter
+            if (c != null && rippleP.value > 0f) {
+                val p = rippleP.value
+                drawCircle(
+                    color = Color.White.copy(alpha = (1f - p) * 0.38f),
+                    radius = p * size.minDimension * 0.62f + 12f,
+                    center = c,
+                    style = Stroke(width = 2f + 11f * (1f - p))
+                )
+                drawCircle(
+                    color = LG.Cyan.copy(alpha = (1f - p) * 0.26f),
+                    radius = p * size.minDimension * 0.46f + 6f,
+                    center = c,
+                    style = Stroke(width = 1.5f + 7f * (1f - p))
+                )
+            }
+        }
 
         val w = world
         if (w != null) {
@@ -435,7 +523,7 @@ fun PhysicsPlaygroundOverlay(
                     Spacer(Modifier.width(7.dp))
                     Column {
                         Txt("物理モード", size = 13.sp, weight = FontWeight.SemiBold)
-                        Txt("振る・弾く・落とす / タップで起動", size = 9.5.sp, color = LG.Sub)
+                        Txt("振る・弾く・タップで波紋", size = 9.5.sp, color = LG.Sub)
                     }
                     Spacer(Modifier.width(12.dp))
                     for ((i, g) in gravities.withIndex()) {
@@ -468,7 +556,8 @@ fun PhysicsPlaygroundOverlay(
                         size = 26.dp,
                         tint = Color.White.copy(alpha = 0.16f),
                         onClick = {
-                            w?.shake(1.4f)
+                            w?.reset()
+                            w?.wind(1.2f)
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         }
                     ) {

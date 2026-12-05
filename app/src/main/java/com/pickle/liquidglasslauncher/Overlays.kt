@@ -95,8 +95,10 @@ private fun SheetContainer(
                 val p = progress.coerceIn(0f, 1f)
                 alpha = p
                 translationY = (1f - p) * shift
-                scaleX = 0.96f + 0.04f * p
-                scaleY = 0.96f + 0.04f * p
+                scaleX = 0.84f + 0.16f * p
+                scaleY = 0.84f + 0.16f * p
+                rotationX = (1f - p) * -12f
+                cameraDistance = 24f * density
                 transformOrigin = TransformOrigin(0.5f, 1f)
             }
             .consumeTaps(),
@@ -117,12 +119,13 @@ fun ControlCenterOverlay(
     visible: Boolean,
     onClose: () -> Unit,
     onOpenWallpaper: () -> Unit = { },
-    onOpenPhysics: () -> Unit = { }
+    onOpenPhysics: () -> Unit = { },
+    onLock: () -> Unit = { }
 ) {
     val progress = remember { Animatable(0f) }
     LaunchedEffect(visible) {
-        if (visible) progress.animateTo(1f, spring(dampingRatio = 0.74f, stiffness = 380f))
-        else progress.animateTo(0f, tween(160))
+        if (visible) progress.animateTo(1f, spring(dampingRatio = 0.52f, stiffness = 360f))
+        else progress.animateTo(0f, tween(150))
     }
     if (progress.value <= 0.003f) return
 
@@ -157,8 +160,10 @@ fun ControlCenterOverlay(
                     val p = progress.value.coerceIn(0f, 1f)
                     alpha = p
                     translationY = -(1f - p) * ccShift
-                    scaleX = 0.94f + 0.06f * p
-                    scaleY = 0.94f + 0.06f * p
+                    scaleX = 0.86f + 0.14f * p
+                    scaleY = 0.86f + 0.14f * p
+                    rotationX = (1f - p) * -10f
+                    cameraDistance = 24f * density
                     transformOrigin = TransformOrigin(0.85f, 0f)
                 }
                 .consumeTaps()
@@ -205,58 +210,57 @@ fun ControlCenterOverlay(
                             onClose()
                             onOpenWallpaper()
                         },
-                        CcAction(Glyph.Home, "標準ホーム", false) {
-                            if (!bridge.openHomeSettings()) model.toast("ホーム設定を開けませんでした")
-                        },
-                        CcAction(Glyph.Settings, "設定", false) {
-                            bridge.openSettings()
-                        },
                         CcAction(Glyph.Chip, "物理", false) {
                             onOpenPhysics()
+                        },
+                        CcAction(Glyph.Moon, "ロック", false) {
+                            onLock()
                         }
                     )
 
-                    // 4 columns × N rows
-                    val rows = (tiles.size + 3) / 4
-                    for (row in 0 until rows) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            for (col in 0 until 4) {
-                                val entry = tiles.getOrNull(row * 4 + col)
-                                if (entry != null) {
-                                    CcTile(
-                                        glyph = entry.glyph,
-                                        label = entry.label,
-                                        on = entry.on,
-                                        onClick = entry.action,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                } else {
-                                    Spacer(Modifier.weight(1f))
+                    // round glass buttons on the left, iOS-style vertical sliders on the right
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            val rows = (tiles.size + 3) / 4
+                            for (row in 0 until rows) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                    for (col in 0 until 4) {
+                                        val entry = tiles.getOrNull(row * 4 + col)
+                                        if (entry != null) {
+                                            CcTile(
+                                                glyph = entry.glyph,
+                                                label = entry.label,
+                                                on = entry.on,
+                                                onClick = entry.action,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        } else {
+                                            Spacer(Modifier.weight(1f))
+                                        }
+                                    }
                                 }
+                                if (row < rows - 1) Spacer(Modifier.height(8.dp))
                             }
                         }
-                        if (row < rows - 1) Spacer(Modifier.height(10.dp))
+                        GlassVSlider(
+                            value = bright,
+                            glyph = Glyph.Sun,
+                            onChange = {
+                                bright = it
+                                bridge.applyBrightness(it)
+                            },
+                            modifier = Modifier.width(62.dp).height(196.dp)
+                        )
+                        GlassVSlider(
+                            value = volume,
+                            glyph = Glyph.Volume,
+                            onChange = {
+                                volume = it
+                                bridge.setVolume(it)
+                            },
+                            modifier = Modifier.width(62.dp).height(196.dp)
+                        )
                     }
-
-                    Spacer(Modifier.height(16.dp))
-
-                    GlassSlider(
-                        value = bright,
-                        glyph = Glyph.Sun,
-                        onValueChange = {
-                            bright = it
-                            bridge.applyBrightness(it)
-                        }
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    GlassSlider(
-                        value = volume,
-                        glyph = Glyph.Volume,
-                        onValueChange = {
-                            volume = it
-                            bridge.setVolume(it)
-                        }
-                    )
 
                     Spacer(Modifier.height(14.dp))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -456,10 +460,104 @@ fun GlassSlider(
     }
 }
 
+/**
+ * An iOS-style vertical glass slider (brightness / volume in the control centre).
+ * The fill follows the finger; a spring-driven knob stretches as it flies.
+ */
+@Composable
+fun GlassVSlider(
+    value: Float,
+    glyph: Glyph,
+    onChange: (Float) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val knob = rememberSpringFloat(value.coerceIn(0f, 1f))
+    var dragging by remember { mutableStateOf(false) }
+    LaunchedEffect(value, dragging) {
+        if (!dragging) knob.animateTo(value.coerceIn(0f, 1f), dampingRatio = 0.28f, stiffness = 480f)
+    }
+    val apply: (Float) -> Unit = { v ->
+        val c = v.coerceIn(0f, 1f)
+        knob.snap(c)
+        onChange(c)
+    }
+    GlassSurface(
+        modifier = modifier,
+        shape = RoundedCornerShape(31.dp),
+        tint = Color.White.copy(alpha = 0.10f),
+        borderAlpha = 0.55f,
+        ags = true,
+        agsEnergy = 1.15f
+    ) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val trackH = (maxHeight - 46.dp).coerceAtLeast(1.dp)
+            // fill from the bottom
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .fillMaxHeight(value.coerceIn(0f, 1f))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.46f),
+                                Color.White.copy(alpha = 0.20f)
+                            )
+                        )
+                    )
+            )
+            // spring knob
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .offset(y = 10.dp - trackH * knob.value.coerceIn(0f, 1f))
+                    .size(width = 46.dp, height = 9.dp)
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(Color.White.copy(alpha = 0.94f))
+                    .graphicsLayer {
+                        val stretch = 1f + (knob.velocity() / 9000f).coerceIn(-0.3f, 0.5f)
+                        scaleX = stretch
+                        scaleY = 1f / stretch.coerceAtLeast(0.6f)
+                    }
+            )
+            Column(
+                Modifier.align(Alignment.TopCenter).padding(top = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                GlyphView(glyph, size = 18.dp, color = LG.Text, stroke = 1.7.dp)
+                Spacer(Modifier.height(4.dp))
+                Txt("${(value * 100).toInt()}%", size = 10.sp, color = LG.Sub)
+            }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        detectTapGestures { pos ->
+                            if (size.height > 0) apply(1f - pos.y / size.height)
+                        }
+                    }
+                    .pointerInput(Unit) {
+                        detectDragGestures(
+                            onDragStart = { pos ->
+                                dragging = true
+                                if (size.height > 0) apply(1f - pos.y / size.height)
+                            },
+                            onDrag = { change, _ ->
+                                change.consume()
+                                if (size.height > 0) apply(1f - change.position.y / size.height)
+                            },
+                            onDragEnd = { dragging = false },
+                            onDragCancel = { dragging = false }
+                        )
+                    }
+            )
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Spotlight
 // ---------------------------------------------------------------------------
-
 @Composable
 fun SpotlightOverlay(
     model: LauncherModel,
@@ -471,7 +569,7 @@ fun SpotlightOverlay(
     LaunchedEffect(visible) {
         if (visible) {
             query = ""
-            progress.animateTo(1f, spring(dampingRatio = 0.78f, stiffness = 460f))
+            progress.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 440f))
         } else {
             progress.animateTo(0f, tween(140))
         }
@@ -500,9 +598,11 @@ fun SpotlightOverlay(
                 .graphicsLayer {
                     val p = progress.value.coerceIn(0f, 1f)
                     alpha = p
-                    translationY = -(1f - p) * 40.dp.toPx()
-                    scaleX = 0.95f + 0.05f * p
-                    scaleY = 0.95f + 0.05f * p
+                    translationY = -(1f - p) * 56.dp.toPx()
+                    scaleX = 0.86f + 0.14f * p
+                    scaleY = 0.86f + 0.14f * p
+                    rotationX = (1f - p) * -8f
+                    cameraDistance = 24f * density
                     transformOrigin = TransformOrigin(0.5f, 0f)
                 }
                 .consumeTaps()
@@ -634,7 +734,7 @@ fun FolderOverlay(
         if (folder != null) {
             shown = folder
             progress.snapTo(0f)
-            progress.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 380f))
+            progress.animateTo(1f, spring(dampingRatio = 0.56f, stiffness = 360f))
         } else {
             progress.animateTo(0f, tween(150))
         }
@@ -653,8 +753,10 @@ fun FolderOverlay(
                 .graphicsLayer {
                     val p = progress.value.coerceIn(0f, 1f)
                     alpha = p
-                    scaleX = 0.72f + 0.28f * p
-                    scaleY = 0.72f + 0.28f * p
+                    scaleX = 0.60f + 0.40f * p
+                    scaleY = 0.60f + 0.40f * p
+                    rotationX = (1f - p) * 16f
+                    cameraDistance = 22f * density
                     transformOrigin = TransformOrigin(0.5f, 0.25f)
                 }
                 .consumeTaps(),

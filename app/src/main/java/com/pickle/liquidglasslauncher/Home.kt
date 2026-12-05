@@ -2,14 +2,12 @@
 
 package com.pickle.liquidglasslauncher
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -33,20 +31,19 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -54,12 +51,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -68,7 +70,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import androidx.compose.foundation.layout.BoxScope
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
 import kotlinx.coroutines.delay
@@ -76,11 +79,22 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
+/** Root-pixel bounds of a home icon, captured so the launch zoom starts from it. */
+private class CellBounds {
+    var cx = 0f
+    var cy = 0f
+    var side = 0f
+}
+
 @Composable
 fun LauncherScreen(model: LauncherModel, bridge: SystemBridge) {
     val glint = remember { mutableFloatStateOf(0.52f) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val hazeState = remember { HazeState() }
+    val density = LocalDensity.current
+    val configuration = LocalConfiguration.current
+    val screenW = with(density) { configuration.screenWidthDp.dp.toPx() }
+    val screenH = with(density) { configuration.screenHeightDp.dp.toPx() }
 
     LaunchedEffect(model.wallpaperId) {
         val dm = context.resources.displayMetrics
@@ -108,14 +122,57 @@ fun LauncherScreen(model: LauncherModel, bridge: SystemBridge) {
     var wallpaperPicker by remember { mutableStateOf(false) }
     var showGuide by remember { mutableStateOf(model.consumeGuideFlag()) }
     var physicsMode by remember { mutableStateOf(false) }
+    var locked by remember { mutableStateOf(true) }
+    var islandOpen by remember { mutableStateOf(false) }
+    var launchFx by remember { mutableStateOf<LaunchFx?>(null) }
+    var resumeTick by remember { mutableIntStateOf(0) }
 
     val battery = rememberBattery()
-    val pagerState = rememberPagerState(pageCount = { model.pages.size + 1 })
+    val now = rememberNow()
+    val freeMem = rememberFreeMemory(model)
+
+    // page 0 = Today View, 1..N = home pages, last = App Library
+    val pagerState = rememberPagerState(initialPage = 1, pageCount = { model.pages.size + 2 })
 
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage + pagerState.currentPageOffsetFraction }.collect { value ->
-            glint.floatValue = (0.25f + value * 0.28f).coerceIn(0f, 1f)
+            glint.floatValue = ((0.15f + value * 0.31f) % 1f).coerceIn(0f, 1f)
         }
+    }
+
+    // Returning from an app: the springboard gathers itself from the outside in.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (!locked) resumeTick++
+    }
+    LaunchedEffect(model.ready) {
+        if (model.ready) {
+            delay(220)
+            resumeTick++
+        }
+    }
+
+    // Launch zoom: expand from the icon, then hand over to the real activity.
+    LaunchedEffect(launchFx) {
+        val f = launchFx ?: return@LaunchedEffect
+        delay(160)
+        model.launch(f.pkg, f.scaleRect())
+        delay(170)
+        launchFx = null
+    }
+
+    val anyOverlay = controlCenter || spotlight || folderOpen != null || menuItem != null ||
+        appPicker || wallpaperPicker || showGuide || physicsMode
+    val homeDepth = rememberSpringFloat(0f)
+    LaunchedEffect(anyOverlay) {
+        homeDepth.animateTo(
+            if (anyOverlay) 1f else 0f,
+            dampingRatio = 0.5f,
+            stiffness = 360f
+        )
+    }
+    // Rounded so the blurred chrome only recomposes a handful of times, never per frame.
+    val blurStep = remember {
+        derivedStateOf { ((homeDepth.value * 16f) / 5f).roundToInt() * 5f }
     }
 
     CompositionLocalProvider(
@@ -144,35 +201,69 @@ fun LauncherScreen(model: LauncherModel, bridge: SystemBridge) {
                     )
                 }
             }
-            // The drifting sheen stays outside the blur source: Haze then keeps a static
-            // backdrop and does not have to re-blur the whole screen every animation frame.
             if (wallpaper != null) {
                 WallpaperShimmer(accent = wallpaper.accent, id = wallpaper.id)
             }
 
-            // home chrome
-            Column(Modifier.fillMaxSize()) {
-                Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
+            // ---- home chrome (recedes and blurs behind any overlay) ----------------
+            if (!locked) Column(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val d = homeDepth.value
+                        scaleX = 1f - 0.06f * d
+                        scaleY = 1f - 0.06f * d
+                        translationY = 12.dp.toPx() * d
+                        alpha = 1f - 0.18f * d
+                    }
+                    .then(
+                        if (android.os.Build.VERSION.SDK_INT >= 31)
+                            Modifier.blur(blurStep.value.dp, BlurredEdgeTreatment.Unbounded)
+                        else Modifier
+                    )
+            ) {
+                Spacer(Modifier.height(42.dp))
                 TopWidget(
                     model = model,
                     battery = battery,
                     onControlCenter = { controlCenter = true },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                 )
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(4.dp))
                 Box(Modifier.weight(1f)) {
                     HorizontalPager(
                         state = pagerState,
                         modifier = Modifier.fillMaxSize(),
                         beyondBoundsPageCount = 1
                     ) { page ->
-                        if (page < model.pages.size) {
-                            HomePage(
+                        when {
+                            page == 0 -> Box(
+                                Modifier.fillMaxSize().pageDepth(pagerState, page)
+                            ) {
+                                TodayView(
+                                    model = model,
+                                    now = now,
+                                    battery = battery,
+                                    freeMem = freeMem,
+                                    onLaunch = { pkg -> model.launch(pkg) },
+                                    onPhysics = { physicsMode = true },
+                                    onWallpaper = { wallpaperPicker = true },
+                                    onControlCenter = { controlCenter = true }
+                                )
+                            }
+                            page <= model.pages.size -> HomePage(
                                 model = model,
-                                pageIndex = page,
+                                pageIndex = page - 1,
+                                pagerState = pagerState,
+                                pagerPage = page,
+                                gatherTrigger = resumeTick,
                                 editMode = editMode,
-                                onTap = { item ->
-                                    if (item.isFolder) folderOpen = item else model.launch(item.pkg)
+                                onTap = { item, cx, cy, side ->
+                                    if (item.isFolder) {
+                                        folderOpen = item
+                                    } else {
+                                        launchFx = LaunchFx(item.pkg, item.label, cx, cy, side)
+                                    }
                                 },
                                 onLongPress = { item ->
                                     menuItem = item
@@ -182,17 +273,18 @@ fun LauncherScreen(model: LauncherModel, bridge: SystemBridge) {
                                 onRemove = { item -> model.removeFromHome(item) },
                                 onSwipeDown = { spotlight = true }
                             )
-                        } else {
-                            AppLibraryPage(model = model, onLaunch = { pkg -> model.launch(pkg) })
+                            else -> Box(
+                                Modifier.fillMaxSize().pageDepth(pagerState, page)
+                            ) {
+                                AppLibraryPage(model = model, onLaunch = { pkg -> model.launch(pkg) })
+                            }
                         }
                     }
                 }
-                PageIndicator(
-                    count = model.pages.size + 1,
-                    current = pagerState.currentPage,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 6.dp)
+                StretchyPageIndicator(
+                    count = model.pages.size + 2,
+                    pagerState = pagerState,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)
                 )
                 if (editMode) {
                     EditToolbar(
@@ -204,22 +296,76 @@ fun LauncherScreen(model: LauncherModel, bridge: SystemBridge) {
                 } else {
                     Row(
                         Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         SearchPill(onClick = { spotlight = true }, modifier = Modifier.width(150.dp))
+                        Spacer(Modifier.width(8.dp))
+                        PhysicsPill(onClick = { physicsMode = true })
                     }
                 }
-                Spacer(Modifier.height(10.dp))
-                Dock(model = model, modifier = Modifier.padding(horizontal = 16.dp))
-                Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
+                Dock(
+                    model = model,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    onLaunch = { item, cx, cy, side ->
+                        if (!item.isFolder) launchFx = LaunchFx(item.pkg, item.label, cx, cy, side)
+                        else unit()
+                    }
+                )
+                Spacer(Modifier.height(26.dp))
             }
+
+            // ---- lock screen (under the status bar, above the springboard) ---------
+            LockScreenOverlay(
+                visible = locked,
+                now = now,
+                battery = battery,
+                freeMem = freeMem,
+                bridge = bridge,
+                topInset = 42.dp,
+                onUnlocked = {
+                    locked = false
+                    resumeTick++
+                }
+            )
+
+            // ---- own status bar, island and home bar ------------------------------
+            IOSStatusBar(
+                now = now,
+                battery = battery,
+                onTap = {
+                    locked = true
+                    islandOpen = false
+                },
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
+            DynamicIsland(
+                now = now,
+                battery = battery,
+                freeMem = freeMem,
+                expanded = islandOpen,
+                onToggle = { islandOpen = !islandOpen },
+                onLock = {
+                    islandOpen = false
+                    locked = true
+                },
+                onPhysics = {
+                    islandOpen = false
+                    physicsMode = true
+                },
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp)
+            )
+            HomeBar(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                activeAlpha = if (physicsMode) 0.5f else 0.9f
+            )
 
             // top-right pull-down handle for the control centre
             ControlCenterHandle(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 8.dp),
+                    .padding(top = 42.dp),
                 onOpen = { controlCenter = true }
             )
 
@@ -233,6 +379,10 @@ fun LauncherScreen(model: LauncherModel, bridge: SystemBridge) {
                 onOpenPhysics = {
                     controlCenter = false
                     physicsMode = true
+                },
+                onLock = {
+                    controlCenter = false
+                    locked = true
                 }
             )
             SpotlightOverlay(
@@ -277,23 +427,27 @@ fun LauncherScreen(model: LauncherModel, bridge: SystemBridge) {
             LauncherGuideOverlay(
                 model = model,
                 bridge = bridge,
-                visible = showGuide,
+                visible = showGuide && !locked,
                 onClose = { showGuide = false }
             )
 
-            // ---- real rigid-body playground (JBox2D) -------------------------
-            ShakeListener(enabled = !physicsMode && !showGuide) { physicsMode = true }
+            // ---- real rigid-body playground (JBox2D) -------------------------------
+            ShakeListener(enabled = !physicsMode && !showGuide && !locked) { physicsMode = true }
             PhysicsPlaygroundOverlay(
                 model = model,
                 items = model.pages.getOrNull(
-                    pagerState.currentPage.coerceIn(0, (model.pages.size - 1).coerceAtLeast(0))
+                    (pagerState.currentPage - 1).coerceIn(0, (model.pages.size - 1).coerceAtLeast(0))
                 ).orEmpty(),
                 visible = physicsMode,
                 onClose = { physicsMode = false }
             )
-        }
+
+            // ---- launch zoom ----------------------------------------
+            LaunchZoomOverlay(fx = launchFx, model = model, screenW = screenW, screenH = screenH)        }
     }
 }
+
+private fun unit() {}
 
 /** Feeds finger position into the shared glint state (draw-phase only, no recomposition). */
 private fun Modifier.glintTracker(glint: androidx.compose.runtime.MutableFloatState): Modifier =
@@ -312,12 +466,32 @@ private fun Modifier.glintTracker(glint: androidx.compose.runtime.MutableFloatSt
         }
     )
 
+/**
+ * 3D depth while swiping: the page tilts away from the finger, shrinks behind the current
+ * page, floats a little and fades — the parallax that makes a pager feel like a carousel
+ * of glass panes instead of a slideshow.
+ */
+private fun Modifier.pageDepth(pagerState: PagerState, page: Int): Modifier = this.graphicsLayer {
+    val off = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
+    val a = kotlin.math.abs(off)
+    cameraDistance = 20f * density
+    rotationY = off * 9f
+    translationX = off * 30.dp.toPx()
+    translationY = a * 14.dp.toPx()
+    scaleX = 1f - a * 0.13f
+    scaleY = 1f - a * 0.13f
+    alpha = (1f - a * 0.55f).coerceIn(0f, 1f)
+}
+
 @Composable
 private fun HomePage(
     model: LauncherModel,
     pageIndex: Int,
+    pagerState: PagerState,
+    pagerPage: Int,
+    gatherTrigger: Int,
     editMode: Boolean,
-    onTap: (HomeItem) -> Unit,
+    onTap: (HomeItem, Float, Float, Float) -> Unit,
     onLongPress: (HomeItem) -> Unit,
     onEmptyLongPress: () -> Unit,
     onRemove: (HomeItem) -> Unit,
@@ -329,11 +503,14 @@ private fun HomePage(
     var folderTarget by remember(pageIndex) { mutableStateOf(-1) }
     val haptics = LocalHapticFeedback.current
     var swipeY by remember { mutableStateOf(0f) }
+    val pressIndex = remember { mutableIntStateOf(-1) }
+    val pressWave = rememberSpringFloat(0f)
 
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .padding(horizontal = 12.dp)
+            .pageDepth(pagerState, pagerPage)
     ) {
         val cols = 4
         val cellW = maxWidth / cols
@@ -372,12 +549,18 @@ private fun HomePage(
                                     model = model,
                                     item = item,
                                     index = idx,
+                                    pageIndex = pageIndex,
+                                    pagerState = pagerState,
+                                    pagerPage = pagerPage,
+                                    gatherTrigger = gatherTrigger,
+                                    pressIndex = pressIndex,
+                                    pressWave = pressWave,
                                     editMode = editMode,
                                     isDragging = dragIndex == idx,
                                     dragOffset = if (dragIndex == idx) dragOffset else androidx.compose.ui.geometry.Offset.Zero,
                                     isHoverTarget = hoverIndex == idx && dragIndex != idx,
                                     isFolderTarget = folderTarget == idx,
-                                    onTap = { onTap(item) },
+                                    onTap = onTap,
                                     onLongPress = { onLongPress(item) },
                                     onRemove = { onRemove(item) },
                                     onDragStart = {
@@ -411,7 +594,6 @@ private fun HomePage(
                 }
             }
 
-            // drag hint
             if (dragIndex >= 0) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     GlassSurface(
@@ -464,12 +646,18 @@ private fun AppCell(
     model: LauncherModel,
     item: HomeItem,
     index: Int,
+    pageIndex: Int,
+    pagerState: PagerState,
+    pagerPage: Int,
+    gatherTrigger: Int,
+    pressIndex: MutableIntState,
+    pressWave: SpringFloat,
     editMode: Boolean,
     isDragging: Boolean,
     dragOffset: androidx.compose.ui.geometry.Offset,
     isHoverTarget: Boolean,
     isFolderTarget: Boolean,
-    onTap: () -> Unit,
+    onTap: (HomeItem, Float, Float, Float) -> Unit,
     onLongPress: () -> Unit,
     onRemove: () -> Unit,
     onDragStart: () -> Unit,
@@ -478,40 +666,87 @@ private fun AppCell(
     onDragCancel: () -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
     val tapScale = rememberSpringFloat(1f)
+    val gather = rememberSpringFloat(0f)
+    val bounds = remember { CellBounds() }
     val draggingNow = androidx.compose.runtime.rememberUpdatedState(isDragging)
     val jiggle = rememberInfiniteTransition(label = "jiggle")
     val rot by jiggle.animateFloat(
-        initialValue = -2.3f,
-        targetValue = 2.3f,
+        initialValue = -2.6f,
+        targetValue = 2.6f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 170 + (index % 4) * 24, easing = LinearEasing),
+            animation = tween(durationMillis = 150 + (index % 4) * 26, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse,
             initialStartOffset = StartOffset((index * 47) % 420)
         ),
         label = "rot"
     )
 
+    // The springboard gather: on unlock / return from an app the icon snaps far outside
+    // its slot (and bigger), then springs home with a stagger, overshooting into place.
+    LaunchedEffect(gatherTrigger) {
+        if (gatherTrigger <= 0) return@LaunchedEffect
+        gather.snap(1f)
+        delay((index % 8) * 26L)
+        gather.animateTo(0f, velocity = -0.4f, dampingRatio = 0.5f, stiffness = 300f)
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .onGloballyPositioned { coords ->
+                val b = coords.boundsInRoot()
+                bounds.cx = b.center.x
+                bounds.cy = b.center.y
+                bounds.side = minOf(b.width, b.height).coerceAtLeast(1f)
+            }
             .offset { if (isDragging) IntOffset(dragOffset.x.roundToInt(), dragOffset.y.roundToInt()) else IntOffset.Zero }
             .zIndex(if (isDragging) 30f else 0f)
             .graphicsLayer {
-                rotationZ = if (editMode && !isDragging) rot else 0f
+                val off = (pagerState.currentPage - pagerPage) + pagerState.currentPageOffsetFraction
+                val wave = off * (1f + (index % 4) * 0.16f)
+                val a = kotlin.math.abs(wave)
+                val g = gather.value
+                val press = pressWave.value
+                val pi = pressIndex.value
+
+                var pushX = 0f
+                var pushY = 0f
+                var pushScale = 1f
+                if (pi >= 0 && pi != index) {
+                    val dc = (index % 4) - (pi % 4)
+                    val dr = (index / 4) - (pi / 4)
+                    val dist = kotlin.math.sqrt((dc * dc + dr * dr).toFloat())
+                    val fall = (1f - dist / 2.1f).coerceAtLeast(0f)
+                    if (fall > 0f) {
+                        pushX = dc * fall * 11.dp.toPx() * press
+                        pushY = dr * fall * 11.dp.toPx() * press
+                        pushScale = 1f - fall * 0.055f * press
+                    }
+                }
+                val dirX = ((index % 4) - 1.5f) / 1.5f
+                val dirY = ((index / 4) - 1.8f) / 2.2f
+
+                cameraDistance = 22f * density
+                translationX = (-wave * 34.dp.toPx()) + dirX * g * 250.dp.toPx() + pushX
+                translationY = (a * 20.dp.toPx()) + dirY * g * 250.dp.toPx() + pushY
+                rotationY = wave * -11f
+                rotationZ = if (editMode && !isDragging) rot else wave * 3.2f
                 val s = when {
                     isDragging -> 1.14f
                     isFolderTarget -> 1.12f
                     isHoverTarget -> 1.06f
-                    else -> tapScale.value
+                    else -> tapScale.value * pushScale * (1f + g * 0.9f) * (1f - a * 0.06f)
                 }
                 scaleX = s
                 scaleY = s
-                alpha = if (isDragging) 0.92f else 1f
+                alpha = if (isDragging) 0.92f
+                else ((1f - a * 0.25f) * (1f - g * 0.5f)).coerceIn(0f, 1f)
             }
             .pointerInput(item.id, editMode) {
                 if (editMode) {
-                    detectTapGestures(onTap = { if (!draggingNow.value) onTap() })
+                    detectTapGestures(onTap = { if (!draggingNow.value) onTap(item, bounds.cx, bounds.cy, bounds.side) })
                 }
             }
             .pointerInput(item.id, editMode) {
@@ -530,10 +765,30 @@ private fun AppCell(
                     )
                 } else {
                     detectTapGestures(
+                        onPress = {
+                            pressIndex.value = index
+                            tapScale.pressDown(0.76f)
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            scope.launch {
+                                pressWave.animateTo(
+                                    1f,
+                                    velocity = 10f,
+                                    dampingRatio = 0.55f,
+                                    stiffness = 950f
+                                )
+                            }
+                            val released = tryAwaitRelease()
+                            if (released) tapScale.popUp(10f) else tapScale.settle()
+                            scope.launch {
+                                pressWave.animateTo(0f, dampingRatio = 0.42f, stiffness = 620f)
+                            }
+                        },
                         onTap = {
-                            // wired to a real SpringAnimation: overshoot comes from damping, not keyframes
-                            tapScale.bounce(pressed = 0.84f)
-                            onTap()
+                            // a beat of the pop before the zoom + activity hand-off
+                            scope.launch {
+                                delay(35)
+                                onTap(item, bounds.cx, bounds.cy, bounds.side)
+                            }
                         },
                         onLongPress = {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -545,6 +800,20 @@ private fun AppCell(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(contentAlignment = Alignment.Center) {
+            // the ripple that pushes the neighbours out from under the finger
+            Box(
+                Modifier
+                    .size(58.dp)
+                    .graphicsLayer {
+                        val f = pressWave.value
+                        val mine = if (pressIndex.value == index) 1f else 0f
+                        scaleX = 1f + f * 1.5f
+                        scaleY = 1f + f * 1.5f
+                        alpha = (1f - f) * 0.30f * mine
+                    }
+                    .clip(CircleShape)
+                    .background(LG.Cyan)
+            )
             if (item.isFolder) {
                 FolderIcon(model = model, folder = item, size = 58.dp)
             } else {
@@ -677,13 +946,36 @@ private fun ToolbarAction(label: String, glyph: Glyph, onClick: () -> Unit) {
     }
 }
 
+/** One-tap entry into the JBox2D playground, right beside the search pill. */
+@Composable
+private fun PhysicsPill(onClick: () -> Unit) {
+    GlassSurface(
+        modifier = Modifier.height(40.dp),
+        shape = RoundedCornerShape(20.dp),
+        tint = LG.Cyan.copy(alpha = 0.16f),
+        borderAlpha = 0.7f,
+        contentPadding = PaddingValues(horizontal = 14.dp),
+        onClick = onClick
+    ) {
+        Row(
+            Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            GlyphView(Glyph.Chip, size = 15.dp, color = LG.Cyan, stroke = 1.7.dp)
+            Spacer(Modifier.width(6.dp))
+            Txt("物理", size = 12.sp, color = LG.Text, weight = FontWeight.Medium)
+        }
+    }
+}
+
 /** Invisible pull-down strip at the top-right that opens the control centre. */
 @Composable
 private fun ControlCenterHandle(modifier: Modifier = Modifier, onOpen: () -> Unit) {
     var dragY by remember { mutableStateOf(0f) }
     Box(
         modifier
-            .size(width = 28.dp, height = 140.dp)
+            .size(width = 30.dp, height = 190.dp)
             .pointerInput(Unit) {
                 detectDragGestures(
                     onDragStart = { dragY = 0f },
