@@ -1,31 +1,27 @@
 package com.pickle.liquidglasslauncher
 
+import android.app.ActivityManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
-import androidx.compose.animation.animateContentSize
+import android.os.Environment
+import android.os.StatFs
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,428 +34,657 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.util.Calendar
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.time.LocalDate
+import java.time.format.TextStyle as JavaTextStyle
 import java.util.Locale
-import kotlin.math.abs
+import kotlin.math.roundToInt
 
-data class BatteryInfo(val percent: Int, val charging: Boolean, val present: Boolean)
+/* ------------------------------------------------------------------------------------ */
+/* Live device readings                                                                  */
+/* ------------------------------------------------------------------------------------ */
 
-private fun parseBattery(intent: Intent?): BatteryInfo {
-    if (intent == null) return BatteryInfo(-1, false, false)
+data class DeviceModel(
+    val batteryPercent: Int = 0,
+    val charging: Boolean = false,
+    val temperatureC: Float = 0f,
+    val freeRamGb: Double = 0.0,
+    val totalRamGb: Double = 0.0,
+    val storageUsedPercent: Int = 0,
+    val storageFreeGb: Double = 0.0
+) {
+    val ramUsedPercent: Int
+        get() = if (totalRamGb > 0.0) (((totalRamGb - freeRamGb) / totalRamGb) * 100).roundToInt() else 0
+}
+
+private data class BatteryReading(
+    val percent: Int = 0,
+    val charging: Boolean = false,
+    val temperatureC: Float = 0f
+)
+
+private fun readBattery(intent: Intent?): BatteryReading {
+    if (intent == null) return BatteryReading()
     val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-    val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+    val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+    val temp = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f
     val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-    val present = intent.getBooleanExtra(BatteryManager.EXTRA_PRESENT, true)
-    val percent = if (level >= 0 && scale > 0) level * 100 / scale else -1
+    val percent = if (level >= 0 && scale > 0) level * 100 / scale else 0
     val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
         status == BatteryManager.BATTERY_STATUS_FULL
-    return BatteryInfo(percent, charging, present)
+    return BatteryReading(percent, charging, temp)
+}
+
+private fun readMemory(context: Context): Pair<Double, Double> = try {
+    val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+    val info = ActivityManager.MemoryInfo()
+    manager.getMemoryInfo(info)
+    val gb = 1024.0 * 1024.0 * 1024.0
+    Pair(info.availMem / gb, info.totalMem / gb)
+} catch (t: Throwable) {
+    Pair(0.0, 0.0)
+}
+
+private fun readStorage(): Pair<Int, Double> = try {
+    val stat = StatFs(Environment.getDataDirectory().path)
+    val total = stat.blockCountLong * stat.blockSizeLong
+    val free = stat.availableBlocksLong * stat.blockSizeLong
+    val gb = 1024.0 * 1024.0 * 1024.0
+    Pair(if (total > 0) (((total - free) * 100) / total).toInt() else 0, free / gb)
+} catch (t: Throwable) {
+    Pair(0, 0.0)
 }
 
 @Composable
-fun rememberBattery(): BatteryInfo {
-    val ctx = LocalContext.current
-    var info by remember { mutableStateOf(BatteryInfo(-1, false, false)) }
-    DisposableEffect(ctx) {
+fun rememberDeviceModel(): DeviceModel {
+    val context = LocalContext.current
+    var battery by remember {
+        mutableStateOf(readBattery(context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))))
+    }
+    DisposableEffect(context) {
         val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context?, intent: Intent?) {
-                info = parseBattery(intent)
+                battery = readBattery(intent)
             }
         }
-        try {
-            val sticky = ctx.registerReceiver(null, filter)
-            if (sticky != null) info = parseBattery(sticky)
-        } catch (t: Throwable) {
-        }
-        try {
-            ContextCompat.registerReceiver(ctx, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
-        } catch (t: Throwable) {
-        }
-        onDispose {
-            try {
-                ctx.unregisterReceiver(receiver)
-            } catch (t: Throwable) {
-            }
-        }
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        onDispose { context.unregisterReceiver(receiver) }
     }
-    return info
-}
-
-@Composable
-fun rememberFreeMemory(model: LauncherModel): String {
-    var text by remember { mutableStateOf(model.freeMemoryText()) }
-    LaunchedEffect(Unit) {
+    val memory by produceState(initialValue = readMemory(context), context) {
         while (true) {
-            text = model.freeMemoryText()
-            delay(5000)
+            value = readMemory(context)
+            delay(10_000)
         }
     }
-    return text
-}
-
-@Composable
-fun rememberNow(): Calendar {
-    var now by remember { mutableStateOf(Calendar.getInstance()) }
-    LaunchedEffect(Unit) {
+    val storage by produceState(initialValue = readStorage()) {
         while (true) {
-            val c = Calendar.getInstance()
-            if (c.get(Calendar.MINUTE) != now.get(Calendar.MINUTE) ||
-                c.get(Calendar.HOUR_OF_DAY) != now.get(Calendar.HOUR_OF_DAY)
-            ) {
-                now = c
-            }
-            delay(1000)
+            value = readStorage()
+            delay(30_000)
         }
     }
-    return now
+    return DeviceModel(
+        batteryPercent = battery.percent,
+        charging = battery.charging,
+        temperatureC = battery.temperatureC,
+        freeRamGb = memory.first,
+        totalRamGb = memory.second,
+        storageUsedPercent = storage.first,
+        storageFreeGb = storage.second
+    )
 }
 
-fun formatTime(c: Calendar): String =
-    String.format(Locale.US, "%d:%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE))
+/* ------------------------------------------------------------------------------------ */
+/* Weather (Open-Meteo, no key, cached for 30 minutes)                                   */
+/* ------------------------------------------------------------------------------------ */
 
-fun formatDate(c: Calendar): String {
-    val dow = listOf("日", "月", "火", "水", "木", "金", "土")[c.get(Calendar.DAY_OF_WEEK) - 1]
-    return "${c.get(Calendar.MONTH) + 1}月${c.get(Calendar.DAY_OF_MONTH)}日(${dow})"
+data class WeatherNow(val temperature: Int, val glyph: String)
+
+private object WeatherCache {
+    var value: WeatherNow? = null
+    var fetchedAt: Long = 0L
 }
 
-private fun placeholderBrush(seed: String): Brush {
-    val h = (abs(seed.hashCode()) % 360).toFloat()
-    return Brush.linearGradient(
-        listOf(
-            Color.hsl(h, 0.55f, 0.58f),
-            Color.hsl((h + 45f) % 360f, 0.60f, 0.36f)
+private fun glyphFor(code: Int): String = when (code) {
+    0, 1 -> "☀︎"
+    2, 3 -> "⛅︎"
+    45, 48 -> "≋"
+    51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82 -> "☂︎"
+    71, 73, 75, 77, 85, 86 -> "❄︎"
+    95, 96, 99 -> "⚡︎"
+    else -> "☁︎"
+}
+
+private suspend fun fetchWeather(): WeatherNow? = withContext(Dispatchers.IO) {
+    try {
+        val url = URL(
+            "https://api.open-meteo.com/v1/forecast?latitude=32.8072&longitude=129.8421" +
+                "&current=temperature_2m,weather_code&timezone=Asia%2FTokyo"
         )
-    )
+        val connection = url.openConnection() as HttpURLConnection
+        connection.connectTimeout = 3500
+        connection.readTimeout = 3500
+        val body = connection.inputStream.bufferedReader().use { it.readText() }
+        connection.disconnect()
+        val current = JSONObject(body).getJSONObject("current")
+        val temp = current.getDouble("temperature_2m").roundToInt()
+        val code = current.getInt("weather_code")
+        WeatherNow(temp, glyphFor(code))
+    } catch (t: Throwable) {
+        null
+    }
 }
 
-/** App icon with a graceful gradient placeholder while the real icon loads. */
-/**
- * Every app icon is re-drawn inside the same OS squircle with a glass rim, so Play Store,
- * Samsung and sticker icons all look like one system's icons.
- */
 @Composable
-fun AppIcon(
-    model: LauncherModel,
-    pkg: String,
-    label: String,
-    size: Dp,
-    modifier: Modifier = Modifier
-) {
-    val bmp = model.icons[pkg]
-    SquircleIcon(
-        label = label,
-        size = size,
-        modifier = modifier,
-        bitmap = bmp
-    )
+fun rememberWeather(): WeatherNow? {
+    val state = produceState(initialValue = WeatherCache.value) {
+        val fresh = System.currentTimeMillis() - WeatherCache.fetchedAt < 30 * 60 * 1000L
+        if (!fresh || WeatherCache.value == null) {
+            val fetched = fetchWeather()
+            if (fetched != null) {
+                WeatherCache.value = fetched
+                WeatherCache.fetchedAt = System.currentTimeMillis()
+            }
+        }
+        value = WeatherCache.value
+        while (true) {
+            delay(30 * 60 * 1000L)
+            val fetched = fetchWeather()
+            if (fetched != null) {
+                WeatherCache.value = fetched
+                WeatherCache.fetchedAt = System.currentTimeMillis()
+                value = fetched
+            }
+        }
+    }
+    return state.value
 }
 
-/** Clock + date + battery + memory glass widget at the top of home. */
-@Composable
-fun TopWidget(
-    model: LauncherModel,
-    battery: BatteryInfo,
-    onControlCenter: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val now = rememberNow()
-    val freeMem = rememberFreeMemory(model)
-    val style = model.widgetStyle
-    val height by animateFloatAsState(
-        targetValue = when (style) {
-            2 -> 66f
-            1 -> 86f
-            else -> 122f
-        },
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = 320f),
-        label = "widgetHeight"
-    )
+/* ------------------------------------------------------------------------------------ */
+/* DeviceInfo widget                                                                     */
+/* ------------------------------------------------------------------------------------ */
 
-    GlassSurface(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height.dp)
-            .animateContentSize(),
-        shape = RoundedCornerShape(30.dp),
-        tint = Color.White.copy(alpha = 0.09f),
-        contentPadding = PaddingValues(horizontal = 20.dp),
-        ags = true,
-        agsEnergy = 1.15f,
-        onClick = { model.cycleWidgetStyle() }
-    ) {
-        when (style) {
-            1 -> Row(
-                Modifier.fillMaxSize(),
+@Composable
+fun DeviceInfoWidget(model: DeviceModel, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        CardSurface(
+            color = UI.Card,
+            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Txt(formatTime(now), size = 32.sp, weight = FontWeight.Light, letterSpacing = (-0.5).sp)
-                Spacer(Modifier.width(10.dp))
-                Txt(formatDate(now), size = 12.sp, color = LG.Sub)
-                Spacer(Modifier.weight(1f))
-                BatteryPill(battery)
-                Spacer(Modifier.width(8.dp))
-                Txt("空き $freeMem", size = 11.sp, color = LG.Sub)
-                Spacer(Modifier.width(10.dp))
-                ControlButton(onControlCenter, 34.dp)
-            }
-            2 -> Row(
-                Modifier.fillMaxSize(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Txt(formatTime(now), size = 28.sp, weight = FontWeight.Light)
-                Spacer(Modifier.weight(1f))
-                GlyphView(Glyph.Sparkle, size = 16.dp, color = LG.Cyan.copy(alpha = 0.9f))
-                Spacer(Modifier.width(8.dp))
-                Txt("Liquid Glass", size = 12.sp, color = LG.Sub)
-            }
-            else -> Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Txt(
-                        formatTime(now),
-                        size = 46.sp,
-                        weight = FontWeight.Light,
-                        letterSpacing = (-1.5).sp
+                BatteryRing(
+                    percent = model.batteryPercent,
+                    charging = model.charging,
+                    modifier = Modifier.size(38.dp)
+                )
+                Spacer(Modifier.width(11.dp))
+                Column {
+                    Text(
+                        text = "バッテリー ${model.batteryPercent}%",
+                        style = TextStyle(
+                            color = UI.Text,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Spacer(Modifier.height(2.dp))
-                    Txt(formatDate(now), size = 13.sp, color = LG.Sub)
-                    Spacer(Modifier.height(10.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        GlyphView(Glyph.Chip, size = 13.dp, color = LG.Sub)
-                        Spacer(Modifier.width(6.dp))
-                        Txt("空きメモリ $freeMem", size = 11.sp, color = LG.Sub)
-                    }
-                }
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.Center) {
-                    BatteryPill(battery, big = true)
-                    Spacer(Modifier.height(12.dp))
-                    ControlButton(onControlCenter, 40.dp)
+                    Text(
+                        text = "温度 ${String.format(Locale.US, "%.1f", model.temperatureC)}℃ ・ 空きRAM ${String.format(Locale.US, "%.1f", model.freeRamGb)}GB",
+                        style = TextStyle(color = UI.TextDim, fontSize = 9.5.sp, fontWeight = FontWeight.Medium),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun BatteryPill(battery: BatteryInfo, big: Boolean = false) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        if (battery.charging) {
-            GlyphView(Glyph.Flash, size = if (big) 15.dp else 12.dp, color = LG.Cyan)
-            Spacer(Modifier.width(3.dp))
-        } else {
-            GlyphView(Glyph.Battery, size = if (big) 17.dp else 14.dp, color = LG.Sub)
-            Spacer(Modifier.width(5.dp))
-        }
-        Txt(
-            if (battery.percent >= 0) "${battery.percent}%" else "—",
-            size = if (big) 17.sp else 12.sp,
-            color = LG.Text,
-            weight = if (big) FontWeight.Medium else FontWeight.Normal
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = "DeviceInfo",
+            style = TextStyle(color = UI.TextFaint, fontSize = 9.sp),
+            modifier = Modifier.padding(start = 4.dp)
         )
     }
 }
 
 @Composable
-private fun ControlButton(onClick: () -> Unit, size: Dp) {
-    GlassCircle(size = size, tint = Color.White.copy(alpha = 0.14f), onClick = onClick) {
-        GlyphView(Glyph.Sliders, size = size * 0.5f, color = LG.Text)
+private fun BatteryRing(percent: Int, charging: Boolean, modifier: Modifier = Modifier) {
+    val tint = when {
+        charging -> Color(0xFF7DD3A0)
+        percent <= 15 -> Color(0xFFFF7A7A)
+        percent <= 40 -> Color(0xFFFFC46B)
+        else -> Color(0xFF8AE0A8)
     }
-}
-
-/** Floating Liquid Glass dock with the user's four favourite apps. */
-@Composable
-fun Dock(
-    model: LauncherModel,
-    modifier: Modifier = Modifier,
-    onLaunch: ((HomeItem, Float, Float, Float) -> Unit)? = null
-) {
-    val items = model.dock
-    if (items.isEmpty()) return
-    val breathe = rememberInfiniteTransition(label = "dockBreathe")
-    val glow by breathe.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(3200, easing = androidx.compose.animation.core.FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "dockGlow"
-    )
-    GlassSurface(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(84.dp)
-            .graphicsLayer {
-                val s = 1f + 0.012f * glow
-                scaleX = s
-                scaleY = s
-            },
-        shape = RoundedCornerShape(34.dp),
-        tint = Color.White.copy(alpha = 0.10f + 0.03f * glow),
-        contentPadding = PaddingValues(horizontal = 8.dp),
-        ags = true,
-        agsEnergy = 1.25f + 0.35f * glow
-    ) {
-        Row(
-            Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            for (item in items) {
-                DockItem(model = model, item = item, onLaunch = onLaunch)
-            }
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val stroke = 3.5.dp.toPx()
+            val inset = stroke / 2f
+            drawArc(
+                color = Color.White.copy(alpha = 0.14f),
+                startAngle = -90f,
+                sweepAngle = 360f,
+                useCenter = false,
+                style = Stroke(width = stroke, cap = StrokeCap.Round),
+                topLeft = Offset(inset, inset),
+                size = Size(size.width - stroke, size.height - stroke)
+            )
+            drawArc(
+                color = tint,
+                startAngle = -90f,
+                sweepAngle = 360f * (percent.coerceIn(0, 100) / 100f),
+                useCenter = false,
+                style = Stroke(width = stroke, cap = StrokeCap.Round),
+                topLeft = Offset(inset, inset),
+                size = Size(size.width - stroke, size.height - stroke)
+            )
         }
-    }
-}
-
-@Composable
-private fun DockItem(
-    model: LauncherModel,
-    item: HomeItem,
-    onLaunch: ((HomeItem, Float, Float, Float) -> Unit)? = null
-) {
-    // real spring: the icon sinks under the finger, then pops past 1.0 and settles
-    val scale = rememberSpringFloat(1f)
-    var cx by remember { mutableStateOf(0f) }
-    var cy by remember { mutableStateOf(0f) }
-    var side by remember { mutableStateOf(0f) }
-    val scope = rememberCoroutineScope()
-    Box(
-        Modifier
-            .size(72.dp)
-            .onGloballyPositioned { coords ->
-                val b = coords.boundsInRoot()
-                cx = b.center.x
-                cy = b.center.y
-                side = minOf(b.width, b.height).coerceAtLeast(1f)
-            }
-            .clip(RoundedCornerShape(22.dp))
-            .pointerInput(item.id) {
-                detectTapGestures(
-                    onPress = {
-                        scale.pressDown(0.76f)
-                        val released = tryAwaitRelease()
-                        if (released) scale.popUp(10f) else scale.settle()
-                    },
-                    onTap = {
-                        scope.launch {
-                            delay(45)
-                            if (onLaunch != null && !item.isFolder) onLaunch(item, cx, cy, side)
-                            else model.launch(item.pkg)
-                        }
-                    }
-                )
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        AppIcon(
-            model = model,
-            pkg = item.pkg,
-            label = item.label,
-            size = 54.dp,
-            modifier = Modifier.graphicsLayer {
-                scaleX = scale.value
-                scaleY = scale.value
-            }
+        Text(
+            text = if (charging) "⚡" else "${percent}",
+            style = TextStyle(color = UI.Text, fontSize = if (charging) 13.sp else 10.sp, fontWeight = FontWeight.Bold)
         )
     }
 }
 
-/** Page indicator dots; the current page grows into a glass capsule. */
-@Composable
-fun PageIndicator(
-    count: Int,
-    current: Int,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier,
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        for (i in 0 until count) {
-            val selected = i == current
-            val w by animateFloatAsState(
-                targetValue = if (selected) 18f else 6f,
-                animationSpec = spring(dampingRatio = 0.65f, stiffness = 500f),
-                label = "dotW"
-            )
-            val a by animateFloatAsState(
-                targetValue = if (selected) 0.95f else 0.35f,
-                animationSpec = tween(220),
-                label = "dotA"
-            )
-            Box(
-                Modifier
-                    .padding(horizontal = 3.dp)
-                    .size(width = w.dp, height = 6.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(Color.White.copy(alpha = a))
-            )
-        }
-    }
-}
+/* ------------------------------------------------------------------------------------ */
+/* Two-app widget                                                                        */
+/* ------------------------------------------------------------------------------------ */
 
-/** The Spotlight entry pill that sits above the dock. */
 @Composable
-fun SearchPill(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    GlassSurface(
-        modifier = modifier.height(40.dp),
+fun TwoAppsWidget(apps: List<AppEntry>, icons: Map<String, ImageBitmap>, onOpen: (AppEntry) -> Unit, modifier: Modifier = Modifier) {
+    CardSurface(
+        color = UI.Card,
         shape = RoundedCornerShape(20.dp),
-        tint = Color.White.copy(alpha = 0.12f),
-        borderAlpha = 0.55f,
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        ags = true,
-        onClick = onClick
+        modifier = modifier.fillMaxWidth()
     ) {
         Row(
-            Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            GlyphView(Glyph.Search, size = 15.dp, color = LG.Sub, stroke = 1.6.dp)
-            Spacer(Modifier.width(7.dp))
-            Txt("検索", size = 13.sp, color = LG.Sub)
+            for (entry in apps.take(2)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    val icon = icons[entry.key]
+                    if (icon != null) {
+                        Image(
+                            bitmap = icon,
+                            contentDescription = entry.label,
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(11.dp)),
+                            contentScale = ContentScale.Fit
+                        )
+                    } else {
+                        Box(
+                            Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(labelAccent(entry.label))
+                        )
+                    }
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = entry.label,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = TextStyle(color = UI.TextDim, fontSize = 9.sp)
+                    )
+                }
+            }
         }
     }
 }
 
-/** Tiny pulsing ring used on the "new app installed" style badges. */
+/* ------------------------------------------------------------------------------------ */
+/* Flip stack widget                                                                     */
+/* ------------------------------------------------------------------------------------ */
+
+/**
+ * Three cards in one 2x2 tile. Swiping up flips the top card away in 3D and brings the
+ * next one forward; swiping down flips back.
+ */
 @Composable
-fun PulseDot(color: Color, size: Dp = 8.dp, modifier: Modifier = Modifier) {
-    val t = rememberInfiniteTransition(label = "pulse")
-    val a by t.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
-        label = "pulseA"
+fun StackWidget(
+    model: DeviceModel,
+    dock: List<AppEntry>,
+    icons: Map<String, ImageBitmap>,
+    modifier: Modifier = Modifier
+) {
+    val drag = remember { mutableFloatStateOf(0f) }
+    val anim = remember { Animatable(0f) }
+    var index by remember { mutableIntStateOf(0) }
+    var direction by remember { mutableIntStateOf(1) }
+    val scope = rememberCoroutineScope()
+    val progress = if (drag.floatValue != 0f) drag.floatValue * direction else anim.value
+    val count = 3
+
+    val cards = listOf<@Composable () -> Unit>(
+        { SuggestCard(dock = dock, icons = icons) },
+        { DateCard() },
+        { SystemCard(model = model) }
     )
+
     Box(
         modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(color.copy(alpha = a))
-    )
+            .pointerInput(Unit) {
+                detectVerticalDragGestures(
+                    onDragStart = { },
+                    onDragEnd = {
+                        val start = drag.floatValue
+                        scope.launch {
+                            if (start > 0.3f || start < -0.3f) {
+                                direction = if (start > 0f) 1 else -1
+                                anim.snapTo(if (start > 0f) start else -start)
+                                anim.animateTo(1f, tween(190, easing = FastOutSlowInEasing))
+                                index = (index + direction + count) % count
+                                anim.snapTo(0f)
+                            } else {
+                                anim.snapTo(if (start > 0f) start else -start)
+                                anim.animateTo(0f, spring(dampingRatio = 0.75f, stiffness = 600f))
+                            }
+                            drag.floatValue = 0f
+                        }
+                    },
+                    onDragCancel = {
+                        scope.launch {
+                            anim.snapTo(if (drag.floatValue > 0f) drag.floatValue else -drag.floatValue)
+                            anim.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 700f))
+                            drag.floatValue = 0f
+                        }
+                    }
+                ) { _, delta ->
+                    drag.floatValue = (drag.floatValue + delta / 240f).coerceIn(-1f, 1f)
+                    if (drag.floatValue > 0f) direction = 1 else if (drag.floatValue < 0f) direction = -1
+                }
+            }
+    ) {
+        // Drawn back to front. `depth` is the card's slot; `distance` its fractional position.
+        for (depth in count - 1 downTo 1) {
+            StackLayer(
+                distance = depth - progress,
+                content = cards[(index + depth) % count]
+            )
+        }
+        if (progress < -0.001f) {
+            // Flipping backwards: the previous card folds down from behind.
+            StackLayer(
+                distance = -1f - progress,
+                content = cards[(index - 1 + count) % count]
+            )
+        }
+        StackLayer(distance = -progress, content = cards[index])
+    }
+}
+
+@Composable
+private fun StackLayer(distance: Float, content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val shift = with(density) { 9.dp.toPx() }
+    val clamped = distance.coerceIn(-1.2f, 2.2f)
+    val scale = 1f - 0.05f * clamped
+    val alpha = if (clamped < 0f) {
+        (1f + clamped * 0.5f).coerceIn(0.1f, 1f)
+    } else {
+        (1f - 0.42f * clamped).coerceIn(0.1f, 1f)
+    }
+    val rotation = if (clamped < 0f) 82f * (-clamped) else 0f
+    Box(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                this.alpha = alpha
+                translationY = clamped * shift
+                rotationX = rotation
+                cameraDistance = 14f * density.density
+            }
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun CardBody(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    CardSurface(
+        color = UI.CardSoft,
+        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 13.dp, vertical = 11.dp),
+            content = content
+        )
+    }
+}
+
+@Composable
+private fun SuggestCard(dock: List<AppEntry>, icons: Map<String, ImageBitmap>) {
+    CardBody {
+        Text(
+            text = "よく使うアプリ",
+            style = TextStyle(color = UI.Text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (entry in dock.take(4)) {
+                val icon = icons[entry.key]
+                if (icon != null) {
+                    Image(
+                        bitmap = icon,
+                        contentDescription = entry.label,
+                        modifier = Modifier.size(30.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                } else {
+                    Box(
+                        Modifier
+                            .size(30.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(labelAccent(entry.label))
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Text(
+            text = "上下にスワイプで切り替え",
+            style = TextStyle(color = UI.TextFaint, fontSize = 8.5.sp)
+        )
+    }
+}
+
+@Composable
+private fun DateCard() {
+    val today = LocalDate.now()
+    val weekday = today.dayOfWeek.getDisplayName(JavaTextStyle.SHORT, Locale.JAPANESE)
+    val week = listOf("月", "火", "水", "木", "金", "土", "日")
+    CardBody {
+        Text(
+            text = "今日",
+            style = TextStyle(color = UI.TextDim, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+        )
+        Spacer(Modifier.height(2.dp))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = "${today.monthValue}/${today.dayOfMonth}",
+                style = TextStyle(color = UI.Text, fontSize = 26.sp, fontWeight = FontWeight.Light)
+            )
+            Spacer(Modifier.width(5.dp))
+            Text(
+                text = "($weekday)",
+                style = TextStyle(color = UI.TextDim, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            for ((i, label) in week.withIndex()) {
+                val active = (i + 1) == today.dayOfWeek.value
+                Box(
+                    Modifier
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(if (active) Color.White.copy(alpha = 0.16f) else Color.Transparent),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        style = TextStyle(
+                            color = if (active) UI.Text else UI.TextFaint,
+                            fontSize = 8.5.sp,
+                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
+                        )
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SystemCard(model: DeviceModel) {
+    CardBody {
+        Text(
+            text = "システム",
+            style = TextStyle(color = UI.TextDim, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+        )
+        Spacer(Modifier.height(9.dp))
+        MeterRow(
+            label = "メモリ",
+            fraction = model.ramUsedPercent / 100f,
+            caption = "${String.format(Locale.US, "%.1f", model.freeRamGb)}GB 空き"
+        )
+        Spacer(Modifier.height(9.dp))
+        MeterRow(
+            label = "ストレージ",
+            fraction = model.storageUsedPercent / 100f,
+            caption = "${String.format(Locale.US, "%.0f", model.storageFreeGb)}GB 空き"
+        )
+    }
+}
+
+@Composable
+private fun MeterRow(label: String, fraction: Float, caption: String) {
+    Column {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = label,
+                style = TextStyle(color = UI.Text, fontSize = 9.5.sp, fontWeight = FontWeight.Medium)
+            )
+            Spacer(Modifier.weight(1f))
+            Text(text = caption, style = TextStyle(color = UI.TextFaint, fontSize = 8.sp))
+        }
+        Spacer(Modifier.height(4.dp))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(4.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.12f))
+        ) {
+            Box(
+                Modifier
+                    .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                    .fillMaxHeight()
+                    .background(Color(0xFF9AC7FF))
+            )
+        }
+    }
+}
+
+/* ------------------------------------------------------------------------------------ */
+/* Clock header                                                                          */
+/* ------------------------------------------------------------------------------------ */
+
+@Composable
+fun ClockHeader(modifier: Modifier = Modifier) {
+    val weather = rememberWeather()
+    val now by produceState(initialValue = java.time.LocalDateTime.now()) {
+        while (true) {
+            value = java.time.LocalDateTime.now()
+            delay(millisUntilNextMinute())
+        }
+    }
+    val weekday = now.dayOfWeek.getDisplayName(JavaTextStyle.SHORT, Locale.JAPANESE)
+    Column(modifier.padding(start = 4.dp)) {
+        Text(
+            text = String.format(Locale.US, "%02d:%02d", now.hour, now.minute),
+            style = TextStyle(
+                color = Color(0xFFE9EEF5),
+                fontSize = 62.sp,
+                fontWeight = FontWeight.Light,
+                letterSpacing = (-2).sp,
+                shadow = androidx.compose.ui.graphics.Shadow(Color(0x80000000), Offset(0f, 2f), 10f)
+            )
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "${now.monthValue}月${now.dayOfMonth}日($weekday)",
+                style = TextStyle(
+                    color = UI.TextDim,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    shadow = androidx.compose.ui.graphics.Shadow(Color(0x80000000), Offset(0f, 1f), 6f)
+                )
+            )
+            if (weather != null) {
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = weather.glyph,
+                    style = TextStyle(color = UI.TextDim, fontSize = 12.sp)
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = "${weather.temperature}°",
+                    style = TextStyle(color = UI.TextDim, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
+                )
+            }
+        }
+    }
+}
+
+private fun millisUntilNextMinute(): Long {
+    val now = java.time.LocalDateTime.now()
+    return 60_000L - (now.second * 1000L + now.nano / 1_000_000L) + 30L
 }
