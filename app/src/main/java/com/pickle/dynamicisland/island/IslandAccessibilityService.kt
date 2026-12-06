@@ -336,12 +336,51 @@ class IslandAccessibilityService : AccessibilityService() {
         )
         params.gravity = Gravity.TOP or Gravity.START
         params.x = (screenWidthPx() - params.width) / 2 + dpToPx(settings.offsetX)
-        params.y = dpToPx(settings.offsetY) - dpToPx(WINDOW_PAD_DP)
+        params.y = contentTopPx(settings) - dpToPx(WINDOW_PAD_DP)
+        placeOverStatusBar(params)
+        return params
+    }
+
+    /**
+     * Only on API 30+ can we say it outright: do not let the system fit this window inside the
+     * status bar, the cutout or any other inset. We already placed it ourselves in
+     * [contentTopPx] and the system's own fitting is what made the pill sit at a different height
+     * in different modes.
+     */
+    private fun placeOverStatusBar(params: WindowManager.LayoutParams) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // 0 types = fit no insets at all (status bar, cutout, navigation) on every side.
+            params.fitInsetsTypes = 0
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             params.layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
-        return params
+    }
+
+    /**
+     * The top edge of the island content in screen pixels: just under the status bar, then the
+     * user's Y offset. The same number is used for every mode (idle pill, compact pill, charge
+     * alert, expanded card), so the island never jumps vertically when it changes state.
+     *
+     * The window itself starts [WINDOW_PAD_DP] higher, which is the transparent room its shadow
+     * is drawn in.
+     */
+    private fun contentTopPx(settings: IslandSettings): Int =
+        statusBarPx() + dpToPx(settings.offsetY)
+
+    /** Height of the status bar, falling back to AOSP's 24dp when the resource is not exposed. */
+    private fun statusBarPx(): Int {
+        val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+        if (id > 0) {
+            val px = try {
+                resources.getDimensionPixelSize(id)
+            } catch (_: Throwable) {
+                0
+            }
+            if (px > 0) return px
+        }
+        return dpToPx(24f)
     }
 
     /**
@@ -364,7 +403,7 @@ class IslandAccessibilityService : AccessibilityService() {
             params.height = targetH
         }
         params.x = (screenWidthPx() - params.width) / 2 + dpToPx(settings.offsetX)
-        params.y = dpToPx(settings.offsetY) - dpToPx(WINDOW_PAD_DP)
+        params.y = contentTopPx(settings) - dpToPx(WINDOW_PAD_DP)
         safeUpdate(wm, view, params)
 
         if (!growing && (targetW < params.width || targetH < params.height)) {
@@ -388,7 +427,7 @@ class IslandAccessibilityService : AccessibilityService() {
         params.width = targetW
         params.height = targetH
         params.x = (screenWidthPx() - params.width) / 2 + dpToPx(settings.offsetX)
-        params.y = dpToPx(settings.offsetY) - dpToPx(WINDOW_PAD_DP)
+        params.y = contentTopPx(settings) - dpToPx(WINDOW_PAD_DP)
         safeUpdate(wm, view, params)
     }
 
@@ -446,7 +485,7 @@ class IslandAccessibilityService : AccessibilityService() {
         params.width = targetW
         params.height = targetH
         params.x = (screenWidthPx() - params.width) / 2 + dpToPx(settings.offsetX)
-        params.y = dpToPx(settings.offsetY) - dpToPx(WINDOW_PAD_DP)
+        params.y = contentTopPx(settings) - dpToPx(WINDOW_PAD_DP)
         safeUpdate(wm, view, params)
     }
 

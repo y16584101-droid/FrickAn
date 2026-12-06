@@ -35,6 +35,18 @@ object IslandController {
     private var lastMediaKey: String = ""
 
     /**
+     * The charging state from the previous battery reading, or `null` until the first one. The 5s
+     * charge alert belongs to the *edge* (unplugged -> plugged) only: a phone that is charging
+     * keeps broadcasting ACTION_BATTERY_CHANGED (level, temperature, and so on), and comparing
+     * against that stored reading instead of the fresh state means those repeats can never post the
+     * alert again.
+     */
+    private var lastChargingReading: Boolean? = null
+
+    /** When the current charge alert was posted, so a flapping reading cannot restart it. */
+    private var chargeAlertAt: Long = 0L
+
+    /**
      * Ongoing notifications from clock / navigation apps are held here until their own app leaves
      * the foreground. "Start a timer, close the app, and only then it shows up on the island."
      */
@@ -153,31 +165,45 @@ object IslandController {
     // ---- battery / charging ------------------------------------------------
 
     fun battery(percent: Int, charging: Boolean) {
-        val wasCharging = _state.value.charging
+        val previous = lastChargingReading
+        lastChargingReading = charging
+        val now = System.currentTimeMillis()
+        val startedCharging = previous == false && charging
         _state.update {
             it.copy(
                 batteryPercent = percent,
                 charging = charging,
-                chargePluggedAt = if (charging && !wasCharging) System.currentTimeMillis()
+                chargePluggedAt = if (startedCharging || (charging && previous == null)) now
                 else it.chargePluggedAt
             )
         }
-        if (charging && !wasCharging) {
-            postAlert(
-                AlertKind.CHARGING,
-                "$percent% 充電中",
-                "Pickle Charge 45W ・ すばやく充電しています",
-                5000L,
-                if (_state.value.track.playing) IslandMode.COMPACT else IslandMode.COLLAPSED
-            )
-        } else if (!charging && wasCharging) {
-            postAlert(
-                AlertKind.CHARGING,
-                "ケーブルを外しました",
-                "$percent% ・ バッテリー駆動",
-                2200L,
-                restingMode()
-            )
+        // The very first reading after the service starts only tells us where we are; the phone
+        // may well have been on the cable for hours, and that is not a reason to pop up a card.
+        if (previous == null) return
+        val chargeAlertShowing = _state.value.mode == IslandMode.ALERT &&
+            _state.value.alertKind == AlertKind.CHARGING &&
+            now - chargeAlertAt < CHARGE_ALERT_GUARD_MS
+        when {
+            startedCharging && !chargeAlertShowing -> {
+                chargeAlertAt = now
+                postAlert(
+                    AlertKind.CHARGING,
+                    "$percent% 充電中",
+                    "Pickle Charge 45W ・ すばやく充電しています",
+                    5000L,
+                    if (_state.value.track.playing) IslandMode.COMPACT else IslandMode.COLLAPSED
+                )
+            }
+            previous == true && !charging && !chargeAlertShowing -> {
+                chargeAlertAt = now
+                postAlert(
+                    AlertKind.CHARGING,
+                    "ケーブルを外しました",
+                    "$percent% ・ バッテリー駆動",
+                    2200L,
+                    restingMode()
+                )
+            }
         }
     }
 
@@ -643,4 +669,10 @@ object IslandController {
             String.format(Locale.US, "%d:%02d", minutes, seconds)
         }
     }
+
+    /**
+     * While a charge alert is up, a reading that flips charging on and off again (the battery
+     * service does this for a moment when the cable goes in) must not restart its 5 seconds.
+     */
+    private const val CHARGE_ALERT_GUARD_MS = 6000L
 }

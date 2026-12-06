@@ -388,7 +388,7 @@ fun ControlScreen(
 
         Spacer(Modifier.height(24.dp))
         Text(
-            text = "Pickle Island 2.4 ・ com.pickle.dynamicisland",
+            text = "Pickle Island 2.4.1 ・ com.pickle.dynamicisland",
             color = Color.White.copy(alpha = 0.3f),
             fontSize = 10.sp
         )

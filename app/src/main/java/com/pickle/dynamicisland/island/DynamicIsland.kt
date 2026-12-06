@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -893,7 +894,9 @@ private fun CollapsedContent(
                         color = IslandPink,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Medium,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = FontFamily.Monospace,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
                 IslandActivity.NAV -> NavChip(state = state, color = Color.White)
@@ -925,6 +928,7 @@ private fun NavChip(state: IslandUiState, color: Color) {
             fontSize = 10.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis
         )
     }
@@ -985,7 +989,9 @@ private fun LandscapePillContent(
                     text = formatDuration(state.timerRemainingSeconds(now)),
                     color = Color.White,
                     fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
             IslandActivity.RECORDING -> RecordingDot(
@@ -1037,7 +1043,9 @@ private fun LandscapePillContent(
                         text = formatDuration(state.timerRemainingSeconds(now)),
                         color = Color.White,
                         fontSize = 10.sp,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = FontFamily.Monospace,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
                 state.isRecording -> RecordingDot(
@@ -1185,10 +1193,13 @@ private fun CompactContent(
             fontSize = 11.sp,
             textAlign = TextAlign.Center,
             maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(horizontal = 6.dp)
         )
-        Box(modifier = Modifier.width(26.dp), contentAlignment = Alignment.CenterEnd) {
+        // A minimum, never a maximum: the slot grows to whatever its chip needs so the chip is
+        // never squeezed into a second line. The title gives up the space instead.
+        Box(modifier = Modifier.widthIn(min = 26.dp), contentAlignment = Alignment.CenterEnd) {
             when (activity) {
                 IslandActivity.TIMER -> Box(
                     modifier = Modifier
@@ -1205,6 +1216,7 @@ private fun CompactContent(
                     color = Color.White.copy(alpha = 0.8f),
                     fontSize = 9.sp,
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis
                 )
                 IslandActivity.CHARGE -> ChargeChip(percent = state.batteryPercent)
@@ -1231,6 +1243,7 @@ private fun CompactContent(
                     color = Color.White.copy(alpha = 0.6f),
                     fontSize = 9.sp,
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis
                 )
                 null -> if (settings.showBattery) {
@@ -2288,17 +2301,28 @@ private fun BoltGlyph(color: Color, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * "⚡55%" — always one line. The bolt, the spacing and the type are kept small enough that even
+ * "100%" fits inside the compact pill beside the title, and `softWrap = false` makes a second
+ * line impossible instead of letting the percentage fold under the bolt and get clipped.
+ */
 @Composable
 private fun ChargeChip(percent: Int) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        BoltGlyph(color = ChargeGreen, modifier = Modifier.size(10.dp))
-        Spacer(Modifier.width(3.dp))
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(1.dp)
+    ) {
+        BoltGlyph(color = ChargeGreen, modifier = Modifier.size(9.dp))
         Text(
             text = "$percent%",
             color = ChargeGreen,
-            fontSize = 11.sp,
+            fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Monospace
+            fontFamily = FontFamily.Monospace,
+            letterSpacing = 0.sp,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip
         )
     }
 }
@@ -2493,17 +2517,21 @@ private fun AppBadge(notice: IslandNotice, accent: Color, size: Dp, corner: Dp) 
 @Composable
 private fun BatteryChip(percent: Int, charging: Boolean) {
     if (percent >= 0) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
             if (charging) {
                 BoltGlyph(color = ChargeGreen, modifier = Modifier.size(8.dp))
-                Spacer(Modifier.width(2.dp))
             }
             Text(
                 text = "$percent%",
                 color = if (charging) ChargeGreen else Color.White.copy(alpha = 0.72f),
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Medium,
-                fontFamily = FontFamily.Monospace
+                fontFamily = FontFamily.Monospace,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }
@@ -2516,20 +2544,24 @@ private fun TimerText(
     accent: Color,
     fontSize: androidx.compose.ui.unit.TextUnit
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
         Box(
             modifier = Modifier
                 .size(5.dp)
                 .clip(CircleShape)
                 .background(IslandPurple)
         )
-        Spacer(Modifier.width(4.dp))
         Text(
             text = formatDuration(state.timerRemainingSeconds(now)),
             color = accent,
             fontSize = fontSize,
             fontWeight = FontWeight.Medium,
-            fontFamily = FontFamily.Monospace
+            fontFamily = FontFamily.Monospace,
+            maxLines = 1,
+            softWrap = false
         )
     }
 }
