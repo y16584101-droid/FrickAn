@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "LiquidGlassLauncher"
+rootProject.name = "PickleIsland"
 include(":app")
