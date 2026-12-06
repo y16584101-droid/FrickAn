@@ -301,11 +301,15 @@ fun DynamicIsland(
         val collapseThresholdPx = with(density) { 42.dp.toPx() }
         var rawPullY by remember { mutableFloatStateOf(0f) }
 
-        val dragModifier = Modifier.pointerInput(state.mode, expandThresholdPx) {
-            if (state.mode == IslandMode.EXPANDED || state.mode == IslandMode.ALERT) {
-                return@pointerInput
-            }
-            detectDragGestures(
+        // The pull-to-open gesture only exists while the island is a pill. When the card is open the
+        // pointer node is not installed at all: a pointerInput node that merely returns eats the hit
+        // test for the whole box it sits on, so the transparent gap between the pill and the card
+        // would swallow taps that are meant for the "tap anywhere else to close" backdrop behind it.
+        val dragModifier = if (state.mode == IslandMode.EXPANDED || state.mode == IslandMode.ALERT) {
+            Modifier
+        } else {
+            Modifier.pointerInput(state.mode, expandThresholdPx) {
+                detectDragGestures(
                 onDragStart = {
                     rawPullY = 0f
                     scope.launch {
@@ -345,7 +349,8 @@ fun DynamicIsland(
                         launch { stretch.animateTo(0f, spec) }
                     }
                 }
-            )
+                )
+            }
         }
 
         val cardFloorDp = if (single) settings.pillHeight else 0f

@@ -45,7 +45,10 @@ object IslandController {
     private var lastChargingReading: Boolean? = null
 
     /** When the current charge alert was posted, so a flapping reading cannot restart it. */
-    private var chargeAlertAt: Long = 0L
+    private var lastChargeCardAt: Long = 0L
+
+    /** Same, for the "cable removed" card, which is allowed far sooner after a charge card. */
+    private var lastUnplugCardAt: Long = 0L
 
     /**
      * Ongoing notifications from clock / navigation apps are held here until their own app leaves
@@ -189,8 +192,8 @@ object IslandController {
             "battery percent=$percent charging=$charging previous=$previous mode=${_state.value.mode}"
         )
         when {
-            startedCharging && now - chargeAlertAt >= CHARGE_ALERT_MIN_INTERVAL_MS -> {
-                chargeAlertAt = now
+            startedCharging && now - lastChargeCardAt >= CHARGE_CARD_MIN_INTERVAL_MS -> {
+                lastChargeCardAt = now
                 postAlert(
                     AlertKind.CHARGING,
                     "$percent% 充電中",
@@ -199,8 +202,10 @@ object IslandController {
                     if (_state.value.track.playing) IslandMode.COMPACT else IslandMode.COLLAPSED
                 )
             }
-            previous == true && !charging && now - chargeAlertAt >= CHARGE_UNPLUG_QUIET_MS -> {
-                chargeAlertAt = now
+            previous == true && !charging &&
+                now - lastUnplugCardAt >= UNPLUG_CARD_MIN_INTERVAL_MS &&
+                now - lastChargeCardAt >= UNPLUG_CARD_QUIET_AFTER_CHARGE_MS -> {
+                lastUnplugCardAt = now
                 postAlert(
                     AlertKind.CHARGING,
                     "ケーブルを外しました",
@@ -684,10 +689,11 @@ object IslandController {
      * flicker. With a 30s floor between charge cards, flicker can never keep the card on screen —
      * the card opens once when the cable goes in, closes after its 5 seconds, and stays closed.
      */
-    private const val CHARGE_ALERT_MIN_INTERVAL_MS = 30000L
+    private const val CHARGE_CARD_MIN_INTERVAL_MS = 30000L
 
-    /** An unplug right after the charge card went up does not cut that card short. */
-    private const val CHARGE_UNPLUG_QUIET_MS = 2500L
+    /** The unplug card may follow a charge card quickly (plug in, pull out) but not instantly. */
+    private const val UNPLUG_CARD_MIN_INTERVAL_MS = 4000L
+    private const val UNPLUG_CARD_QUIET_AFTER_CHARGE_MS = 6000L
 
     private const val TAG = "PickleIsland"
 }

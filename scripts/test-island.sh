@@ -66,8 +66,15 @@ tap_pill() {
     return 1
   fi
   local x=$(( ($1 + $3) / 2 ))
-  local y=$(( $2 + 96 ))
-  echo "  tap the pill at (${x}, ${y}) [window $1,$2 - $3,$4]"
+  local h=$(( $4 - $2 ))
+  local y
+  if [ "$h" -gt 300 ]; then
+    # The card is open: tap well inside it, not in the empty band above it.
+    y=$(( $2 + h * 3 / 4 ))
+  else
+    y=$(( $2 + 96 ))
+  fi
+  echo "  tap island at (${x}, ${y}) [window $1,$2 - $3,$4]"
   adb shell input tap "$x" "$y"
 }
 
