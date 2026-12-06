@@ -82,6 +82,16 @@ is_open() {
   [ "$(win_height)" -gt 300 ]
 }
 
+# Polls until the card has grown, so a shot is never taken mid-animation.
+wait_open() {
+  local i
+  for i in 1 2 3 4 5 6; do
+    if is_open; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
+
 # Taps until the window really is tall (card open) or short (pill) again.
 ensure_open() {
   local i
@@ -124,7 +134,7 @@ echo "physical size ${SCREEN_W}x${SCREEN_H}"
 
 say "launch app"
 adb shell am start -n com.pickle.dynamicisland/.MainActivity
-sleep 4
+sleep 9
 shot shot-01-app-idle.png
 
 say "home"
@@ -142,10 +152,13 @@ sleep 2
 # ---- portrait: tap the pill open, then closed ---------------------------------------------
 say "portrait: tap the pill open"
 ensure_open
+wait_open
+sleep 3
 shot shot-03-portrait-tap.png
 
 say "portrait: tap again to collapse"
 ensure_closed
+sleep 2
 shot shot-04-collapsed-again.png
 
 # ---- charging: the 5s card must close on its own -----------------------------------------
@@ -159,7 +172,7 @@ shot shot-05-battery-unplugged.png
 say "plug the cable in -> 5s charge card"
 adb shell dumpsys battery set ac 1
 adb shell dumpsys battery set status 2
-sleep 2
+wait_open
 shot shot-06-charge-alert.png
 
 say "wait out the 5s card (+9s margin) - it must be gone"
@@ -168,8 +181,9 @@ shot shot-07-charge-after5s.png
 
 say "while charging: open + collapse -> compact pill with the charge chip"
 ensure_open
-ensure_closed
 sleep 2
+ensure_closed
+sleep 3
 shot shot-08-compact-charge-pill.png
 
 # ---- landscape ---------------------------------------------------------------------------
@@ -200,6 +214,8 @@ shot shot-09-landscape-idle.png
 
 say "landscape tap -> wide card"
 ensure_open
+wait_open
+sleep 3
 shot shot-10-landscape-tap.png
 
 # ---- restore ------------------------------------------------------------------------------
