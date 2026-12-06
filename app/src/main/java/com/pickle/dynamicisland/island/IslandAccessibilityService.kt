@@ -15,6 +15,7 @@ import android.graphics.PixelFormat
 import android.os.BatteryManager
 import android.os.Build
 import android.provider.Settings
+import android.util.Log
 import android.view.Display
 import android.view.Gravity
 import android.view.WindowManager
@@ -395,6 +396,13 @@ class IslandAccessibilityService : AccessibilityService() {
         val (wDp, hDp) = contentSizeDp(settings, IslandController.state.value)
         val targetW = dpToPx(wDp + WINDOW_PAD_DP * 2f).coerceAtMost(screenWidthPx())
         val targetH = dpToPx(hDp + WINDOW_PAD_DP * 2f)
+        val targetY = contentTopPx(settings) - dpToPx(WINDOW_PAD_DP)
+        Log.i(
+            TAG,
+            "geometry mode=${IslandController.state.value.mode} statusBar=${statusBarPx()}px " +
+                "offsetY=${settings.offsetY}dp contentTopPx=${contentTopPx(settings)} " +
+                "window y=$targetY w=$targetW h=$targetH"
+        )
 
         val growing = targetW > params.width || targetH > params.height
         if (growing) {
@@ -628,6 +636,8 @@ class IslandAccessibilityService : AccessibilityService() {
     }
 
     companion object {
+        private const val TAG = "PickleIsland"
+
         /** Shadow / drag / squish room around the pill inside the overlay window. */
         const val WINDOW_PAD_DP = 20f
 

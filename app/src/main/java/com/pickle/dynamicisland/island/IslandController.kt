@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -150,12 +151,15 @@ object IslandController {
         _state.update {
             it.copy(mode = IslandMode.ALERT, alertKind = kind, alertTitle = title, alertText = text)
         }
+        Log.i(TAG, "alert start kind=$kind duration=$durationMillis returnTo=$returnTo")
         alertJob = scope.launch {
             delay(durationMillis)
             _state.update { current ->
                 if (current.mode == IslandMode.ALERT && current.alertKind == kind) {
+                    Log.i(TAG, "alert end kind=$kind -> ${returnTo ?: restingMode()}")
                     current.copy(mode = returnTo ?: restingMode(), alertKind = AlertKind.NONE)
                 } else {
+                    Log.i(TAG, "alert end kind=$kind skipped (mode=${current.mode})")
                     current
                 }
             }
@@ -180,11 +184,12 @@ object IslandController {
         // The very first reading after the service starts only tells us where we are; the phone
         // may well have been on the cable for hours, and that is not a reason to pop up a card.
         if (previous == null) return
-        val chargeAlertShowing = _state.value.mode == IslandMode.ALERT &&
-            _state.value.alertKind == AlertKind.CHARGING &&
-            now - chargeAlertAt < CHARGE_ALERT_GUARD_MS
+        Log.i(
+            TAG,
+            "battery percent=$percent charging=$charging previous=$previous mode=${_state.value.mode}"
+        )
         when {
-            startedCharging && !chargeAlertShowing -> {
+            startedCharging && now - chargeAlertAt >= CHARGE_ALERT_MIN_INTERVAL_MS -> {
                 chargeAlertAt = now
                 postAlert(
                     AlertKind.CHARGING,
@@ -194,7 +199,7 @@ object IslandController {
                     if (_state.value.track.playing) IslandMode.COMPACT else IslandMode.COLLAPSED
                 )
             }
-            previous == true && !charging && !chargeAlertShowing -> {
+            previous == true && !charging && now - chargeAlertAt >= CHARGE_UNPLUG_QUIET_MS -> {
                 chargeAlertAt = now
                 postAlert(
                     AlertKind.CHARGING,
@@ -673,6 +678,16 @@ object IslandController {
     /**
      * While a charge alert is up, a reading that flips charging on and off again (the battery
      * service does this for a moment when the cable goes in) must not restart its 5 seconds.
+     *
+     * The guard is deliberately much longer than the 5s card: a phone on a cable sends battery
+     * broadcasts all the time, and some of them report the status a beat late, so "charging" can
+     * flicker. With a 30s floor between charge cards, flicker can never keep the card on screen —
+     * the card opens once when the cable goes in, closes after its 5 seconds, and stays closed.
      */
-    private const val CHARGE_ALERT_GUARD_MS = 6000L
+    private const val CHARGE_ALERT_MIN_INTERVAL_MS = 30000L
+
+    /** An unplug right after the charge card went up does not cut that card short. */
+    private const val CHARGE_UNPLUG_QUIET_MS = 2500L
+
+    private const val TAG = "PickleIsland"
 }
