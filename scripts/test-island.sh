@@ -173,6 +173,7 @@ say "plug the cable in -> 5s charge card"
 adb shell dumpsys battery set ac 1
 adb shell dumpsys battery set status 2
 wait_open
+sleep 2
 shot shot-06-charge-alert.png
 
 say "wait out the 5s card (+9s margin) - it must be gone"
