@@ -894,21 +894,17 @@ function innerTexture(dev, mode, aspect, crease) {
   x.fillStyle = 'rgba(255,255,255,.8)'; x.font = `500 ${Math.round(W * 0.042)}px ${SANS}`;
   x.fillText(`${d.getMonth() + 1}月${d.getDate()}日 ${days[d.getDay()]}曜日`, W / 2, H * 0.35);
 
-  // 折り目（画面中央）
+  // 折り目（画面中央）— ごく薄い陰りだけ
   const cg = crease === 'v'
-    ? x.createLinearGradient(W * 0.5 - 16, 0, W * 0.5 + 16, 0)
-    : x.createLinearGradient(0, H * 0.5 - 16, 0, H * 0.5 + 16);
+    ? x.createLinearGradient(W * 0.5 - 26, 0, W * 0.5 + 26, 0)
+    : x.createLinearGradient(0, H * 0.5 - 26, 0, H * 0.5 + 26);
   cg.addColorStop(0, 'rgba(0,0,0,0)');
-  cg.addColorStop(0.42, 'rgba(0,0,0,.20)');
-  cg.addColorStop(0.5, 'rgba(0,0,0,.28)');
-  cg.addColorStop(0.58, 'rgba(0,0,0,.16)');
+  cg.addColorStop(0.45, 'rgba(0,0,0,.06)');
+  cg.addColorStop(0.5, 'rgba(0,0,0,.10)');
+  cg.addColorStop(0.55, 'rgba(0,0,0,.05)');
   cg.addColorStop(1, 'rgba(0,0,0,0)');
   x.fillStyle = cg;
-  if (crease === 'v') x.fillRect(W * 0.5 - 16, 0, 32, H); else x.fillRect(0, H * 0.5 - 16, W, 32);
-  x.globalAlpha = 0.30;
-  x.fillStyle = 'rgba(255,255,255,.8)';
-  if (crease === 'v') x.fillRect(W * 0.5 + 9, 0, 1.5, H); else x.fillRect(0, H * 0.5 + 9, W, 1.5);
-  x.globalAlpha = 1;
+  if (crease === 'v') x.fillRect(W * 0.5 - 26, 0, 52, H); else x.fillRect(0, H * 0.5 - 26, W, 52);
 
   // 通知カード
   x.fillStyle = 'rgba(255,255,255,.16)';
@@ -928,9 +924,11 @@ function innerTexture(dev, mode, aspect, crease) {
 }
 
 /* カバーディスプレイ */
-function coverTexture(dev, mode, aspect, crease) {
+function coverTexture(dev, mode, aspect, crease, orient) {
   const W = 640, H = Math.max(300, Math.round(W / aspect));
-  const c = makeCanvas(W, H), x = c.getContext('2d');
+  const cw = orient ? H : W, ch = orient ? W : H;
+  const c = makeCanvas(cw, ch), x = c.getContext('2d');
+  if (orient) { x.translate(cw, 0); x.rotate(Math.PI / 2); }
   if (mode === 'off') {
     x.fillStyle = '#04050a'; x.fillRect(0, 0, W, H);
     const g = x.createLinearGradient(0, 0, W, H);
@@ -1462,6 +1460,17 @@ function extrudeShape(shape, depth, bevel) {
   });
   return g;
 }
+function uvNormalize(geo) {
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  const w = (bb.max.x - bb.min.x) || 1, h = (bb.max.y - bb.min.y) || 1;
+  const pos = geo.attributes.position, uv = geo.attributes.uv;
+  if (!uv) return geo;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) - bb.min.x) / w, (pos.getY(i) - bb.min.y) / h);
+  uv.needsUpdate = true;
+  return geo;
+}
+
 function ringPlate(ow, oh, orad, thick, depth, mat, segs) {
   const shape = roundedShape(ow, oh, orad);
   const hole = new THREE.Path();
@@ -1483,12 +1492,12 @@ function ringPlate(ow, oh, orad, thick, depth, mat, segs) {
 
 function buildFoldable(dev) {
   const S = FOLD_SPECS[dev.id];
-  const form = S.form, isBook = form === 'book';
+  const form = dev.form || S.form || 'book', isBook = form === 'book';
   const H = S.H, W = S.W, t = S.t, rOut = S.rOut;
   const Lx = isBook ? W : H;          // 折り目に直交する全長
   const Lc = isBook ? H : W;          // 折り目方向の長さ
   const half = Lx / 2;
-  const R = t * 0.62;                  // ヒンジ軸オフセット（=閉じたときの片側ギャップ）
+  const R = t * 0.95;                  // ヒンジ軸オフセット（=閉じたときの片側ギャップ）
   const axis = isBook ? 'y' : 'x';      // パネルの回転軸
   const creaseDir = isBook ? 'v' : 'h';
 
@@ -1546,6 +1555,7 @@ function buildFoldable(dev) {
     const backShape = halfShape(half, Lc, rOut - 0.001, dir, 0.0035);
     const bg = extrudeShape(backShape, backTh, 0);
     bg.translate(0, 0, -t / 2 - backTh);
+    uvNormalize(bg);
     const backTex = dev.body.leather
       ? (function () {
           const c = makeCanvas(512, 1024), x = c.getContext('2d');
@@ -1617,23 +1627,19 @@ function buildFoldable(dev) {
   });
   {
     const barrel = new THREE.Mesh(new THREE.CylinderGeometry(Rc, Rc, spineLen, 30, 1, false), spineMat);
-    barrel.rotation.x = Math.PI / 2;
     barrel.material.side = THREE.FrontSide;
     barrel.castShadow = true;
     spine.add(barrel);
     if (S.knuckle > 0) {
       for (let i = 0; i < S.knuckle; i++) {
         const k = new THREE.Mesh(new THREE.CylinderGeometry(Rc * 1.045, Rc * 1.045, spineLen / (S.knuckle * 2.1), 26), frameDeepMat);
-        k.rotation.x = Math.PI / 2;
         k.position.y = -spineLen / 2 + (i + 0.5) * spineLen / S.knuckle;
         k.castShadow = true;
         spine.add(k);
       }
     }
-    // 端のキャップ
     [-1, 1].forEach(s => {
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(Rc * 1.02, Rc * 1.02, 0.004, 30), darkChromeMat);
-      cap.rotation.x = Math.PI / 2;
       cap.position.y = s * (spineLen / 2 - 0.002);
       spine.add(cap);
     });
@@ -1642,7 +1648,9 @@ function buildFoldable(dev) {
   }
 
   /* ---- 曲がる内側ディスプレイ（1枚メッシュ） ---- */
-  const NU = 84, NV = 10;             // u: 折り目直交方向 / v: 折り目方向
+  const NU = 150, NV = 8;             // u: 折り目直交方向 / v: 折り目方向
+  const SIN = 0.0062;                  // ベゼル分のインセット
+  const Su = Lx - SIN * 2, Sv = Lc - SIN * 2;
   const sheetGeo = new THREE.BufferGeometry();
   const vcount = (NU + 1) * (NV + 1);
   const posArr = new Float32Array(vcount * 3);
@@ -1652,34 +1660,35 @@ function buildFoldable(dev) {
   for (let j = 0; j <= NV; j++) {
     for (let i2 = 0; i2 <= NU; i2++) {
       const n = j * (NU + 1) + i2;
-      const u = (-0.5 + i2 / NU) * Lx;
-      const v = (-0.5 + j / NV) * Lc;
+      const u = (-0.5 + i2 / NU) * Su;
+      const v = (-0.5 + j / NV) * Sv;
       uMat[n] = u;
-      const un = (u + Lx / 2) / Lx, vn = (v + Lc / 2) / Lc;
-      uvArr[n * 2] = isBook ? un : vn;
+      const un = (u + Su / 2) / Su, vn = (v + Sv / 2) / Sv;
+      uvArr[n * 2] = isBook ? un : (1 - vn);
       uvArr[n * 2 + 1] = isBook ? vn : un;
       posArr[n * 3] = isBook ? u : (v * -1);
       posArr[n * 3 + 1] = isBook ? v : u;
-      posArr[n * 3 + 2] = t / 2 + 0.0011;
+      posArr[n * 3 + 2] = t / 2 + 0.0016;
     }
   }
   for (let j = 0; j < NV; j++) {
     for (let i2 = 0; i2 < NU; i2++) {
       const a = j * (NU + 1) + i2, b = a + 1, c2 = a + NU + 1, d2 = c2 + 1;
-      idx.push(a, c2, b, b, c2, d2);
+      idx.push(a, b, c2, b, d2, c2);   // +z 向き
     }
   }
   sheetGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
   sheetGeo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
   sheetGeo.setIndex(idx);
 
-  const innerTexOff = innerTexture(dev, 'off', Lx / Lc, creaseDir);
-  const innerTexBoot = innerTexture(dev, 'boot', Lx / Lc, creaseDir);
-  const innerTexLock = innerTexture(dev, 'lock', Lx / Lc, creaseDir);
+  const dispAspect = isBook ? Lx / Lc : Lc / Lx;
+  const innerTexOff = innerTexture(dev, 'off', dispAspect, creaseDir);
+  const innerTexBoot = innerTexture(dev, 'boot', dispAspect, creaseDir);
+  const innerTexLock = innerTexture(dev, 'lock', dispAspect, creaseDir);
   const screenMat = new THREE.MeshPhysicalMaterial({
-    map: innerTexOff, emissiveMap: innerTexOff, emissive: 0xffffff, emissiveIntensity: 0.85,
-    color: 0xffffff, metalness: 0.0, roughness: 0.14,
-    clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 0.55
+    map: innerTexOff, emissiveMap: innerTexOff, emissive: 0xffffff, emissiveIntensity: 0.75,
+    color: 0xffffff, metalness: 0.0, roughness: 0.22,
+    clearcoat: 0.75, clearcoatRoughness: 0.12, envMapIntensity: 0.32
   });
   const sheet = new THREE.Mesh(sheetGeo, screenMat);
   sheet.frustumCulled = false;
@@ -1806,9 +1815,9 @@ function buildFoldable(dev) {
   const coverW = half - S.coverPad - 0.004;
   const coverH = Lc - S.coverPad * 2 - 0.006;
   const coverAspect = coverW / coverH;
-  const coverTexClock = coverTexture(dev, 'clock', coverAspect, creaseDir);
-  const coverTexOff = coverTexture(dev, 'off', coverAspect, creaseDir);
-  function mirTex(t) { t.wrapS = THREE.ClampToEdgeWrapping; t.repeat.x = -1; t.offset.x = 1; return t; }
+  const coverTexClock = coverTexture(dev, 'clock', coverAspect, creaseDir, isBook ? 0 : 1);
+  const coverTexOff = coverTexture(dev, 'off', coverAspect, creaseDir, isBook ? 0 : 1);
+  function mirTex(t) { t.wrapS = THREE.ClampToEdgeWrapping; return t; }
   const coverMat = new THREE.MeshPhysicalMaterial({
     map: mirTex(coverTexOff), emissiveMap: mirTex(coverTexOff), emissive: 0xffffff, emissiveIntensity: 0.9,
     color: 0xffffff, metalness: 0.05, roughness: 0.10, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 0.7
@@ -1818,17 +1827,17 @@ function buildFoldable(dev) {
     // Flip6: フォルダー型の小さめカバー画面（上半分の中央）
     const cw = coverW * 0.92, ch = coverH * 0.44;
     const g = extrudeShape(roundedShape(cw, ch, Math.min(cw, ch) * 0.16), 0.0014, 0.0006);
-    g.translate(0, 0, -t / 2 - backTh - 0.0018);
+    uvNormalize(g);
     coverMesh = new THREE.Mesh(g, coverMat);
-    coverMesh.position.set(0, Lc * 0.06, 0);
     coverMesh.rotation.y = Math.PI;
+    coverMesh.position.set(0, Lc * 0.06, -(t / 2 + backTh + 0.0018));
     coverHalf.add(coverMesh);
-    coverMesh.userData.ch = ch;
   } else {
     const g = extrudeShape(roundedShape(coverW, coverH, S.coverRad), 0.0014, 0.0006);
-    g.translate(0, 0, -t / 2 - backTh - 0.0018);
+    uvNormalize(g);
     coverMesh = new THREE.Mesh(g, coverMat);
     coverMesh.rotation.y = Math.PI;
+    coverMesh.position.z = -(t / 2 + backTh + 0.0018);
     coverHalf.add(coverMesh);
   }
 
@@ -1867,12 +1876,16 @@ function buildFoldable(dev) {
     // 開いた状態
     open: {
       y: H / 2, z: 0,
-      cam: { ty: H / 2, r: (1.95 * S.zoom) * Math.max(1, (isBook ? W : H) / 0.52), theta: 0.42, phi: 1.04 }
+      cam: { ty: H / 2, r: 2.5 * Math.hypot(H, W) * S.zoom, theta: 0.42, phi: 1.04 }
+    },
+    // 折り途中（ヒンジのUが見える斜めから）
+    mid: {
+      cam: { ty: H * 0.52, r: 1.55 * S.zoom, theta: 0.30, phi: 1.18 }
     },
     // 閉じた状態（book は縦に立ったまま / flip は机に伏せる）
     closed: isBook
       ? { y: H / 2, z: (half / 2 - R), cam: { ty: H / 2, r: 1.55 * S.zoom, theta: -Math.PI / 2, phi: 1.02 } }
-      : { y: t / 2 + R + backTh + 0.001, z: -(R + half / 2), cam: { ty: 0.05, r: 1.45 * S.zoom, theta: 0.36, phi: 0.46 } }
+      : { y: t / 2 + R + backTh + 0.001, z: -(R + half / 2), cam: { ty: 0.05, r: 1.35 * S.zoom, theta: Math.PI, phi: 0.50 } }
   };
 
   return {
@@ -1894,42 +1907,42 @@ function buildFoldable(dev) {
   };
 }
 
-/* 曲がる液晶：パネル座標 u を、折り角 θ に応じた円弧＋直線へ写す */
-const BEND = { rOpen: 0.075 };
+/* 曲がる液晶：パネル側の厳密な位置（剛体）と、クレースのU字曲げを
+   重み付きで合成する。曲げ領域の外ではパネルと完全に一致するので継ぎ目が裂けない。 */
 function bendSheet(ph, th) {
-  const t = ph.t;
-  const rClose = Math.max(0.0060, t * 0.30);
-  const r = rClose + (BEND.rOpen - rClose) * Math.pow(Math.max(0, 1 - Math.sin(th)), 2.6);
-  const rTheta = r * th;
-  const zc = t / 2 - r;
-  const cosT = Math.cos(th), sinT = Math.sin(th);
-  const dip = 0.0018;
-  const cw = 0.012;
+  const t = ph.t, R = ph.R;
+  const r = Math.max(0.004, R - t / 2);
+  const rB = t * 1.15 + (0.17 - t * 1.15) * Math.pow(Math.max(0, 1 - Math.sin(th)), 3.0);
+  const Lb = Math.min(ph.Lx * 0.17, rB * th * 1.5 + t * 0.9);
+  const c = Math.cos(th), sn = Math.sin(th);
+  const dip = 0.0010, cw = 0.016;
+  const off = 0.0030;   // ガラス表面ぶん前へ
   const pos = ph.posArr;
-  const NU = ph.NU, NV = ph.NV, Lx = ph.Lx, Lc = ph.Lc;
+  const NU = ph.NU, NV = ph.NV, Lc = ph.Lc;
   const isBook = ph.isBook;
   for (let j = 0; j <= NV; j++) {
     const v = (-0.5 + j / NV) * Lc;
     for (let i2 = 0; i2 <= NU; i2++) {
       const n = j * (NU + 1) + i2;
       const u = ph.uMat[n];
-      const d = Math.abs(u), sgn = u < 0 ? -1 : 1;
-      let U, Z;
-      if (d <= rTheta) {
-        const s = th === 0 ? 0 : d / r;
-        U = sgn * r * Math.sin(s);
-        Z = zc + r * Math.cos(s);
-      } else {
-        U = sgn * (r * sinT + (d - rTheta) * cosT);
-        Z = zc + r * cosT - (d - rTheta) * sinT;
-      }
-      // 開いたときのうっすらした折り目（溝）
+      const sg = u < 0 ? -1 : 1, au = Math.abs(u);
+      // 1) 剛体パネル上の位置（パネルと同一平面）
+      const Xr = u * c - sg * r * sn;
+      const Zr = R - au * sn - r * c + off;
+      // 2) クレースのU字曲げ
+      let wb = 1 - Math.min(1, au / Lb); wb *= wb;
+      const a = Math.min(au / rB, Math.PI / 2);
+      const Xb = sg * rB * Math.sin(a);
+      const Zb = (t / 2 + off - rB) + rB * Math.cos(a);
+      let X = Xr * (1 - wb) + Xb * wb;
+      let Z = Zr * (1 - wb) + Zb * wb;
+      // 開ききったときの浅いクリース
       Z -= dip * Math.exp(-(u * u) / (cw * cw));
       const k = n * 3;
       if (isBook) {
-        pos[k] = U; pos[k + 1] = v; pos[k + 2] = Z;
+        pos[k] = X; pos[k + 1] = v; pos[k + 2] = Z;
       } else {
-        pos[k] = v * -1; pos[k + 1] = U; pos[k + 2] = Z;
+        pos[k] = v * -1; pos[k + 1] = X; pos[k + 2] = Z;
       }
     }
   }
@@ -2116,7 +2129,7 @@ function clearGameObjects() {
 function updateFoldVisual(dt) {
   if (!phone) return;
   const a = state.foldA;
-  const th = Math.PI * a / 2;
+  const th = Math.PI * (1 - a) / 2;    // 0=全開 / π/2=閉
   if (Math.abs(th - lastTh) > 0.0015) {
     const s = (phone.R - phone.t / 2) * Math.sin(th) * Math.sin(th);
     phone.gA.position.z = -phone.R + s;
@@ -2124,20 +2137,20 @@ function updateFoldVisual(dt) {
     phone.pivA.rotation[phone.axis] = -th;
     phone.pivB.rotation[phone.axis] = +th;
     bendSheet(phone, th);
-    const w = Math.sin(th) * Math.sin(th);
-    phone.spine.scale.z = 1 + 0.55 * w;
-    phone.spine.scale.x = 1 - 0.20 * w;
-    phone.spine.position.z = -phone.t * 0.16 - phone.t * 0.10 * w;
+    const cw = Math.sin(th) * Math.sin(th);
+    phone.spine.scale.z = 1 + 0.55 * cw;
+    phone.spine.scale.x = 1 - 0.20 * cw;
+    phone.spine.position.z = -phone.t * 0.16 - phone.t * 0.10 * cw;
     lastTh = th;
   }
   updateFoldLabel();
 
   // 姿勢（箱の中 → 閉 → 開）
   const P = phone.pose;
-  const w = Math.sin(th) * Math.sin(th);
+  const cw = Math.sin(th) * Math.sin(th);
   const open = P.open, closed = P.closed;
-  const py = lerp(open.y, closed.y, w) + (phone.form === 'flip' ? 0.06 * Math.sin(Math.PI * w) : 0);
-  const pz = lerp(open.z, closed.z, w);
+  const py = lerp(open.y, closed.y, cw) + (phone.form === 'flip' ? 0.06 * Math.sin(Math.PI * cw) : 0);
+  const pz = lerp(open.z, closed.z, cw);
   if (!state.phoneOut) {
     phone.rig.position.copy(phone.inBox.pos);
     phone.rig.quaternion.copy(phone.inBox.quat);
@@ -2180,19 +2193,18 @@ function setInBox(ph) {
 function firstTouch() { if (!state.startedAt) state.startedAt = performance.now(); }
 
 function camForFold() {
-  // 現在の折り角に応じたカメラ
+  // 現在の折り角に応じたカメラ（開 → 折り途中 → 閉）
   const P = phone.pose;
-  const w = Math.sin(Math.PI * state.foldA / 2) ** 2;
-  const o = P.open.cam, c = P.closed.cam;
-  const ty = lerp(o.ty, c.ty, w);
-  const r = lerp(o.r, c.r, w);
-  let theta = lerp(o.theta, c.theta, w);
-  if (phone.isBook && w > 0.5) {
-    // 閉じた本型はカバー画面側へ
-    theta = c.theta;
-  }
-  const phi = lerp(o.phi, c.phi, w);
-  return { ty, r, theta, phi };
+  const th = Math.PI * (1 - state.foldA) / 2;
+  const cw = Math.sin(th) ** 2;
+  const o = P.open.cam, m = P.mid.cam, c = P.closed.cam;
+  let a = cw <= 0.5 ? 0 : (cw - 0.5) / 0.5;
+  let b = cw <= 0.5 ? cw / 0.5 : 1;
+  const A = { ty: o.ty, r: o.r, theta: o.theta, phi: o.phi };
+  const B = { ty: m.ty, r: m.r, theta: m.theta, phi: m.phi };
+  const C = { ty: c.ty, r: c.r, theta: c.theta, phi: c.phi };
+  const mix = (p, q, t) => ({ ty: lerp(p.ty, q.ty, t), r: lerp(p.r, q.r, t), theta: lerp(p.theta, q.theta, t), phi: lerp(p.phi, q.phi, t) });
+  return cw <= 0.5 ? mix(A, B, b) : mix(B, C, a);
 }
 function snapCam() {
   const c = camForFold();
@@ -2226,6 +2238,7 @@ function startGame(dev) {
   phone = buildFoldable(dev);
   setInBox(phone);
   setCoverFilm();
+  phone.rig.visible = false;   // 蓋が開くまでは箱の中（見えない）
   scene.add(phone.rig);
 
   if (DEBUG.noui) elHud.hidden = true;
@@ -2278,6 +2291,7 @@ function openFlaps() {
   after(1000, () => {
     if (state.step === 'tape') {
       state.busy = false;
+      if (phone) phone.rig.visible = true;
       setStep('takeout');
       focusOn(0, 0.10, 0, 2.1, 0.42, 0.86);
     }
@@ -2605,6 +2619,7 @@ function switchDevice(i) {
   if (step !== 'tape') {
     if (boxObj && boxObj.tape.root.parent) boxObj.tape.root.parent.remove(boxObj.tape.root);
     boxObj.flaps.forEach(f => { f.pivot.rotation[f.axis] = f.target; });
+    if (phone) phone.rig.visible = true;
   }
   if (out) {
     state.phoneOut = true; state.outBlend = 1;
@@ -2693,8 +2708,8 @@ function loop(now) {
 
   if (phone && phone.rig && state.phoneOut) {
     // ほんのり浮遊（開いたときだけ）
-    const w = Math.sin(Math.PI * state.foldA / 2) ** 2;
-    phone.rig.position.y += Math.sin(now * 0.0016) * 0.0035 * (1 - w * 0.6);
+    const cw = Math.cos(Math.PI * state.foldA / 2) ** 2;
+    phone.rig.position.y += Math.sin(now * 0.0016) * 0.0035 * (1 - cw * 0.6);
   }
   renderer.render(scene, camera);
 }
@@ -2776,6 +2791,7 @@ function applyStage(name) {
   if (idx >= 1) {
     if (boxObj.tape.root.parent) boxObj.tape.root.parent.remove(boxObj.tape.root);
     boxObj.flaps.forEach(f => { f.pivot.rotation[f.axis] = f.target; });
+    if (phone) phone.rig.visible = true;
   }
   if (idx >= 2) {
     state.phoneOut = true; state.outBlend = 1;
