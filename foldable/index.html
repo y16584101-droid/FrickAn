@@ -266,12 +266,12 @@ canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
 #done{
   position:absolute;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;
   pointer-events:none;
-  padding:0 calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+  padding:0 calc(12px + env(safe-area-inset-right)) calc(78px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
   background:linear-gradient(180deg,rgba(4,6,10,0) 22%,rgba(4,6,10,.86) 100%);
 }
 .sheet-card{
   pointer-events:auto;
-  width:100%;max-width:440px;
+  width:100%;max-width:440px;max-height:64vh;overflow-y:auto;
   background:linear-gradient(180deg,rgba(26,33,46,.99),rgba(11,15,21,.995));
   border:1px solid rgba(255,255,255,.14);border-radius:26px;
   padding:20px 18px calc(16px + env(safe-area-inset-bottom));
@@ -306,7 +306,7 @@ canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
 }
 .sheet-close:active{transform:scale(.92);}
 .sheet-open{
-  position:absolute;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  position:absolute;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);
   z-index:31;border-radius:999px;border:1px solid rgba(126,233,191,.45);
   background:rgba(10,14,20,.72);color:#c9ffec;font-size:12px;font-weight:800;letter-spacing:.06em;
   padding:9px 16px;font-family:inherit;cursor:pointer;
@@ -928,7 +928,7 @@ function coverTexture(dev, mode, aspect, crease, orient) {
   const W = 640, H = Math.max(300, Math.round(W / aspect));
   const cw = orient ? H : W, ch = orient ? W : H;
   const c = makeCanvas(cw, ch), x = c.getContext('2d');
-  if (orient) { x.translate(cw, 0); x.rotate(Math.PI / 2); }
+  if (orient) { x.translate(0, ch); x.rotate(-Math.PI / 2); }
   if (mode === 'off') {
     x.fillStyle = '#04050a'; x.fillRect(0, 0, W, H);
     const g = x.createLinearGradient(0, 0, W, H);
@@ -1577,15 +1577,16 @@ function buildFoldable(dev) {
       envMapIntensity: 1.0
     });
     if (dev.body.leather) { backMat.bumpMap = backTex; backMat.bumpScale = 0.0022; }
+    if (backMat.map) { backMat.map.wrapS = THREE.RepeatWrapping; backMat.map.repeat.x = -1; backMat.map.offset.x = 1; }
     const backPlate = new THREE.Mesh(bg, backMat);
     backPlate.castShadow = true; backPlate.receiveShadow = true;
     group.add(backPlate);
 
     // ヒンジ側の内側エッジ（平らな金属の面）
     const innerEdge = new THREE.Mesh(
-      new THREE.BoxGeometry(0.0016, Lc - 0.008, t * 0.96), frameDeepMat
+      new THREE.BoxGeometry(0.0012, Lc - 0.008, t * 0.90), frameDeepMat
     );
-    innerEdge.position.set(dir > 0 ? 0.0006 : -0.0006, 0, 0);
+    innerEdge.position.set(dir > 0 ? 0.0002 : -0.0002, 0, 0);
     group.add(innerEdge);
 
     // 外側の側面ボタン
@@ -1686,9 +1687,9 @@ function buildFoldable(dev) {
   const innerTexBoot = innerTexture(dev, 'boot', dispAspect, creaseDir);
   const innerTexLock = innerTexture(dev, 'lock', dispAspect, creaseDir);
   const screenMat = new THREE.MeshPhysicalMaterial({
-    map: innerTexOff, emissiveMap: innerTexOff, emissive: 0xffffff, emissiveIntensity: 0.75,
-    color: 0xffffff, metalness: 0.0, roughness: 0.22,
-    clearcoat: 0.75, clearcoatRoughness: 0.12, envMapIntensity: 0.32
+    map: innerTexOff, emissiveMap: innerTexOff, emissive: 0xffffff, emissiveIntensity: 1.15,
+    color: 0x8a8a8a, metalness: 0.0, roughness: 0.38,
+    clearcoat: 0.18, clearcoatRoughness: 0.35, envMapIntensity: 0.12
   });
   const sheet = new THREE.Mesh(sheetGeo, screenMat);
   sheet.frustumCulled = false;
@@ -1830,14 +1831,14 @@ function buildFoldable(dev) {
     uvNormalize(g);
     coverMesh = new THREE.Mesh(g, coverMat);
     coverMesh.rotation.y = Math.PI;
-    coverMesh.position.set(0, Lc * 0.06, -(t / 2 + backTh + 0.0018));
+    coverMesh.position.set(half / 2, Lc * 0.06, -(t / 2 + backTh + 0.0018));
     coverHalf.add(coverMesh);
   } else {
     const g = extrudeShape(roundedShape(coverW, coverH, S.coverRad), 0.0014, 0.0006);
     uvNormalize(g);
     coverMesh = new THREE.Mesh(g, coverMat);
     coverMesh.rotation.y = Math.PI;
-    coverMesh.position.z = -(t / 2 + backTh + 0.0018);
+    coverMesh.position.set(half / 2, 0, -(t / 2 + backTh + 0.0018));
     coverHalf.add(coverMesh);
   }
 
@@ -1866,7 +1867,7 @@ function buildFoldable(dev) {
     const sheen = new THREE.Mesh(new THREE.PlaneGeometry(cw, ch), sheenMat);
     sheen.position.z = -(t / 2 + backTh + 0.0055);
     grp.add(sheen);
-    if (isSmall) { grp.position.set(0, Lc * 0.06, 0); }
+    grp.position.set(half / 2, isSmall ? Lc * 0.06 : 0, 0);
     coverHalf.add(grp);
     return { group: grp, mat, sheenMat };
   }
@@ -1880,11 +1881,11 @@ function buildFoldable(dev) {
     },
     // 折り途中（ヒンジのUが見える斜めから）
     mid: {
-      cam: { ty: H * 0.52, r: 1.55 * S.zoom, theta: 0.30, phi: 1.18 }
+      cam: { ty: H * 0.50, r: 2.25 * S.zoom, theta: 0.48, phi: 1.24 }
     },
     // 閉じた状態（book は縦に立ったまま / flip は机に伏せる）
     closed: isBook
-      ? { y: H / 2, z: (half / 2 - R), cam: { ty: H / 2, r: 1.55 * S.zoom, theta: -Math.PI / 2, phi: 1.02 } }
+      ? { y: H / 2, z: -(R + half / 2), cam: { ty: H / 2, r: 1.95 * S.zoom, theta: Math.PI / 2, phi: 1.02 } }
       : { y: t / 2 + R + backTh + 0.001, z: -(R + half / 2), cam: { ty: 0.05, r: 1.35 * S.zoom, theta: Math.PI, phi: 0.50 } }
   };
 
@@ -1915,8 +1916,9 @@ function bendSheet(ph, th) {
   const rB = t * 1.15 + (0.17 - t * 1.15) * Math.pow(Math.max(0, 1 - Math.sin(th)), 3.0);
   const Lb = Math.min(ph.Lx * 0.17, rB * th * 1.5 + t * 0.9);
   const c = Math.cos(th), sn = Math.sin(th);
+  const sOff = (R - t / 2) * sn * sn;            // 閉じ側への寄せ（パネルと同じ）
   const dip = 0.0010, cw = 0.016;
-  const off = 0.0030;   // ガラス表面ぶん前へ
+  const off = 0.0030;
   const pos = ph.posArr;
   const NU = ph.NU, NV = ph.NV, Lc = ph.Lc;
   const isBook = ph.isBook;
@@ -1926,24 +1928,20 @@ function bendSheet(ph, th) {
       const n = j * (NU + 1) + i2;
       const u = ph.uMat[n];
       const sg = u < 0 ? -1 : 1, au = Math.abs(u);
-      // 1) 剛体パネル上の位置（パネルと同一平面）
-      const Xr = u * c - sg * r * sn;
-      const Zr = R - au * sn - r * c + off;
-      // 2) クレースのU字曲げ
+      const dz = sOff - r;                       // パネル前面までの法線方向オフセット
+      const f = isBook ? 1 : -1;                 // ブック型とクラムシェル型で折り方向が反転する
+      const Xr = u * c - f * sg * dz * sn;
+      const Zr = R + f * au * sn + dz * c + off;
       let wb = 1 - Math.min(1, au / Lb); wb *= wb;
       const a = Math.min(au / rB, Math.PI / 2);
       const Xb = sg * rB * Math.sin(a);
       const Zb = (t / 2 + off - rB) + rB * Math.cos(a);
       let X = Xr * (1 - wb) + Xb * wb;
       let Z = Zr * (1 - wb) + Zb * wb;
-      // 開ききったときの浅いクリース
       Z -= dip * Math.exp(-(u * u) / (cw * cw));
       const k = n * 3;
-      if (isBook) {
-        pos[k] = X; pos[k + 1] = v; pos[k + 2] = Z;
-      } else {
-        pos[k] = v * -1; pos[k + 1] = X; pos[k + 2] = Z;
-      }
+      if (isBook) { pos[k] = X; pos[k + 1] = v; pos[k + 2] = Z; }
+      else { pos[k] = v * -1; pos[k + 1] = X; pos[k + 2] = Z; }
     }
   }
   ph.sheetGeo.attributes.position.needsUpdate = true;
@@ -2134,8 +2132,9 @@ function updateFoldVisual(dt) {
     const s = (phone.R - phone.t / 2) * Math.sin(th) * Math.sin(th);
     phone.gA.position.z = -phone.R + s;
     phone.gB.position.z = -phone.R + s;
-    phone.pivA.rotation[phone.axis] = -th;
-    phone.pivB.rotation[phone.axis] = +th;
+    const fs = phone.isBook ? 1 : -1;
+    phone.pivA.rotation[phone.axis] = fs * th;
+    phone.pivB.rotation[phone.axis] = -fs * th;
     bendSheet(phone, th);
     const cw = Math.sin(th) * Math.sin(th);
     phone.spine.scale.z = 1 + 0.55 * cw;
