@@ -118,7 +118,21 @@ canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
 }
 
 .start-area{flex:0 0 auto;padding:6px 2px 0;display:flex;flex-direction:column;gap:8px;}
+.title-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:22px;}
+.title-foot .note{margin:0;text-align:right;font-size:11px;color:#6f7c90;letter-spacing:.02em;}
 .note{margin:0;text-align:center;font-size:11px;color:#6f7c90;letter-spacing:.02em;}
+
+/* WebGL2 バッジ（実際に WebGL2 で動いているときだけ表示） */
+.gl2-badge{
+  display:flex;align-items:center;gap:5px;flex:0 0 auto;
+  font-size:9px;letter-spacing:.1em;color:#8ff0c6;
+  border:1px solid rgba(126,233,191,.32);background:rgba(126,233,191,.07);
+  border-radius:999px;padding:4px 9px 4px 7px;
+  box-shadow:0 0 18px -8px rgba(126,233,191,.9) inset;
+}
+.gl2-badge i{width:5px;height:5px;border-radius:50%;background:#7ee9bf;box-shadow:0 0 7px rgba(126,233,191,.95);}
+.gl2-badge b{font-weight:800;letter-spacing:.02em;font-size:9.5px;}
+.gl2-badge span{color:#5f7f77;font-weight:700;font-size:8px;letter-spacing:.12em;}
 
 /* ---------- buttons ---------- */
 .btn{
@@ -157,6 +171,12 @@ canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
   font-family:inherit;cursor:pointer;padding:0;
 }
 .icon-btn:active{transform:scale(.94);}
+.icon-btn.on{
+  background:rgba(126,233,191,.22);border-color:rgba(126,233,191,.65);color:#c9ffec;
+  box-shadow:0 0 16px -6px rgba(126,233,191,.85);
+}
+.icon-btn svg{width:19px;height:19px;display:block;}
+.icon-btn{font-size:15px;}
 
 .hud-bottom{
   position:absolute;left:0;right:0;bottom:0;
@@ -206,10 +226,12 @@ canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
 /* ---------- done sheet ---------- */
 #done{
   position:absolute;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;
+  pointer-events:none;
   padding:0 calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
   background:linear-gradient(180deg,rgba(4,6,10,0) 22%,rgba(4,6,10,.86) 100%);
 }
 .sheet-card{
+  pointer-events:auto;
   width:100%;max-width:440px;
   background:linear-gradient(180deg,rgba(26,33,46,.99),rgba(11,15,21,.995));
   border:1px solid rgba(255,255,255,.14);border-radius:26px;
@@ -235,6 +257,22 @@ canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
 .done-stats small{display:block;font-size:10px;color:var(--sub);margin-top:3px;letter-spacing:.06em;}
 #btnAgain{width:100%;margin-bottom:8px;}
 #btnChange{width:100%;}
+
+/* 完了シートの開閉（モデルをじっくり眺めるため） */
+.sheet-card{position:relative;}
+.sheet-close{
+  position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#cfd9e8;
+  font-size:16px;line-height:1;font-family:inherit;cursor:pointer;padding:0;
+}
+.sheet-close:active{transform:scale(.92);}
+.sheet-open{
+  position:absolute;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  z-index:31;border-radius:999px;border:1px solid rgba(126,233,191,.45);
+  background:rgba(10,14,20,.72);color:#c9ffec;font-size:12px;font-weight:800;letter-spacing:.06em;
+  padding:9px 16px;font-family:inherit;cursor:pointer;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+}
 
 /* ---------- loading / error ---------- */
 #loading{background:radial-gradient(120% 80% at 50% 20%,#141c28,#080b11);z-index:40;gap:14px;}
@@ -289,7 +327,10 @@ canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
     </div>
     <div class="start-area">
       <button id="btnStart" class="btn primary big" type="button">開封スタート</button>
-      <p class="note">ドラッグで視点・ピンチでズーム</p>
+      <div class="title-foot">
+        <div id="gl2Badge" class="gl2-badge" hidden><i></i><b>WebGL2</b><span>PBR STUDIO</span></div>
+        <p class="note">ドラッグで視点・ピンチでズーム</p>
+      </div>
     </div>
   </section>
 
@@ -298,6 +339,14 @@ canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
     <div class="hud-top">
       <div class="chip" id="deviceChip">—</div>
       <div class="tools">
+        <button id="btnBack" class="icon-btn" type="button" aria-label="裏面・カメラを見る">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="8" y="3" width="8" height="18" rx="2.4"/>
+            <circle cx="12" cy="8" r="1.9"/>
+            <circle cx="12" cy="13.6" r="1.4"/>
+            <path d="M3.2 7.5a9 9 0 0 1 2.6-3.4M3.2 16.5a9 9 0 0 0 2.6 3.4"/>
+          </svg>
+        </button>
         <button id="btnSound" class="icon-btn" type="button" aria-label="音のオン・オフ">♪</button>
         <button id="btnView" class="icon-btn" type="button" aria-label="視点をリセット">⟲</button>
       </div>
@@ -318,6 +367,7 @@ canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
   <!-- ================= 完了シート ================= -->
   <div id="done" hidden>
     <div class="sheet-card">
+      <button id="btnSheetClose" class="sheet-close" type="button" aria-label="シートを閉じる">×</button>
       <div class="done-badge">開封完了</div>
       <h2 id="doneName">—</h2>
       <p id="doneNote">箱も本体も、きれいな状態で届いた。</p>
@@ -329,6 +379,7 @@ canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
       <button id="btnChange" class="btn ghost" type="button">機種を変える</button>
     </div>
   </div>
+  <button id="btnSheetOpen" class="sheet-open" type="button" hidden>開封完了 ▴</button>
 
   <!-- ================= 読み込み ================= -->
   <div id="loading" class="screen center">
@@ -340,7 +391,7 @@ canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
   <div id="error" class="screen center" hidden>
     <div class="err-card">
       <h2>3D表示を開始できませんでした</h2>
-      <p>この端末・ブラウザでは WebGL（3D描画）が使えないようです。<br>
+      <p>この端末・ブラウザでは WebGL2（3D描画）が使えないようです。<br>
          Chrome の最新版で開く、ハードウェアアクセラレーションを有効にする、<br>
          別の端末で開く、のどれかをお試しください。</p>
       <pre id="errReason"></pre>
@@ -387,12 +438,16 @@ const elGesture  = $('gesture');
 const elToast    = $('toast');
 const btnSound   = $('btnSound');
 const btnView    = $('btnView');
+const btnBack    = $('btnBack');
+const elGl2Badge = $('gl2Badge');
 const btnAgain   = $('btnAgain');
 const btnChange  = $('btnChange');
 const elDoneName = $('doneName');
 const elDoneNote = $('doneNote');
 const elDoneTime = $('doneTime');
 const elDoneTaps = $('doneTaps');
+const btnSheetClose = $('btnSheetClose');
+const btnSheetOpen = $('btnSheetOpen');
 
 /* ---------------------------------------------------------------
    1. パラメータ / 機種データ
@@ -405,6 +460,7 @@ const DEBUG = {
   clean: qs.get('clean') === '1',
   muteno: qs.get('mute') === '1',
   probe: qs.get('probe') === '1',
+  noui: qs.get('ui') === '0',
   stage: qs.get('stage'),
   cam: qs.get('cam'),
   damage: qs.get('damage') === '1',
@@ -746,28 +802,141 @@ function boxTexture(dev, face, damaged) {
 }
 
 function backTexture(dev) {
-  const W = 512, H = 264;
+  const W = 640, H = 1280;
   const c = makeCanvas(W, H), x = c.getContext('2d');
-  x.fillStyle = dev.body.back;
-  x.fillRect(0, 0, W, H);
+  const base = new THREE.Color(dev.body.back);
   const g = x.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, 'rgba(255,255,255,.28)');
-  g.addColorStop(.45, 'rgba(255,255,255,0)');
-  g.addColorStop(1, 'rgba(0,0,0,.14)');
+  g.addColorStop(0, '#' + base.clone().multiplyScalar(1.10).getHexString());
+  g.addColorStop(0.42, '#' + base.clone().multiplyScalar(1.02).getHexString());
+  g.addColorStop(1, '#' + base.clone().multiplyScalar(0.86).getHexString());
   x.fillStyle = g; x.fillRect(0, 0, W, H);
-  // 面が -Z を向くので、あらかじめ左右反転して描く
+
+  // ガラス奥の微細な粒子
+  for (let i = 0; i < 11000; i++) {
+    x.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,255,255' : '0,0,0') + ',' + (Math.random() * 0.026).toFixed(3) + ')';
+    x.fillRect(Math.random() * W, Math.random() * H, 2, 2);
+  }
+
   x.save();
-  x.translate(W, 0); x.scale(-1, 1);
-  x.fillStyle = 'rgba(0,0,0,.18)';
   x.textAlign = 'center';
-  x.font = `700 ${fitFont(x, dev.brand.toUpperCase(), W - 120, 22, 700, SANS)}px ${SANS}`;
-  x.fillText(dev.brand.toUpperCase(), W / 2, H * 0.52);
-  x.globalAlpha = 0.12;
+
+  x.fillStyle = 'rgba(0,0,0,.22)';
+  x.font = `700 ${fitFont(x, dev.brand.toUpperCase(), W * 0.55, 34, 700, SANS)}px ${SANS}`;
+  x.fillText(dev.brand.toUpperCase(), W / 2, H * 0.795);
+
+  x.globalAlpha = 0.14;
   x.fillStyle = '#000';
-  x.fillRect(W * 0.3, H * 0.66, W * 0.4, 3);
+  x.font = `600 17px ${SANS}`;
+  x.fillText(dev.name, W / 2, H * 0.822);
+  x.globalAlpha = 1;
+
+  // 規制マーク風の小片
+  x.globalAlpha = 0.2;
+  x.strokeStyle = '#000'; x.lineWidth = 2;
+  rrPath(x, W / 2 - 62, H * 0.855, 34, 34, 4); x.stroke();
+  rrPath(x, W / 2 + 4, H * 0.855, 34, 34, 4); x.stroke();
   x.globalAlpha = 1;
   x.restore();
+
   return texOf(c);
+}
+
+/* ヴィーガンレザー（細かいシボ） */
+function leatherTexture(dev) {
+  const W = 512, H = 512;
+  const c = makeCanvas(W, H), x = c.getContext('2d');
+  const base = new THREE.Color(dev.body.back);
+  x.fillStyle = '#' + base.getHexString();
+  x.fillRect(0, 0, W, H);
+
+  // シボ（不定形の細かい凹凸）
+  for (let i = 0; i < 6000; i++) {
+    const px = Math.random() * W, py = Math.random() * H;
+    const rr = rand(1.6, 4.6);
+    const dark = Math.random() < 0.55;
+    x.fillStyle = dark
+      ? 'rgba(0,0,0,' + rand(0.012, 0.045).toFixed(3) + ')'
+      : 'rgba(255,255,255,' + rand(0.012, 0.05).toFixed(3) + ')';
+    x.beginPath();
+    x.ellipse(px, py, rr, rr * rand(0.6, 1.0), rand(0, 3.14), 0, 7);
+    x.fill();
+  }
+  // 毛穴のような小さな点
+  for (let i = 0; i < 700; i++) {
+    x.fillStyle = 'rgba(0,0,0,' + rand(0.03, 0.07).toFixed(3) + ')';
+    x.beginPath();
+    x.arc(Math.random() * W, Math.random() * H, rand(0.7, 1.4), 0, 7);
+    x.fill();
+  }
+  return texOf(c, 2, 4.2);
+}
+
+/* ROG AniMe Vision 風ドットマトリクス */
+function rogDotTexture() {
+  const W = 512, H = 288;
+  const c = makeCanvas(W, H), x = c.getContext('2d');
+  x.clearRect(0, 0, W, H);
+
+  const step = 8;
+  for (let gy = step / 2; gy < H; gy += step) {
+    for (let gx = step / 2; gx < W; gx += step) {
+      x.fillStyle = 'rgba(255,255,255,0.10)';
+      x.fillRect(gx - 0.9, gy - 0.9, 1.8, 1.8);
+    }
+  }
+
+  // ドットで描く ROG 風ロゴ + アイ
+  const put = (gx, gy, col, s) => {
+    x.fillStyle = col;
+    x.fillRect(gx, gy, s || step - 1.6, s || step - 1.6);
+  };
+  const OX = 128, OY = 84;
+  // "R"
+  const R = [
+    '1110', '1001', '1001', '1110', '1010', '1001', '1001'
+  ];
+  R.forEach((row, ry) => {
+    row.split('').forEach((v, rx) => {
+      if (v === '1') put(OX + rx * step, OY + ry * step, 'rgba(255,70,70,0.95)');
+    });
+  });
+  // "O"
+  const O = ['0110', '1001', '1001', '1001', '1001', '1001', '0110'];
+  O.forEach((row, ry) => {
+    row.split('').forEach((v, rx) => {
+      if (v === '1') put(OX + (5 + rx) * step, OY + ry * step, 'rgba(255,70,70,0.95)');
+    });
+  });
+  // "G"
+  const G = ['0111', '1000', '1000', '1011', '1001', '1001', '0111'];
+  G.forEach((row, ry) => {
+    row.split('').forEach((v, rx) => {
+      if (v === '1') put(OX + (10 + rx) * step, OY + ry * step, 'rgba(255,70,70,0.95)');
+    });
+  });
+  // 右側のラインと菱形
+  for (let i = 0; i < 22; i++) {
+    put(OX + 15 * step + i * 0, OY + i * step, 'rgba(255,255,255,0.28)');
+  }
+  for (let i = 0; i < 8; i++) {
+    put(300 + i * step, 150 + i * step, 'rgba(120,200,255,0.55)');
+    put(356 - i * step, 150 + i * step, 'rgba(120,200,255,0.55)');
+  }
+  return texOf(c);
+}
+
+/* ローレット（カメラ外周の刻み） */
+function knurlTexture() {
+  const W = 64, H = 64;
+  const c = makeCanvas(W, H), x = c.getContext('2d');
+  x.fillStyle = '#4a4d54'; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 32; i++) {
+    const px = (i / 32) * W;
+    x.fillStyle = i % 2 ? 'rgba(255,255,255,.20)' : 'rgba(0,0,0,.45)';
+    x.fillRect(px, 0, W / 64, H);
+  }
+  const t = texOf(c, 40, 1);
+  return t;
 }
 
 function screenTexture(dev, mode) {
@@ -937,52 +1106,97 @@ function sheenTexture() {
 }
 
 function leicaTexture(dev) {
-  const S = 256;
+  const S = 768, R = S / 2;
   const c = makeCanvas(S, S), x = c.getContext('2d');
   x.clearRect(0, 0, S, S);
-  x.fillStyle = '#15161a';
-  x.beginPath(); x.arc(S / 2, S / 2, S / 2 - 2, 0, 7); x.fill();
-  // リング
-  for (let i = 0; i < 3; i++) {
-    x.strokeStyle = i === 1 ? 'rgba(192,57,43,.9)' : 'rgba(255,255,255,.14)';
-    x.lineWidth = 2;
-    x.beginPath(); x.arc(S / 2, S / 2, 96 - i * 13, 0, 7); x.stroke();
+
+  // 文字盤のベース（黒革シボ風）
+  const g0 = x.createRadialGradient(R, R * 0.75, R * 0.1, R, R, R);
+  g0.addColorStop(0, '#26282e');
+  g0.addColorStop(0.7, '#181a1f');
+  g0.addColorStop(1, '#0d0e12');
+  x.fillStyle = g0;
+  x.beginPath(); x.arc(R, R, R - 2, 0, 7); x.fill();
+
+  // 細かなシボ
+  for (let i = 0; i < 2600; i++) {
+    const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * (R - 8);
+    x.fillStyle = 'rgba(255,255,255,' + rand(0.01, 0.045).toFixed(3) + ')';
+    x.fillRect(R + Math.cos(a) * d, R + Math.sin(a) * d, 2, 2);
   }
-  // レンズ
-  const g = x.createRadialGradient(S / 2 - 10, S / 2 - 12, 4, S / 2, S / 2, 70);
-  g.addColorStop(0, '#5a6f8c'); g.addColorStop(.4, '#161c26'); g.addColorStop(1, '#05070a');
-  x.fillStyle = g;
-  x.beginPath(); x.arc(S / 2, S / 2, 62, 0, 7); x.fill();
-  x.fillStyle = 'rgba(255,255,255,.22)';
-  x.beginPath(); x.arc(S / 2 - 22, S / 2 - 24, 12, 0, 7); x.fill();
-  // LEICA（面が-Z向きなので反転）
+
+  // 同心の刻印リング
+  [[0.965, 0.0045], [0.905, 0.0022], [0.845, 0.0015], [0.60, 0.0012]].forEach((it, i) => {
+    x.strokeStyle = i === 0 ? 'rgba(255,255,255,.24)' : 'rgba(255,255,255,.13)';
+    x.lineWidth = S * it[1];
+    x.beginPath(); x.arc(R, R, R * it[0], 0, 7); x.stroke();
+  });
+  x.strokeStyle = 'rgba(168,50,42,.85)';
+  x.lineWidth = S * 0.0035;
+  x.beginPath(); x.arc(R, R, R * 0.915, 0, 7); x.stroke();
+
   x.save();
-  x.translate(S, 0); x.scale(-1, 1);
-  x.fillStyle = 'rgba(255,255,255,.8)';
   x.textAlign = 'center';
-  x.font = `700 17px ${SANS}`;
-  x.fillText('LEICA', S / 2, 224);
+
+  x.fillStyle = 'rgba(238,242,248,.9)';
+  x.font = `700 ${Math.round(S * 0.044)}px ${SANS}`;
+  x.fillText('LEICA', R, R * 1.815);
+
+  x.fillStyle = 'rgba(236,240,246,.5)';
+  x.font = `600 ${Math.round(S * 0.019)}px ${SANS}`;
+  x.fillText('SUMMILUX 1:1.63-4.0/23 ASPH.', R, R * 1.905);
+
+  // 赤いライカドット
+  x.fillStyle = '#b3271f';
+  x.beginPath(); x.arc(R * 0.62, R * 1.775, S * 0.014, 0, 7); x.fill();
   x.restore();
+
   return texOf(c);
 }
 
 /* ---------------------------------------------------------------
-   4. WebGL チェック & レンダラ
+   4. WebGL2 コンテキスト & レンダラ / スタジオ環境マップ
 --------------------------------------------------------------- */
-function webglCheck() {
+const GL2_ATTRS = {
+  antialias: true,
+  alpha: false,
+  powerPreference: 'high-performance',
+  preserveDrawingBuffer: false,
+  premultipliedAlpha: true,
+  depth: true,
+  stencil: false
+};
+
+/* WebGL2 が本当に使えるかを先に確かめる（使えなければエラー画面） */
+function webgl2Check() {
   try {
     const cv = document.createElement('canvas');
-    const gl = cv.getContext('webgl2') || cv.getContext('webgl') || cv.getContext('experimental-webgl');
-    if (!gl) return { ok: false, reason: 'WebGL コンテキストを作成できませんでした（ブラウザで3D描画が無効になっている可能性があります）' };
+    const gl = cv.getContext('webgl2', { antialias: false, alpha: false, depth: true });
+    if (!gl) {
+      return {
+        ok: false,
+        reason: 'この端末・ブラウザでは WebGL2 が使えないため、精密モデルを表示できません。\n' +
+                'Chrome / Edge / Safari の最新版で開く、ハードウェアアクセラレーションを有効にする、' +
+                'のどちらかをお試しください。',
+        info: ''
+      };
+    }
     let info = '';
     try {
       const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-      info = 'WebGL: ' + gl.getParameter(gl.VERSION) + '\nRenderer: ' +
-        (dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
-    } catch (e) { info = 'WebGL: ' + gl.getParameter(gl.VERSION); }
+      info = 'WebGL: ' + gl.getParameter(gl.VERSION) +
+        '\nGLSL: ' + gl.getParameter(gl.SHADING_LANGUAGE_VERSION) +
+        '\nRenderer: ' + (dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    } catch (e) { info = 'WebGL2'; }
+    const lose = gl.getExtension('WEBGL_lose_context');
+    if (lose) lose.loseContext();
     return { ok: true, info };
   } catch (e) {
-    return { ok: false, reason: 'WebGL の初期化で例外が発生しました: ' + (e && e.message ? e.message : e) };
+    return {
+      ok: false,
+      reason: 'WebGL2 の初期化で例外が発生しました: ' + (e && e.message ? e.message : e),
+      info: ''
+    };
   }
 }
 function showError(reason, info) {
@@ -994,31 +1208,102 @@ function showError(reason, info) {
   elErrInfo.textContent = [info || '', 'UA: ' + ua].filter(Boolean).join('\n');
 }
 
-let renderer, scene, camera;
+let renderer, scene, camera, envTex, gl2 = null;
 let clock;
 
+/* ---------------------------------------------------------------
+   プロシージャル・スタジオ環境マップ
+   天井のソフトボックス・左右のリムライト・木目机を「仮想の部屋」として
+   組み、PMREM で畳み込んで scene.environment にする。
+   金属フレーム / ガラス / レンズの映り込みが一気に本物らしくなる。
+--------------------------------------------------------------- */
+function buildStudioEnvironment() {
+  const env = new THREE.Scene();
+
+  // 部屋（内側から見る暗い箱）
+  const room = new THREE.Mesh(
+    new THREE.BoxGeometry(16, 10, 16),
+    new THREE.MeshBasicMaterial({ color: 0x18202a, side: THREE.BackSide })
+  );
+  env.add(room);
+
+  function panel(pw, ph, color, gain, pos, rot) {
+    const c = new THREE.Color(color).multiplyScalar(gain);
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(pw, ph),
+      new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })
+    );
+    m.position.set(pos[0], pos[1], pos[2]);
+    if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
+    env.add(m);
+    return m;
+  }
+
+  // 天井の大型ソフトボックス（ガラスに映る白い長方形）
+  panel(6.2, 4.4, 0xffffff, 2.5, [0, 4.4, 0.3], [Math.PI / 2, 0, 0]);
+  // 斜めのセカンドソフトボックス
+  panel(2.4, 2.0, 0xf2f7ff, 1.5, [-2.4, 4.2, -2.2], [Math.PI / 2, 0.4, 0]);
+  // 左リム（クール）
+  panel(0.9, 6.2, 0xbcd8ff, 2.4, [-5.6, 1.4, 0.2], [0, Math.PI / 2, 0]);
+  // 右リム（ウォーム）
+  panel(0.9, 6.2, 0xffd9a8, 2.6, [5.6, 1.4, 0.2], [0, -Math.PI / 2, 0]);
+  // 後ろの暗いカード（コントラスト）
+  panel(5.2, 3.2, 0x30404f, 0.9, [0, 1.1, -5.4], [0, 0, 0]);
+  // 正面の控えめなフィル
+  panel(4.6, 2.8, 0xd9e6f5, 0.45, [0, 1.2, 5.4], [0, Math.PI, 0]);
+  // 木目机（暖色の映り込み）
+  panel(16, 16, 0x9a6a3c, 0.65, [0, -2.9, 0], [-Math.PI / 2, 0, 0]);
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileCubemapShader();
+  const rt = pmrem.fromScene(env, 0.035, 0.1, 60);
+  pmrem.dispose();
+  env.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) o.material.dispose();
+  });
+  return rt.texture;
+}
+
 function initThree() {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+  // ---- 明示的に WebGL2 コンテキストを取得してレンダラに渡す ----
+  gl2 = canvas.getContext('webgl2', GL2_ATTRS);
+  if (!gl2) throw new Error('WebGL2 コンテキストを取得できませんでした（WebGL2 非対応の環境）');
+
+  renderer = new THREE.WebGLRenderer({
+    canvas: canvas,
+    context: gl2,
+    antialias: true,
+    alpha: false,
+    powerPreference: 'high-performance',
+    preserveDrawingBuffer: false
+  });
+  if (!renderer.capabilities.isWebGL2) throw new Error('WebGL2 として初期化されませんでした');
+
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xdde6f1);
+  scene.background = new THREE.Color(0xdde7f2);
 
-  camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.05, 60);
+  // スタジオ環境マップ（PMREM）
+  envTex = buildStudioEnvironment();
+  scene.environment = envTex;
+
+  camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.05, 60);
 
   clock = new THREE.Clock();
 
-  // lights
-  const hemi = new THREE.HemisphereLight(0xffffff, 0xb9c6d6, 0.85);
+  // 直接光（環境マップの補助。映り込みの主役は envMap）
+  const hemi = new THREE.HemisphereLight(0xeaf2ff, 0x93a1b4, 0.20);
   scene.add(hemi);
 
-  const key = new THREE.DirectionalLight(0xfff3e0, 1.75);
+  const key = new THREE.DirectionalLight(0xfff4e6, 1.15);
   key.position.set(1.7, 3.0, 2.0);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
@@ -1032,24 +1317,32 @@ function initThree() {
   key.shadow.normalBias = 0.012;
   scene.add(key);
 
-  const fill = new THREE.DirectionalLight(0xdfe9ff, 0.55);
+  const fill = new THREE.DirectionalLight(0xdfe9ff, 0.22);
   fill.position.set(-2.4, 2.0, 1.4);
   scene.add(fill);
 
-  const rim = new THREE.DirectionalLight(0xffffff, 0.35);
-  rim.position.set(0, 1.6, -2.6);
+  const rim = new THREE.DirectionalLight(0xffffff, 0.38);
+  rim.position.set(-0.6, 1.6, -2.6);
   scene.add(rim);
+
+  // リムライトの映り込み用（ガラス面に細い光の線を入れる）
+  const edge = new THREE.PointLight(0xbfd8ff, 0.5, 3.2, 2);
+  edge.position.set(-1.3, 0.8, -1.1);
+  scene.add(edge);
 
   buildRoom();
   updateCamera(1);
 }
 
+/* ---------------------------------------------------------------
+   4b. 部屋（机・壁・小物）
+--------------------------------------------------------------- */
 function buildRoom() {
   // 床（机）
   const deskTex = woodTexture();
   const desk = new THREE.Mesh(
     new THREE.PlaneGeometry(7, 5),
-    new THREE.MeshStandardMaterial({ map: deskTex, roughness: 0.86, metalness: 0.02 })
+    new THREE.MeshStandardMaterial({ map: deskTex, roughness: 0.86, metalness: 0.02, envMapIntensity: 0.35 })
   );
   desk.rotation.x = -Math.PI / 2;
   desk.receiveShadow = true;
@@ -1058,7 +1351,7 @@ function buildRoom() {
   // 壁
   const wall = new THREE.Mesh(
     new THREE.PlaneGeometry(11, 6),
-    new THREE.MeshStandardMaterial({ map: wallTexture(), roughness: 1, side: THREE.DoubleSide })
+    new THREE.MeshStandardMaterial({ map: wallTexture(), roughness: 1, side: THREE.DoubleSide, envMapIntensity: 0.2 })
   );
   wall.position.set(0, 3, -2.4);
   scene.add(wall);
@@ -1073,8 +1366,7 @@ function buildRoom() {
     new THREE.MeshStandardMaterial({ color: 0x3a2418, roughness: 0.25 }));
   coffee.position.y = 0.094;
   mug.add(coffee);
-  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.009, 8, 18),
-    mugMat);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.009, 8, 18), mugMat);
   handle.position.set(0.062, 0.05, 0);
   handle.rotation.y = Math.PI / 2;
   handle.castShadow = true;
@@ -1145,6 +1437,34 @@ function focusOn(x, y, z, radius, theta, phi) {
   cam.home.radius = radius;
   cam.home.theta = cam.goal.theta;
   cam.home.phi = cam.goal.phi;
+  backView = false;
+  if (btnBack) btnBack.classList.remove('on');
+}
+
+/* 縦回転・ズームの可動範囲（底面・カメラアップまで回せるように広めに取る） */
+const CAM_LIMITS = { phiMin: 0.30, phiMax: 1.95, rMin: 0.80, rMax: 3.40 };
+let backView = false;
+
+/* 「裏面 / カメラを見る」ワンタップ切り替え（表⇔裏を180度スムーズに回す） */
+function toggleBackView() {
+  if (!phoneObj) return;
+  backView = !backView;
+  if (backView) {
+    cam.goal.theta = cam.theta + Math.PI;
+    cam.goal.phi = 1.02;
+    cam.goal.radius = clamp(Math.min(cam.home.radius, 2.1), 1.15, 1.95);
+    cam.goal.target.copy(cam.home.target);
+  } else {
+    cam.goal.theta = cam.home.theta;
+    cam.goal.phi = cam.home.phi;
+    cam.goal.radius = cam.home.radius;
+    cam.goal.target.copy(cam.home.target);
+  }
+  if (btnBack) {
+    btnBack.classList.toggle('on', backView);
+    btnBack.setAttribute('aria-label', backView ? '正面に戻る' : '裏面・カメラを見る');
+  }
+  Sfx.play('whoosh');
 }
 
 /* ---------------------------------------------------------------
@@ -1296,12 +1616,12 @@ function buildBox(dev, damaged) {
 
   const paperMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(dev.box.base).multiplyScalar(0.9),
-    roughness: 0.78, metalness: 0.02
+    roughness: 0.78, metalness: 0.02, envMapIntensity: 0.3
   });
-  const frontMat = new THREE.MeshStandardMaterial({ map: boxTexture(dev, 'front', damaged), roughness: 0.62, metalness: 0.04 });
-  const sideMat  = new THREE.MeshStandardMaterial({ map: boxTexture(dev, 'side', damaged), roughness: 0.62, metalness: 0.04 });
-  const topMat   = new THREE.MeshStandardMaterial({ map: boxTexture(dev, 'top', damaged), roughness: 0.6, metalness: 0.04 });
-  const backMat  = new THREE.MeshStandardMaterial({ map: boxTexture(dev, 'back', damaged), roughness: 0.62, metalness: 0.04 });
+  const frontMat = new THREE.MeshStandardMaterial({ map: boxTexture(dev, 'front', damaged), roughness: 0.62, metalness: 0.04, envMapIntensity: 0.3 });
+  const sideMat  = new THREE.MeshStandardMaterial({ map: boxTexture(dev, 'side', damaged), roughness: 0.62, metalness: 0.04, envMapIntensity: 0.3 });
+  const topMat   = new THREE.MeshStandardMaterial({ map: boxTexture(dev, 'top', damaged), roughness: 0.6, metalness: 0.04, envMapIntensity: 0.3 });
+  const backMat  = new THREE.MeshStandardMaterial({ map: boxTexture(dev, 'back', damaged), roughness: 0.62, metalness: 0.04, envMapIntensity: 0.3 });
 
   // 底
   const bottom = new THREE.Mesh(new THREE.BoxGeometry(W, T, D), paperMat);
@@ -1421,193 +1741,695 @@ function buildBox(dev, damaged) {
 }
 
 /* ---------------------------------------------------------------
-   9. 端末
+   9. 端末（WebGL2 / PBR 精密モデリング）
+   three.js のジオメトリ + canvas プロシージャルテクスチャ +
+   MeshPhysicalMaterial だけで、機種ごとの実機らしさを作る。
+   外部アセット（画像・GLB）は一切使わない。
 --------------------------------------------------------------- */
+const PHONE_SPECS = {
+  pixel9: {
+    w: 0.2975, h: 0.6170, t: 0.0336, r: 0.058,
+    frameRough: 0.30, frameClear: 0.45,
+    backRough: 0.24, backMetal: 0.10, backClear: 1.0, backClearRough: 0.05,
+    front: 'punch', earpiece: true,
+    powerY: 0.085, volY: -0.005, bump: 0.019
+  },
+  iphone16: {
+    w: 0.2940, h: 0.6110, t: 0.0344, r: 0.066,
+    frameRough: 0.15, frameClear: 0.6,
+    backRough: 0.62, backMetal: 0.0, backClear: 0.45, backClearRough: 0.35,
+    front: 'island', earpiece: false,
+    powerY: 0.095, volY: 0.005, bump: 0.017
+  },
+  s24ultra: {
+    w: 0.3015, h: 0.6355, t: 0.0350, r: 0.031,
+    frameRough: 0.44, frameClear: 0.25,
+    backRough: 0.56, backMetal: 0.05, backClear: 0.22, backClearRough: 0.45,
+    front: 'punch', earpiece: true,
+    powerY: 0.105, volY: 0.020, bump: 0.014, pen: true
+  },
+  rog9: {
+    w: 0.3050, h: 0.6390, t: 0.0425, r: 0.050,
+    frameRough: 0.34, frameClear: 0.35,
+    backRough: 0.50, backMetal: 0.25, backClear: 0.30, backClearRough: 0.4,
+    front: 'punch', earpiece: true,
+    powerY: 0.112, volY: 0.028, bump: 0.018, airtrigger: true, sidePort: true
+  },
+  xiaomi14u: {
+    w: 0.3030, h: 0.6290, t: 0.0400, r: 0.056,
+    frameRough: 0.22, frameClear: 0.5,
+    backRough: 0.76, backMetal: 0.0, backClear: 0.12, backClearRough: 0.55,
+    front: 'punch', earpiece: true,
+    powerY: 0.090, vobY: 0.0, bump: 0.026, leather: true
+  }
+};
+
+/* 角丸の穴あきリング用パス */
+function roundedRectPath(w, h, r) {
+  const s = new THREE.Path();
+  const X = -w / 2, Y = -h / 2;
+  r = Math.min(r, w / 2, h / 2);
+  s.moveTo(X + r, Y);
+  s.lineTo(X + w - r, Y);
+  s.quadraticCurveTo(X + w, Y, X + w, Y + r);
+  s.lineTo(X + w, Y + h - r);
+  s.quadraticCurveTo(X + w, Y + h, X + w - r, Y + h);
+  s.lineTo(X + r, Y + h);
+  s.quadraticCurveTo(X, Y + h, X, Y + h - r);
+  s.lineTo(X, Y + r);
+  s.quadraticCurveTo(X, Y, X + r, Y);
+  s.closePath();
+  return s;
+}
+
+/* 押し出し板（中央原点・UV を 0..1 に正規化） */
+function panelMesh(w2, h2, rad, depth, bevel, mat, segs) {
+  const b = bevel || 0;
+  const g = new THREE.ExtrudeGeometry(roundedRectShape(w2, h2, rad), {
+    depth: depth, bevelEnabled: b > 0, bevelSize: b, bevelThickness: b,
+    bevelSegments: b > 0 ? 2 : 1, curveSegments: segs || 26, steps: 1
+  });
+  g.center();
+  const pos = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < pos.count; i++) {
+    uv.setXY(i, (pos.getX(i) + w2 / 2) / w2, (pos.getY(i) + h2 / 2) / h2);
+  }
+  uv.needsUpdate = true;
+  return new THREE.Mesh(g, mat);
+}
+
+/* 穴あきリング板（USB-C / SIMトレイ / スピーカー枠） */
+function ringPlate(ow, oh, orad, thick, depth, mat, segs) {
+  const shape = roundedRectShape(ow, oh, orad);
+  shape.holes.push(roundedRectPath(ow - thick * 2, oh - thick * 2, Math.max(0.0004, orad - thick)));
+  const g = new THREE.ExtrudeGeometry(shape, {
+    depth: depth, bevelEnabled: false, curveSegments: segs || 18, steps: 1
+  });
+  g.center();
+  return new THREE.Mesh(g, mat);
+}
+
 function buildPhone(dev) {
-  const w = 0.298, h = 0.618, t = 0.034;
+  const S = PHONE_SPECS[dev.id] || PHONE_SPECS.pixel9;
+  const w = S.w, h = S.h, t = S.t, r = S.r;
+
   const rig = new THREE.Group();
   const body = new THREE.Group();
   rig.add(body);
 
-  // フレーム
-  const frameMat = new THREE.MeshStandardMaterial({ color: dev.body.frame, roughness: 0.26, metalness: 0.85 });
-  const bodyGeo = new THREE.ExtrudeGeometry(roundedRectShape(w, h, 0.05), {
-    depth: t - 0.008, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004,
-    bevelSegments: 2, curveSegments: 14, steps: 1
+  /* ================= 素材 ================= */
+  const frameMat = new THREE.MeshPhysicalMaterial({
+    color: dev.body.frame, metalness: 1.0, roughness: S.frameRough,
+    clearcoat: S.frameClear, clearcoatRoughness: 0.22, envMapIntensity: 1.35
+  });
+  const frameDeepMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(dev.body.frame).multiplyScalar(0.55),
+    metalness: 1.0, roughness: Math.min(0.62, S.frameRough + 0.18), envMapIntensity: 1.15
+  });
+  const frontGlassMat = new THREE.MeshPhysicalMaterial({
+    color: 0x03050a, metalness: 0.10, roughness: 0.06,
+    clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.75
+  });
+  const holeMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+  const darkTrimMat = new THREE.MeshStandardMaterial({ color: 0x08090c, metalness: 0.6, roughness: 0.42 });
+  const silverMat = new THREE.MeshPhysicalMaterial({ color: 0xc9ced6, metalness: 1.0, roughness: 0.17, envMapIntensity: 1.7 });
+  const darkChromeMat = new THREE.MeshPhysicalMaterial({ color: 0x2f333a, metalness: 1.0, roughness: 0.22, envMapIntensity: 1.6 });
+  const accentMetalMat = new THREE.MeshPhysicalMaterial({
+    color: dev.body.accent, metalness: 1.0, roughness: 0.3, envMapIntensity: 1.5
+  });
+  const goldMat = new THREE.MeshPhysicalMaterial({ color: 0xc9a45c, metalness: 1.0, roughness: 0.24, envMapIntensity: 1.8 });
+  const blackGlassMat = new THREE.MeshPhysicalMaterial({
+    color: 0x04060a, metalness: 0.2, roughness: 0.05,
+    clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 0.9
+  });
+  const lensGlassMat = new THREE.MeshPhysicalMaterial({
+    color: 0x050a14, metalness: 0.35, roughness: 0.02,
+    clearcoat: 1, clearcoatRoughness: 0.01, transparent: true, opacity: 0.38,
+    envMapIntensity: 1.5, side: THREE.DoubleSide
+  });
+  const pupilMat = new THREE.MeshPhysicalMaterial({ color: 0x03040a, metalness: 0.7, roughness: 0.16, envMapIntensity: 1.4 });
+  const barrelMat = new THREE.MeshStandardMaterial({ color: 0x090a0e, metalness: 0.5, roughness: 0.55, side: THREE.BackSide });
+  const glintMat = new THREE.MeshBasicMaterial({
+    color: 0x9fc0ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const glintRingMat = new THREE.MeshBasicMaterial({
+    color: 0x6b5cff, transparent: true, opacity: 0.30, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+  });
+  const flashMat = new THREE.MeshPhysicalMaterial({
+    color: 0xfff4dc, metalness: 0.1, roughness: 0.28, emissive: 0xffe3a8, emissiveIntensity: 0.22
+  });
+  const sensorMat = new THREE.MeshPhysicalMaterial({
+    color: 0x2b2f38, metalness: 0.8, roughness: 0.18, envMapIntensity: 1.6
+  });
+
+  /* ---- 背面素材（ガラス / レザー） ---- */
+  const backMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff, metalness: S.backMetal, roughness: S.backRough,
+    clearcoat: S.backClear, clearcoatRoughness: S.backClearRough, envMapIntensity: 1.05
+  });
+  if (S.leather) {
+    const ltex = leatherTexture(dev);
+    backMat.map = ltex;
+    backMat.bumpMap = ltex;
+    backMat.bumpScale = 0.0025;
+    backMat.roughness = 0.84;
+    backMat.clearcoat = 0.06;
+    backMat.clearcoatRoughness = 0.6;
+    backMat.metalness = 0.0;
+  } else {
+    backMat.map = backTexture(dev);
+  }
+
+  /* 前面・背面の表面Z（筐体キャップは ±t/2 なので、その外側に貼る） */
+  const FRONT_Z = t / 2 + 0.0004;
+  const BACK_Z = -(t / 2) - 0.0004;
+
+  /* ================= 1. 金属フレーム筐体 ================= */
+  const bevel = 0.004;
+  const chassisDepth = t - bevel * 2;
+  const bodyGeo = new THREE.ExtrudeGeometry(roundedRectShape(w, h, r), {
+    depth: chassisDepth, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel,
+    bevelSegments: 3, curveSegments: 32, steps: 1
   });
   bodyGeo.center();
-  const bodyMesh = new THREE.Mesh(bodyGeo, frameMat);
-  bodyMesh.castShadow = true; bodyMesh.receiveShadow = true;
+  const bodyMesh = new THREE.Mesh(bodyGeo, [frameDeepMat, frameMat]);
+  bodyMesh.castShadow = true;
+  bodyMesh.receiveShadow = true;
   body.add(bodyMesh);
 
-  // 背面パネル
-  const backMat = new THREE.MeshStandardMaterial({ map: backTexture(dev), roughness: 0.45, metalness: 0.15 });
-  const backPanel = new THREE.Mesh(shapeGeoUV(w - 0.014, h - 0.014, 0.044, 14), backMat);
-  backPanel.position.z = -t / 2 - 0.0008;
+  /* ---- アンテナライン（左右の側面 + 上下端） ---- */
+  const antMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(dev.body.frame).multiplyScalar(0.42),
+    metalness: 0.9, roughness: 0.55
+  });
+  function antenna(x, y, z, ax, ay, az, sx, sy, sz) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), antMat);
+    m.position.set(x, y, z);
+    body.add(m);
+  }
+  [-1, 1].forEach(s => {
+    [h / 2 - 0.092, -h / 2 + 0.098].forEach(yy => {
+      antenna(s * (w / 2 - 0.0012), yy, 0, 0, 0, 0, 0.0062, 0.0030, t * 0.80);
+    });
+    [-w / 2 + 0.078, w / 2 - 0.078].forEach(xx => {
+      antenna(xx, s * (h / 2 - 0.0012), 0, 0, 0, 0, 0.0060, 0.0062, t * 0.80);
+    });
+  });
+
+  /* ================= 2. 背面ガラス / レザー ================= */
+  const backThick = 0.0032;               // 押し出し深さ（+ベベル0.0016×2 = 板厚0.0064）
+  const backPanel = panelMesh(w - 0.0074, h - 0.0074, Math.max(0.008, r - 0.0028), backThick, 0.0016, backMat, 34);
   backPanel.rotation.y = Math.PI;
+  backPanel.position.z = BACK_Z + backThick;   // 板厚の半分だけ内側に寄せて、表面をBACK_Zに合わせる
+  backPanel.castShadow = true;
+  backPanel.receiveShadow = true;
   body.add(backPanel);
 
-  // ベゼル
-  const bezel = new THREE.Mesh(
-    shapeGeoUV(w - 0.011, h - 0.011, 0.042, 14),
-    new THREE.MeshStandardMaterial({ color: 0x05070a, roughness: 0.22, metalness: 0.4 })
-  );
-  bezel.position.z = t / 2 + 0.0011;
-  body.add(bezel);
+  /* ================= 3. 前面ディスプレイ ================= */
+  const frontGlass = panelMesh(w - 0.0056, h - 0.0056, Math.max(0.008, r - 0.0022), 0.0026, 0.0012, frontGlassMat, 34);
+  frontGlass.position.z = FRONT_Z - 0.0025;
+  body.add(frontGlass);
 
-  // スクリーン
   const offTex = screenTexture(dev, 'off');
   const bootTex = screenTexture(dev, 'boot');
   const lockTex = screenTexture(dev, 'lock');
-  const screenMat = new THREE.MeshBasicMaterial({ map: offTex });
-  const screen = new THREE.Mesh(shapeGeoUV(w - 0.02, h - 0.02, 0.038, 14), screenMat);
-  screen.position.z = t / 2 + 0.0017;
+  const screenMat = new THREE.MeshPhysicalMaterial({
+    map: offTex, emissiveMap: offTex, emissive: 0xffffff, emissiveIntensity: 0.95,
+    color: 0xffffff, metalness: 0.0, roughness: 0.16,
+    clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 0.6
+  });
+  const screen = new THREE.Mesh(shapeGeoUV(w - 0.0168, h - 0.0168, Math.max(0.006, r - 0.0055), 30), screenMat);
+  screen.position.z = FRONT_Z + 0.0004;
   body.add(screen);
 
-  // 側面ボタン
-  const btnMat = new THREE.MeshStandardMaterial({ color: dev.body.frame, roughness: 0.3, metalness: 0.8 });
-  const powerBtn = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.055, 0.012), btnMat);
-  powerBtn.position.set(w / 2 + 0.0012, 0.085, 0);
-  body.add(powerBtn);
-  const volBtn = new THREE.Mesh(new THREE.BoxGeometry(0.0035, 0.085, 0.011), btnMat);
-  volBtn.position.set(-w / 2 - 0.0012, 0.12, 0);
-  body.add(volBtn);
+  /* ---- 前面カメラ・受話口 ---- */
+  function frontCircle(rad, px, py, mat) {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(rad, 26), mat);
+    m.position.set(px, py, FRONT_Z + 0.0009);
+    body.add(m);
+    return m;
+  }
+  function frontCamLens(px, py, rad) {
+    frontCircle(rad * 1.35, px, py, darkChromeMat);
+    frontCircle(rad, px, py, new THREE.MeshPhysicalMaterial({
+      color: 0x0a1526, metalness: 0.4, roughness: 0.05, clearcoat: 1, envMapIntensity: 2.0
+    })).position.z = FRONT_Z + 0.0011;
+    const gl = new THREE.Mesh(new THREE.CircleGeometry(rad * 0.4, 14), glintMat);
+    gl.position.set(px - rad * 0.25, py + rad * 0.25, FRONT_Z + 0.0013);
+    body.add(gl);
+  }
 
-  // カメラ
+  if (S.front === 'island') {
+    // Dynamic Island（黒カプセル + 中のレンズ反射）
+    const island = new THREE.Mesh(new THREE.CapsuleGeometry(0.0105, 0.049, 8, 20), holeMat);
+    island.rotation.z = Math.PI / 2;
+    island.position.set(0, h / 2 - 0.0500, FRONT_Z + 0.0010);
+    body.add(island);
+    frontCamLens(0.0195, h / 2 - 0.0500, 0.0042);
+    const ir = new THREE.Mesh(new THREE.CircleGeometry(0.0022, 12), sensorMat);
+    ir.position.set(-0.0205, h / 2 - 0.0500, FRONT_Z + 0.0012);
+    body.add(ir);
+  } else {
+    // パンチホール
+    frontCamLens(0, h / 2 - 0.0475, 0.0052);
+  }
+
+  if (S.earpiece) {
+    // 受話口の極細スリット
+    const ear = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.0018, 0.0012), holeMat);
+    ear.position.set(0, h / 2 - 0.0165, FRONT_Z + 0.0008);
+    body.add(ear);
+    const earHi = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.0006, 0.0006), silverMat);
+    earHi.position.set(0, h / 2 - 0.0152, FRONT_Z + 0.0011);
+    body.add(earHi);
+    // 近接センサー
+    const prox = new THREE.Mesh(new THREE.CircleGeometry(0.0018, 12), sensorMat);
+    prox.position.set(-0.052, h / 2 - 0.0300, FRONT_Z + 0.0009);
+    body.add(prox);
+  }
+
+  /* ================= 4. 側面ボタン ================= */
+  const btnMat = new THREE.MeshPhysicalMaterial({
+    color: dev.body.frame, metalness: 1.0,
+    roughness: Math.min(0.55, S.frameRough + 0.06),
+    clearcoat: 0.3, envMapIntensity: 1.3
+  });
+  function sideButton(py, len, out, side) {
+    const th = 0.0030 + (out === undefined ? 0.0010 : out);
+    const g = new THREE.ExtrudeGeometry(roundedRectShape(0.0118, len, 0.0038), {
+      depth: th, bevelEnabled: true, bevelSize: 0.0007, bevelThickness: 0.0007,
+      bevelSegments: 2, curveSegments: 12, steps: 1
+    });
+    g.center();
+    const m = new THREE.Mesh(g, btnMat);
+    const dir = side === undefined ? 1 : side;
+    m.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+    m.position.set(dir * (w / 2 + th / 2 - 0.0014), py, 0);
+    m.castShadow = true;
+    body.add(m);
+    return m;
+  }
+  sideButton(S.powerY, 0.056, 0.0011);           // 電源
+  sideButton(S.volY + 0.0215, 0.034, 0.0010);    // 音量 +
+  sideButton(S.volY - 0.0215, 0.034, 0.0010);    // 音量 −
+
+  if (S.airtrigger) {
+    // AirTrigger（超音波ショルダートリガーのライン）
+    [-1, 1].forEach(s => {
+      const strip = new THREE.Mesh(
+        new THREE.BoxGeometry(0.0024, 0.028, 0.0085),
+        new THREE.MeshPhysicalMaterial({ color: 0x9aa6b8, metalness: 0.85, roughness: 0.35 })
+      );
+      strip.position.set(w / 2 - 0.0008, s * (h / 2 - 0.072), 0);
+      body.add(strip);
+    });
+  }
+
+  /* ================= 5. 底面（USB-C / スピーカー / SIM / Sペン） ================= */
+  const bottom = new THREE.Group();
+  body.add(bottom);
+  const by = -h / 2;
+
+  // 底面用の外付けポート（外向き +z で組んでから下向きに寝かせる）
+  function usbCPort(px, pz, k) {
+    const g = new THREE.Group();
+    const hw = 0.0125 * (k || 1);
+    const ring = ringPlate(hw * 2, hw * 0.66, hw * 0.33, 0.0012, 0.0026, darkChromeMat);
+    g.add(ring);
+    const cav = panelMesh(hw * 1.78, hw * 0.52, hw * 0.26, 0.0018, 0.0003, holeMat);
+    cav.position.z = -0.0010;
+    g.add(cav);
+    const tongue = new THREE.Mesh(new THREE.BoxGeometry(hw * 0.66, hw * 0.17, 0.0022), goldMat);
+    tongue.position.z = -0.0006;
+    g.add(tongue);
+    g.rotation.x = Math.PI / 2;
+    g.position.set(px, by + 0.0013, pz);
+    bottom.add(g);
+    return g;
+  }
+  usbCPort(0.004, 0, 1);
+
+  // スピーカーグリル（小穴の配列） + マイク穴
+  function grille(x0, n, gap, rad) {
+    for (let i = 0; i < n; i++) {
+      const d = new THREE.Mesh(new THREE.CircleGeometry(rad || 0.0013, 12), holeMat);
+      d.rotation.x = Math.PI / 2;
+      d.position.set(x0 + i * gap, by - 0.00015, 0);
+      bottom.add(d);
+    }
+  }
+  grille(-0.098, 7, 0.0052, 0.00135);
+  grille(0.070, 5, 0.0052, 0.00135);
+  const mic = new THREE.Mesh(new THREE.CircleGeometry(0.0011, 10), holeMat);
+  mic.rotation.x = Math.PI / 2;
+  mic.position.set(-0.126, by - 0.00015, 0);
+  bottom.add(mic);
+
+  // SIMトレイ（細い枠線 + イジェクトピン穴）
+  const simTray = ringPlate(0.030, 0.0072, 0.0032, 0.0007, 0.0010, frameDeepMat);
+  simTray.rotation.x = Math.PI / 2;
+  simTray.position.set(0.088, by + 0.0006, 0);
+  bottom.add(simTray);
+  const pin = new THREE.Mesh(new THREE.CircleGeometry(0.0012, 12), holeMat);
+  pin.rotation.x = Math.PI / 2;
+  pin.position.set(0.066, by - 0.00015, 0);
+  bottom.add(pin);
+
+  if (S.pen) {
+    // Sペン収納スロット（底面左）+ ペン尻の突起
+    const slot = panelMesh(0.0165, 0.0062, 0.0030, 0.0016, 0.0003, holeMat);
+    slot.rotation.x = Math.PI / 2;
+    slot.position.set(-0.116, by + 0.0008, 0);
+    bottom.add(slot);
+    const penMat = new THREE.MeshPhysicalMaterial({ color: 0x2a2d34, metalness: 0.75, roughness: 0.32, envMapIntensity: 1.4 });
+    const penTail = new THREE.Mesh(new THREE.CylinderGeometry(0.0036, 0.0034, 0.0038, 20), penMat);
+    penTail.position.set(-0.116, by - 0.0016, 0);
+    penTail.castShadow = true;
+    bottom.add(penTail);
+    const penCap = new THREE.Mesh(new THREE.CylinderGeometry(0.0026, 0.0026, 0.0010, 18), silverMat);
+    penCap.position.set(-0.116, by - 0.0032, 0);
+    bottom.add(penCap);
+  }
+
+  if (S.sidePort) {
+    // ROG: 側面のサブ USB-C（横向き）
+    const g = new THREE.Group();
+    const hw = 0.0115;
+    const ring = ringPlate(hw * 2, hw * 0.62, hw * 0.31, 0.0010, 0.0024, darkChromeMat);
+    g.add(ring);
+    const cav = panelMesh(hw * 1.75, hw * 0.50, hw * 0.25, 0.0016, 0.0003, holeMat);
+    cav.position.z = -0.0009;
+    g.add(cav);
+    g.rotation.y = -Math.PI / 2;
+    g.position.set(-w / 2 - 0.0006, -0.055, 0);
+    body.add(g);
+  }
+
+  /* ================= 6. 背面カメラユニット ================= */
   const camGroup = new THREE.Group();
   body.add(camGroup);
-  const bumpMat = new THREE.MeshStandardMaterial({ color: shade(dev.body.back, 0.92), roughness: 0.35, metalness: 0.5 });
-  const lensRingMat = new THREE.MeshStandardMaterial({ color: 0x2b2e34, roughness: 0.3, metalness: 0.95 });
-  const lensGlassMat = new THREE.MeshStandardMaterial({ color: 0x0a1220, roughness: 0.08, metalness: 0.6 });
 
-  function bumpPlane(bw, bh, br, bd, px, py) {
-    const g = new THREE.ExtrudeGeometry(roundedRectShape(bw, bh, br), {
-      depth: bd, bevelEnabled: true, bevelSize: 0.0018, bevelThickness: 0.0018, bevelSegments: 2, curveSegments: 10
-    });
-    const m = new THREE.Mesh(g, bumpMat);
+  // 背面から突き出す板（中央原点・外向き -z）
+  function backPanelAt(w2, h2, rad, depth, bev, mat, px, py, prot, segs) {
+    const th = depth + bev * 2;
+    const m = panelMesh(w2, h2, rad, depth, bev, mat, segs || 30);
     m.rotation.y = Math.PI;
-    m.position.set(px, py, -t / 2);
+    m.position.set(px, py, -(t / 2 + prot) + th / 2);
     m.castShadow = true;
     camGroup.add(m);
     return m;
   }
-  function lens(px, py, r, dz) {
-    const grp = new THREE.Group();
-    const ring = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.25, r * 1.25, 0.008, 22), lensRingMat);
-    ring.rotation.x = Math.PI / 2;
-    grp.add(ring);
-    const glass = new THREE.Mesh(new THREE.CircleGeometry(r, 22), lensGlassMat);
-    glass.rotation.y = Math.PI;
-    glass.position.z = -0.0045;
-    grp.add(glass);
-    const hi = new THREE.Mesh(new THREE.CircleGeometry(r * 0.28, 12),
-      new THREE.MeshBasicMaterial({ color: 0x8fb8ff, transparent: true, opacity: 0.5 }));
-    hi.rotation.y = Math.PI;
-    hi.position.set(-r * 0.25, r * 0.25, -0.0051);
-    grp.add(hi);
-    grp.position.set(px, py, -(t / 2 + dz));
-    camGroup.add(grp);
-    return grp;
+  // 外向き +z で組んだ部品を背面へ
+  function mountBack(obj, px, py, prot) {
+    obj.rotation.y = Math.PI;
+    obj.position.set(px, py, -(t / 2 + prot));
+    camGroup.add(obj);
+    return obj;
   }
+
+  // 多層レンズ（外向き +z）
+  function lensStack(rad, depth, ringMat, opts) {
+    const o = opts || {};
+    const g = new THREE.Group();
+    const Rb = rad * (o.bezel || 1.30);
+    const slopeH = Math.max(0.0007, depth * 0.5);
+
+    const slope = new THREE.Mesh(
+      new THREE.CylinderGeometry(Rb, rad * 1.03, slopeH, 40, 1, true), ringMat);
+    slope.rotation.x = Math.PI / 2;
+    slope.position.z = -slopeH * 0.5;
+    g.add(slope);
+
+    const rim = new THREE.Mesh(new THREE.RingGeometry(Rb * 0.92, Rb, 40), ringMat);
+    rim.position.z = 0.00003;
+    g.add(rim);
+
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, depth, 40, 1, true), barrelMat);
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.z = -depth * 0.5;
+    g.add(barrel);
+
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(rad * 0.99, 32), darkTrimMat);
+    floor.position.z = -depth + 0.00006;
+    g.add(floor);
+
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(rad * 0.95, 30, 14, 0, Math.PI * 2, 0, Math.PI * 0.44), lensGlassMat);
+    dome.scale.set(1, 0.34, 1);
+    dome.rotation.x = Math.PI / 2;
+    dome.position.z = -depth * 0.44;
+    g.add(dome);
+
+    const pupil = new THREE.Mesh(new THREE.CircleGeometry(rad * 0.52, 24), pupilMat);
+    pupil.position.z = -depth * 0.60;
+    g.add(pupil);
+
+    const arRing = new THREE.Mesh(new THREE.RingGeometry(rad * 0.55, rad * 0.94, 32), glintRingMat);
+    arRing.position.z = -depth * 0.70;
+    g.add(arRing);
+    // リング内側の黒い縁（奥行きを強調）
+    const innerShadow = new THREE.Mesh(new THREE.RingGeometry(rad * 0.94, rad * 1.02, 32),
+      new THREE.MeshBasicMaterial({ color: 0x000000 }));
+    innerShadow.position.z = -depth * 0.16;
+    g.add(innerShadow);
+
+    const glint = new THREE.Mesh(new THREE.CircleGeometry(rad * 0.24, 18), glintMat);
+    glint.position.set(rad * 0.30, rad * 0.32, -depth * 0.52);
+    g.add(glint);
+
+    return g;
+  }
+
+  function camLens(px, py, rad, depth, ringMat, prot, o) {
+    const g = lensStack(rad, depth, ringMat, o);
+    return mountBack(g, px, py, prot);
+  }
+
+  function camFlash(px, py, rad, prot) {
+    const g = new THREE.Group();
+    // 暗いベゼル
+    const ring = new THREE.Mesh(new THREE.RingGeometry(rad * 0.94, rad * 1.18, 26), darkChromeMat);
+    ring.position.z = 0.00002;
+    g.add(ring);
+    // 暖色のLEDディフューザー
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(rad * 0.94, 26), flashMat);
+    disc.position.z = 0.00012;
+    g.add(disc);
+    // 中心のやや濃いアンバー
+    const core = new THREE.Mesh(new THREE.CircleGeometry(rad * 0.46, 18),
+      new THREE.MeshPhysicalMaterial({ color: 0xffcf74, metalness: 0.2, roughness: 0.4, emissive: 0xffb347, emissiveIntensity: 0.35 }));
+    core.position.z = 0.00018;
+    g.add(core);
+    return mountBack(g, px, py, prot);
+  }
+
+  function camSensor(px, py, rad, prot) {
+    const g = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.RingGeometry(rad * 0.8, rad * 1.15, 24), darkChromeMat);
+    g.add(ring);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(rad * 0.8, 24), sensorMat);
+    disc.position.z = 0.00003;
+    g.add(disc);
+    return mountBack(g, px, py, prot);
+  }
+
+  let anime = null;
 
   if (dev.cam === 'bar') {
-    bumpPlane(w * 0.82, 0.062, 0.026, 0.011, 0, h / 2 - 0.085);
-    lens(-w * 0.22, h / 2 - 0.085, 0.017, 0.014);
-    lens(w * 0.02, h / 2 - 0.085, 0.017, 0.014);
-    const flash = new THREE.Mesh(new THREE.CircleGeometry(0.008, 14),
-      new THREE.MeshBasicMaterial({ color: 0xfff3cf }));
-    flash.rotation.y = Math.PI;
-    flash.position.set(w * 0.28, h / 2 - 0.085, -(t / 2 + 0.013));
-    camGroup.add(flash);
+    /* ---------- Pixel 9 : 横長ピルカメラバー ---------- */
+    const yBar = h / 2 - 0.088;
+    const barW = w * 0.86;
+    backPanelAt(barW, 0.064, 0.032, 0.011, 0.0016, accentMetalMat, 0, yBar, 0.0100);
+    backPanelAt(barW - 0.011, 0.0475, 0.0238, 0.0026, 0.0008, blackGlassMat, 0, yBar, 0.0148);
+    camLens(0.050, yBar, 0.0158, 0.0080, silverMat, 0.0160, { bezel: 1.26 });
+    camLens(-0.0135, yBar, 0.0158, 0.0080, silverMat, 0.0160, { bezel: 1.26 });
+    camSensor(-0.0705, yBar, 0.0058, 0.0156);
+    camFlash(-0.0985, yBar, 0.0074, 0.0152);
   } else if (dev.cam === 'square') {
-    bumpPlane(0.118, 0.118, 0.03, 0.012, -w / 2 + 0.082, h / 2 - 0.082);
-    lens(-w / 2 + 0.058, h / 2 - 0.058, 0.019, 0.015);
-    lens(-w / 2 + 0.105, h / 2 - 0.105, 0.019, 0.015);
-    const flash = new THREE.Mesh(new THREE.CircleGeometry(0.008, 14),
-      new THREE.MeshBasicMaterial({ color: 0xfff3cf }));
-    flash.rotation.y = Math.PI;
-    flash.position.set(-w / 2 + 0.105, h / 2 - 0.055, -(t / 2 + 0.014));
-    camGroup.add(flash);
+    /* ---------- iPhone 16 : 縦2眼のカプセル状ガラスバンプ ---------- */
+    const cx = w / 2 - 0.076, cy = h / 2 - 0.098;
+    const bumpMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(dev.body.back).multiplyScalar(1.02),
+      metalness: 0.0, roughness: 0.10, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.3
+    });
+    backPanelAt(0.104, 0.140, 0.050, 0.0070, 0.0020, bumpMat, cx, cy, 0.0052);
+    camLens(cx, cy + 0.0335, 0.0218, 0.0080, silverMat, 0.0112, { bezel: 1.24 });
+    camLens(cx, cy - 0.0335, 0.0218, 0.0080, silverMat, 0.0112, { bezel: 1.24 });
+    camFlash(cx - 0.070, cy + 0.044, 0.0082, 0.0032);
+    camSensor(cx - 0.070, cy + 0.018, 0.0046, 0.0030);
   } else if (dev.cam === 'pill') {
-    bumpPlane(0.056, 0.2, 0.026, 0.01, -w / 2 + 0.048, h / 2 - 0.125);
-    for (let i = 0; i < 3; i++) lens(-w / 2 + 0.048, h / 2 - 0.055 - i * 0.045, 0.0165, 0.013);
+    /* ---------- Galaxy S24 Ultra : 独立5リングが直接突き出す ---------- */
+    const cx = w / 2 - 0.062;
+    const topY = h / 2 - 0.080;
+    const gap = 0.0735;
+    for (let i = 0; i < 3; i++) {
+      const y = topY - i * gap;
+      // リング基部（背面から立ち上がる金属の台座）
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.0232, 0.0232, 0.0034, 36), frameDeepMat);
+      base.rotation.x = Math.PI / 2;
+      base.position.set(cx, y, -(t / 2 + 0.0014));
+      base.castShadow = true;
+      camGroup.add(base);
+      camLens(cx, y, 0.0192, 0.0075, darkChromeMat, 0.0034, { bezel: 1.16 });
+    }
+    camFlash(cx - 0.062, topY - 0.030, 0.0082, 0.0024);
+    camSensor(cx - 0.062, topY - 0.060, 0.0050, 0.0022);
   } else if (dev.cam === 'dual') {
-    bumpPlane(0.14, 0.058, 0.022, 0.012, -w / 2 + 0.088, h / 2 - 0.075);
-    lens(-w / 2 + 0.055, h / 2 - 0.075, 0.018, 0.015);
-    lens(-w / 2 + 0.115, h / 2 - 0.075, 0.018, 0.015);
-    // ROG の目
-    const eye = new THREE.Mesh(new THREE.RingGeometry(0.012, 0.02, 20),
-      new THREE.MeshBasicMaterial({ color: 0xe03131, side: THREE.DoubleSide }));
-    eye.rotation.y = Math.PI;
-    eye.position.set(w * 0.14, h / 2 - 0.075, -(t / 2 + 0.002));
-    camGroup.add(eye);
+    /* ---------- ROG Phone 9 Pro : 5角形カメラ島 + AniMe Vision ---------- */
+    const islandW = 0.134, islandH = 0.104;
+    const cx = w / 2 - 0.086, cy = h / 2 - 0.092;
+
+    // 5角形（左下を斜めにカット）のアイランド
+    const W2 = islandW / 2, H2 = islandH / 2, k = 0.032;
+    const s = new THREE.Shape();
+    s.moveTo(-W2, -H2 + k);
+    s.lineTo(-W2 + k, -H2);
+    s.lineTo(W2 - 0.008, -H2);
+    s.lineTo(W2, -H2 + 0.008);
+    s.lineTo(W2, H2 - 0.012);
+    s.lineTo(W2 - 0.012, H2);
+    s.lineTo(-W2 + 0.006, H2);
+    s.lineTo(-W2, H2 - 0.008);
+    s.closePath();
+    const ig = new THREE.ExtrudeGeometry(s, {
+      depth: 0.0080, bevelEnabled: true, bevelSize: 0.0016, bevelThickness: 0.0016,
+      bevelSegments: 2, curveSegments: 6
+    });
+    ig.center();
+    const island = new THREE.Mesh(ig, new THREE.MeshPhysicalMaterial({
+      color: 0x24272e, metalness: 0.9, roughness: 0.28, clearcoat: 0.6, envMapIntensity: 1.5
+    }));
+    island.rotation.y = Math.PI;
+    island.position.set(cx, cy, -(t / 2 + 0.0060));
+    island.castShadow = true;
+    camGroup.add(island);
+
+    // 島の中の黒ガラス窓
+    backPanelAt(islandW - 0.020, islandH - 0.022, 0.020, 0.0022, 0.0006, blackGlassMat, cx, cy, 0.0122);
+
+    // 3眼（リングを島からしっかり突き出させる）
+    camLens(cx - 0.027, cy + 0.024, 0.0195, 0.0095, accentMetalMat, 0.0152, { bezel: 1.26 });
+    camLens(cx + 0.027, cy + 0.024, 0.0195, 0.0095, accentMetalMat, 0.0152, { bezel: 1.26 });
+    camLens(cx - 0.001, cy - 0.030, 0.0175, 0.0090, accentMetalMat, 0.0152, { bezel: 1.26 });
+    camFlash(cx + 0.042, cy - 0.034, 0.0072, 0.0128);
+
+    // AniMe Vision（ドットマトリクス、ほのかに発光）
+    anime = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.196, 0.110),
+      new THREE.MeshBasicMaterial({ map: rogDotTexture(), transparent: true, opacity: 0.92, depthWrite: false })
+    );
+    anime.rotation.y = Math.PI;
+    anime.position.set(0.004, -0.098, BACK_Z - 0.0001);
+    body.add(anime);
   } else if (dev.cam === 'circle') {
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.088, 0.016, 36),
-      new THREE.MeshStandardMaterial({ color: 0x1a1b1f, roughness: 0.4, metalness: 0.7 }));
-    disc.rotation.x = Math.PI / 2;
-    disc.position.set(0, h / 2 - 0.125, -(t / 2 + 0.007));
-    disc.castShadow = true;
-    camGroup.add(disc);
-    const face = new THREE.Mesh(new THREE.CircleGeometry(0.084, 40),
-      new THREE.MeshStandardMaterial({ map: leicaTexture(dev), roughness: 0.4, metalness: 0.4 }));
+    /* ---------- Xiaomi 14 Ultra : 2段ベゼルの円形Leicaモジュール ---------- */
+    const cx = 0, cy = h / 2 - 0.132;
+    // 外段（ローレット付きダークメタル）
+    const outerSide = new THREE.MeshPhysicalMaterial({
+      map: knurlTexture(), color: 0xffffff, metalness: 0.95, roughness: 0.34, envMapIntensity: 1.4
+    });
+    const outerCap = new THREE.MeshPhysicalMaterial({ color: 0x24262c, metalness: 0.9, roughness: 0.32 });
+    const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.101, 0.101, 0.0130, 72, 1, false),
+      [outerSide, outerCap, outerCap]);
+    outer.rotation.x = Math.PI / 2;
+    outer.position.set(cx, cy, -(t / 2 + 0.0072));
+    outer.castShadow = true;
+    camGroup.add(outer);
+
+    // 金赤のアクセントリング
+    const goldRing = new THREE.Mesh(new THREE.TorusGeometry(0.0955, 0.0020, 12, 84), goldMat);
+    goldRing.position.set(cx, cy, -(t / 2 + 0.0139));
+    camGroup.add(goldRing);
+    const redRing = new THREE.Mesh(new THREE.TorusGeometry(0.0886, 0.0012, 10, 80),
+      new THREE.MeshPhysicalMaterial({ color: 0xa8322a, metalness: 0.6, roughness: 0.3 }));
+    redRing.position.set(cx, cy, -(t / 2 + 0.0141));
+    camGroup.add(redRing);
+
+    // 内段（2段目のベゼル）
+    const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.0855, 0.0835, 0.0060, 64, 1, false),
+      [darkChromeMat, blackGlassMat, blackGlassMat]);
+    inner.rotation.x = Math.PI / 2;
+    inner.position.set(cx, cy, -(t / 2 + 0.0166));
+    camGroup.add(inner);
+
+    // 文字盤（LEICA）
+    const face = new THREE.Mesh(new THREE.CircleGeometry(0.0850, 64),
+      new THREE.MeshPhysicalMaterial({
+        map: leicaTexture(dev), metalness: 0.5, roughness: 0.22,
+        clearcoat: 0.8, clearcoatRoughness: 0.1, envMapIntensity: 1.2
+      }));
     face.rotation.y = Math.PI;
-    face.position.set(0, h / 2 - 0.125, -(t / 2 + 0.016));
+    face.position.set(cx, cy, -(t / 2 + 0.0198));
     camGroup.add(face);
+
+    // 4眼
+    const lr = 0.0212;
+    [[-0.0355, 0.0330], [0.0355, 0.0330], [-0.0355, -0.0330], [0.0355, -0.0330]].forEach(p => {
+      camLens(cx + p[0], cy + p[1], lr, 0.0090, silverMat, 0.0238, { bezel: 1.20 });
+    });
+    camFlash(cx + 0.0785, cy + 0.0745, 0.0080, 0.0052);
+    camSensor(cx - 0.0785, cy + 0.0745, 0.0046, 0.0048);
   }
 
-  // Sペン（Galaxy）
-  if (dev.pen) {
-    const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.1, 10),
-      new THREE.MeshStandardMaterial({ color: 0x2a2c31, roughness: 0.4, metalness: 0.6 }));
-    pen.position.set(w / 2 + 0.0035, -h / 2 + 0.13, 0);
-    body.add(pen);
-  }
-
-  // フィルム（本体に貼って一体で動かす）
-  const film = buildFilm(dev, w, h, t);
-  rig.add(film.group);
-
-  // スクリーン用のほのかな光
+  /* ================= 7. スクリーン光源 & フィルム ================= */
   const glow = new THREE.PointLight(0xcfe6ff, 0, 0.9, 2);
   glow.position.set(0, 0.02, 0.12);
   body.add(glow);
+
+  const film = buildFilm(dev, w, h, t);
+  rig.add(film.group);
 
   const qLying = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, -Math.PI / 2, 'XYZ'));
   const qStand = new THREE.Quaternion();
 
   return {
     rig, body, screen, screenMat, offTex, bootTex, lockTex, glow,
-    film, width: w, height: h, thick: t,
+    film, width: w, height: h, thick: t, bump: S.bump || 0,
+    anime: anime,
     qLying, qStand,
     standing: false,
     baseY: 0,
     setScreen(kind) {
       const tex = kind === 'boot' ? bootTex : kind === 'lock' ? lockTex : offTex;
       screenMat.map = tex;
+      screenMat.emissiveMap = tex;
       screenMat.needsUpdate = true;
     }
   };
 }
 
+/* 画面に貼る保護フィルム（画面側だけを覆う薄いシート） */
 function buildFilm(dev, w, h, t) {
   const g = new THREE.Group();
-  const geo = new THREE.ExtrudeGeometry(roundedRectShape(w + 0.014, h + 0.014, 0.056), {
-    depth: t + 0.004, bevelEnabled: false, curveSegments: 14
+  const geo = new THREE.ExtrudeGeometry(roundedRectShape(w + 0.012, h + 0.012, 0.052), {
+    depth: 0.0016, bevelEnabled: true, bevelSize: 0.0006, bevelThickness: 0.0006, curveSegments: 20
   });
   geo.center();
   const mat = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff, roughness: 0.06, metalness: 0.0,
-    transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false,
-    clearcoat: 1, clearcoatRoughness: 0.08
+    color: 0xffffff, roughness: 0.05, metalness: 0.0,
+    transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false,
+    clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.4
   });
-  g.add(new THREE.Mesh(geo, mat));
+  const sheet = new THREE.Mesh(geo, mat);
+  sheet.position.z = t / 2 + 0.0044;
+  g.add(sheet);
+
+  // 剥がす取っ手（右下のタブ）
+  const tabGeo = new THREE.ExtrudeGeometry(roundedRectShape(0.030, 0.012, 0.005), {
+    depth: 0.0016, bevelEnabled: true, bevelSize: 0.0006, bevelThickness: 0.0006, curveSegments: 10
+  });
+  tabGeo.center();
+  const tab = new THREE.Mesh(tabGeo, mat);
+  tab.position.set(w / 2 - 0.004, -h / 2 - 0.004, t / 2 + 0.0044);
+  tab.rotation.z = -0.35;
+  g.add(tab);
 
   const sheenMat = new THREE.MeshBasicMaterial({
-    map: sheenTexture(), transparent: true, opacity: 0.5,
+    map: sheenTexture(), transparent: true, opacity: 0.55,
     blending: THREE.AdditiveBlending, depthWrite: false
   });
   const sheen = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.02, h + 0.02), sheenMat);
-  sheen.position.z = t / 2 + 0.008;
+  sheen.position.z = t / 2 + 0.0072;
   g.add(sheen);
   return { group: g, mat, sheenMat };
 }
@@ -1804,6 +2626,7 @@ function startGame(dev) {
   Sfx.resume();
   elTitle.classList.add('hidden');
   elDone.hidden = true;
+  if (btnSheetOpen) btnSheetOpen.hidden = true;
   elHud.hidden = false;
   clearGameObjects();
 
@@ -1820,8 +2643,13 @@ function startGame(dev) {
 
   phoneObj = buildPhone(dev);
   phoneObj.rig.quaternion.copy(phoneObj.qLying);
-  phoneObj.rig.position.set(0, boxObj.T + 0.002 + phoneObj.thick / 2, 0);
+  // 背面のカメラバンプが箱の底にめり込まないよう、バンプ分だけ浮かせる
+  phoneObj.rig.position.set(0, boxObj.T + 0.004 + phoneObj.thick / 2 + (phoneObj.bump || 0), 0);
   scene.add(phoneObj.rig);
+
+  backView = false;
+  if (btnBack) btnBack.classList.remove('on');
+  if (DEBUG.noui) elHud.hidden = true;
 
   elChip.textContent = dev.name;
 
@@ -1858,9 +2686,9 @@ function applyStage(name) {
     phoneObj.rig.quaternion.copy(phoneObj.qStand);
     phoneObj.standing = true;
     phoneObj.baseY = 0.545;
-    boxObj.group.position.set(-0.95, 0, -0.95);
-    boxObj.group.rotation.y += 0.5;
-    focusOn(0, 0.50, 0, 2.0, 0.26, 1.12);
+    boxObj.group.position.set(-1.55, 0, -1.75);
+    boxObj.group.rotation.y += 0.7;
+    focusOn(0, 0.545, 0, 2.0, 0.26, 1.12);
   }
   if (idx >= 3 && phoneObj.film) {
     const g = phoneObj.film.group;
@@ -1968,14 +2796,14 @@ function doTakeOut() {
     tween({
       dur: 1.05, ease: easeInOutCubic,
       update: k => {
-        bx.position.x = baseX - 0.95 * k;
-        bx.position.z = baseZ - 0.95 * k;
-        bx.rotation.y = baseRot + 0.5 * k;
+        bx.position.x = baseX - 1.55 * k;
+        bx.position.z = baseZ - 1.75 * k;
+        bx.rotation.y = baseRot + 0.7 * k;
       }
     });
   }
 
-  focusOn(0, 0.50, 0, 2.0, 0.26, 1.12);
+  focusOn(0, 0.545, 0, 2.0, 0.26, 1.12);
 
   after(1050, () => {
     if (state.step === 'takeout') {
@@ -2060,6 +2888,17 @@ function doPowerOn() {
   });
 }
 
+if (btnSheetClose) btnSheetClose.addEventListener('click', () => {
+  elDone.hidden = true;
+  if (btnSheetOpen) btnSheetOpen.hidden = false;
+  Sfx.play('tap');
+});
+if (btnSheetOpen) btnSheetOpen.addEventListener('click', () => {
+  elDone.hidden = false;
+  btnSheetOpen.hidden = true;
+  Sfx.play('tap');
+});
+
 function complete() {
   state.step = 'done';
   state.busy = false;
@@ -2077,7 +2916,7 @@ function complete() {
       : '箱も本体も、きれいな状態で届いた。';
     elDoneTime.textContent = formatTime(state.elapsed);
     elDoneTaps.textContent = String(state.taps);
-    elHud.hidden = true;
+    // 完了後もモデリングを眺められるよう、HUD（裏面ボタン等）は残す
     elDone.hidden = false;
     Sfx.play('tap');
   });
@@ -2131,17 +2970,19 @@ function onMove(e) {
       const verticalStep = state.step === 'takeout';
       const sideStep = state.step === 'film' || state.step === 'tape';
       if (!(verticalStep && Math.abs(dy) > Math.abs(dx) * 1.15)) {
-        cam.goal.phi = clamp(cam.goal.phi - dy * 0.0046, 0.62, 1.42);
+        cam.goal.phi = clamp(cam.goal.phi - dy * 0.0050, CAM_LIMITS.phiMin, CAM_LIMITS.phiMax);
       }
       if (!(sideStep && Math.abs(dx) > Math.abs(dy) * 1.15)) {
-        cam.goal.theta = clamp(cam.goal.theta - dx * 0.0058, -2.55, 2.55);
+        // 横は360度ぐるっと自由に（裏面・側面・カメラまで回せる）
+        cam.goal.theta = cam.goal.theta - dx * 0.0062;
       }
+      if (backView) { backView = false; if (btnBack) btnBack.classList.remove('on'); }
     }
   } else if (pointers.size === 2) {
     const arr = Array.from(pointers.values());
     const dist = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y) || 1;
     const ratio = pinchStart / dist;
-    cam.goal.radius = clamp(pinchRadius * ratio, 1.05, 3.4);
+    cam.goal.radius = clamp(pinchRadius * ratio, CAM_LIMITS.rMin, CAM_LIMITS.rMax);
   }
 }
 
@@ -2251,12 +3092,16 @@ btnSound.addEventListener('click', () => {
 });
 
 btnView.addEventListener('click', () => {
+  backView = false;
+  if (btnBack) btnBack.classList.remove('on');
   cam.goal.theta = cam.home.theta;
   cam.goal.phi = cam.home.phi;
   cam.goal.radius = cam.home.radius;
   cam.goal.target.copy(cam.home.target);
   Sfx.play('tap');
 });
+
+if (btnBack) btnBack.addEventListener('click', toggleBackView);
 
 canvas.addEventListener('pointerdown', onDown);
 canvas.addEventListener('pointermove', onMove);
@@ -2294,6 +3139,9 @@ function loop(now) {
     phoneObj.rig.position.y = phoneObj.baseY + Math.sin(now * 0.0016) * 0.007;
     phoneObj.rig.rotation.z = Math.sin(now * 0.0011) * 0.006;
   }
+  if (phoneObj && phoneObj.anime) {
+    phoneObj.anime.material.opacity = 0.62 + 0.30 * Math.sin(now * 0.0024);
+  }
   if (DEBUG.probe) {
     const f = v => v.toArray().map(n => n.toFixed(2)).join(',');
     document.title = 'P|' + state.step + '|cam=' + f(camera.position) + '|tgt=' + f(cam.target) +
@@ -2311,7 +3159,7 @@ function boot() {
     showError('three.js の読み込みに失敗しました。', 'THREE が見つかりません。');
     return;
   }
-  const chk = webglCheck();
+  const chk = webgl2Check();
   if (!chk.ok) { showError(chk.reason, ''); return; }
 
   try {
@@ -2322,6 +3170,26 @@ function boot() {
     showError('3Dシーンの初期化に失敗しました: ' + (e && e.message ? e.message : e), chk.info || '');
     return;
   }
+
+  // WebGL2 で動いているときだけバッジを出す
+  if (elGl2Badge && renderer.capabilities.isWebGL2) elGl2Badge.hidden = false;
+
+  // 検証用フック（開発・自動チェック用）
+  window.__app = {
+    renderer: renderer, scene: scene, camera: camera, state: state, cam: cam,
+    info: () => ({
+      isWebGL2: renderer.capabilities.isWebGL2,
+      glVersion: renderer.capabilities.isWebGL2 ? 2 : 1,
+      toneMapping: renderer.toneMapping,
+      exposure: renderer.toneMappingExposure,
+      hasEnvironment: !!scene.environment,
+      triangles: renderer.info.render.triangles,
+      calls: renderer.info.render.calls,
+      step: state.step,
+      device: state.device && state.device.id
+    }),
+    phone: () => phoneObj
+  };
 
   renderDeviceList();
   elLoading.hidden = true;
