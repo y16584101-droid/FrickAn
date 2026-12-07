@@ -2245,12 +2245,12 @@ function startGame(dev) {
   elChip.textContent = dev.name;
   renderChips();
 
-  cam.theta = CAM_HOME.theta; cam.phi = CAM_HOME.phi; cam.radius = 2.35;
-  cam.target.set(0, 0.14, 0);
-  cam.goal.theta = CAM_HOME.theta; cam.goal.phi = CAM_HOME.phi; cam.goal.radius = 2.35;
-  cam.goal.target.set(0, 0.14, 0);
-  cam.home.theta = CAM_HOME.theta; cam.home.phi = CAM_HOME.phi; cam.home.radius = 2.35;
-  cam.home.target.set(0, 0.14, 0);
+  cam.theta = 0.38; cam.phi = 0.86; cam.radius = 2.85;
+  cam.target.set(0, 0.12, 0);
+  cam.goal.theta = 0.38; cam.goal.phi = 0.86; cam.goal.radius = 2.85;
+  cam.goal.target.set(0, 0.12, 0);
+  cam.home.theta = 0.38; cam.home.phi = 0.86; cam.home.radius = 2.85;
+  cam.home.target.set(0, 0.12, 0);
 
   setStep('tape');
   updateFoldVisual(0);
@@ -2293,7 +2293,7 @@ function openFlaps() {
       state.busy = false;
       if (phone) phone.rig.visible = true;
       setStep('takeout');
-      focusOn(0, 0.10, 0, 2.1, 0.42, 0.86);
+      focusOn(0, 0.12, 0, 2.85, 0.38, 0.86);
     }
   });
 }
