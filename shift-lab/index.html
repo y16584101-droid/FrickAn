@@ -1,0 +1,2839 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0b0d">
+<title>SHIFT LAB — シフトを触って比べる</title>
+<style>
+:root{
+  --bg:#0a0b0d;
+  --panel:rgba(255,255,255,.045);
+  --line:rgba(255,255,255,.10);
+  --txt:#e9ecef;
+  --dim:#8d949c;
+  --cyan:#3ddcf5;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Helvetica Neue",Arial,sans-serif;
+  overscroll-behavior:none}
+body{background:
+  radial-gradient(120% 60% at 50% -10%, rgba(61,220,245,.06), transparent 60%),
+  radial-gradient(90% 50% at 50% 110%, rgba(61,220,245,.035), transparent 60%),
+  var(--bg);}
+#app{height:100dvh;height:100vh;display:flex;flex-direction:column;max-width:1500px;margin:0 auto}
+
+/* ---------- header ---------- */
+header{padding:calc(8px + env(safe-area-inset-top)) 14px 4px;flex:0 0 auto}
+.brand{display:flex;align-items:baseline;gap:8px;margin-bottom:7px}
+.brand b{font-size:17px;font-weight:800;letter-spacing:.20em}
+.brand span{font-size:9px;letter-spacing:.16em;color:var(--dim);font-weight:600}
+.brand i{width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan);margin-left:auto;display:block}
+.search{position:relative;display:flex;align-items:center}
+.search input{
+  width:100%;height:37px;border-radius:12px;border:1px solid var(--line);
+  background:var(--panel);color:var(--txt);font-size:14px;padding:0 38px 0 36px;
+  outline:none;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:inherit
+}
+.search input::placeholder{color:#69707a}
+.search input:focus{border-color:rgba(61,220,245,.55);box-shadow:0 0 0 3px rgba(61,220,245,.10)}
+.search svg{position:absolute;left:11px;width:16px;height:16px;stroke:#7c848d;fill:none;stroke-width:2}
+#clr{position:absolute;right:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(255,255,255,.06);
+  color:#98a0a8;font-size:15px;line-height:1;cursor:pointer}
+#chips{display:flex;gap:6px;overflow-x:auto;padding:7px 0 1px;scrollbar-width:none}
+#chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;height:27px;padding:0 12px;border-radius:999px;border:1px solid var(--line);
+  background:transparent;color:#a7aeb6;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;letter-spacing:.02em}
+.chip.on{background:rgba(61,220,245,.13);border-color:rgba(61,220,245,.5);color:#c9f6ff}
+
+/* ---------- stage ---------- */
+#stage{position:relative;flex:1 1 52%;min-height:266px;margin:2px 10px 0;border-radius:18px;overflow:hidden;
+  background:radial-gradient(80% 70% at 50% 40%, #11151b 0%, #08090b 70%);
+  border:1px solid rgba(255,255,255,.055)}
+#gl{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#gl:active{cursor:grabbing}
+#meter{position:absolute;left:10px;top:10px;display:flex;align-items:center;gap:9px;
+  padding:7px 12px 7px 10px;border-radius:13px;background:rgba(10,13,16,.55);border:1px solid rgba(255,255,255,.09);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+#meter .big{font-size:24px;font-weight:800;line-height:1;min-width:24px;text-align:center;
+  color:#fff;text-shadow:0 0 18px rgba(61,220,245,.75);font-variant-numeric:tabular-nums}
+#meter .sub{font-size:10px;color:#9aa2ab;letter-spacing:.03em;margin-top:1px;line-height:1.15}
+#meter .dots{display:flex;gap:4px;margin-left:2px}
+#meter .dots i{display:flex;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 3px;
+  border-radius:5px;background:rgba(255,255,255,.055);color:#6d757e;font-size:9px;font-style:normal;font-weight:700}
+#meter .dots i.on{background:var(--cyan);color:#04262c;box-shadow:0 0 12px rgba(61,220,245,.6)}
+#badge{position:absolute;right:10px;top:10px;font-size:8.5px;letter-spacing:.16em;font-weight:700;
+  padding:5px 8px;border-radius:7px;background:rgba(10,13,16,.6);border:1px solid rgba(255,255,255,.10);color:#8be9f8}
+#badge.webgl2{color:#f0c987;border-color:rgba(240,201,135,.35)}
+#snd{position:absolute;right:10px;bottom:10px;width:34px;height:34px;border-radius:11px;
+  background:rgba(10,13,16,.6);border:1px solid rgba(255,255,255,.10);color:#cfe9f0;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#snd svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#snd.off{color:#596069}
+#hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);
+  font-size:11.5px;color:#dfe6ec;background:rgba(8,10,12,.72);border:1px solid rgba(255,255,255,.10);
+  padding:7px 13px;border-radius:999px;white-space:nowrap;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  transition:opacity .5s ease, transform .5s ease;pointer-events:none;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+#hint span{color:#7b838c}
+#hint.hide{opacity:0;transform:translateX(-50%) translateY(6px)}
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;
+  background:#08090b;color:#7d858e;font-size:12px;letter-spacing:.18em;transition:opacity .5s;z-index:5}
+#loading.gone{opacity:0;pointer-events:none}
+.spin{width:26px;height:26px;border-radius:50%;border:2px solid rgba(61,220,245,.18);border-top-color:var(--cyan);
+  animation:sp 900ms linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ---------- strip ---------- */
+#strip{flex:0 0 auto;display:flex;gap:8px;overflow-x:auto;padding:6px 14px 5px;scroll-snap-type:x proximity;
+  scrollbar-width:none;align-items:stretch}
+#strip::-webkit-scrollbar{display:none}
+.card{flex:0 0 126px;scroll-snap-align:center;text-align:left;padding:7px 9px 6px;border-radius:13px;
+  border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--txt);cursor:pointer;font-family:inherit;
+  display:flex;flex-direction:column;gap:2px;transition:border-color .18s, background .18s, transform .18s}
+.card:active{transform:scale(.97)}
+.card.on{border-color:rgba(61,220,245,.65);background:linear-gradient(180deg,rgba(61,220,245,.14),rgba(61,220,245,.04));
+  box-shadow:0 0 0 1px rgba(61,220,245,.18), 0 6px 22px -12px rgba(61,220,245,.7)}
+.card .k{font-size:8.5px;letter-spacing:.14em;color:#6c747d;font-weight:700}
+.card.on .k{color:var(--cyan)}
+.card .n{font-size:11.5px;font-weight:700;line-height:1.22;letter-spacing:.01em}
+.card .e{font-size:8px;letter-spacing:.10em;color:#6c747d;margin-top:auto;padding-top:4px}
+#strip .empty{display:none;font-size:12px;color:#7d858e;padding:22px 4px;width:100%;text-align:center}
+
+/* ---------- info ---------- */
+#info{flex:0 1 auto;overflow-y:auto;padding:3px 16px calc(10px + env(safe-area-inset-bottom));min-height:0;max-height:27vh;-webkit-overflow-scrolling:touch}
+#info .head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+#info h2{font-size:16px;margin:2px 0 0;font-weight:800;letter-spacing:.01em}
+#info .en{font-size:8.5px;letter-spacing:.16em;color:#6f777f;font-weight:700}
+#info .tags{display:flex;gap:5px;margin:7px 0 9px;flex-wrap:wrap}
+#info .tags span{font-size:9.5px;font-weight:700;letter-spacing:.06em;color:#9fe9f5;
+  border:1px solid rgba(61,220,245,.30);background:rgba(61,220,245,.08);padding:2.5px 7px;border-radius:5px}
+#info .how p{font-size:12.5px;line-height:1.62;color:#c8cfd6;margin:0 0 5px;padding-left:12px;position:relative}
+#info .how p:before{content:"";position:absolute;left:0;top:8px;width:4px;height:4px;border-radius:50%;background:rgba(61,220,245,.75)}
+#info .facts{display:grid;grid-template-columns:1fr;gap:6px;margin:10px 0 0}
+#info .fact{display:flex;gap:8px;align-items:flex-start;font-size:11.5px;line-height:1.5}
+#info .fact b{flex:0 0 auto;font-size:9px;letter-spacing:.1em;color:#727a83;font-weight:700;padding-top:2px;width:44px}
+#info .fact span{color:#aeb6be}
+#info .note{font-size:11.5px;color:#8f9aa4;font-style:normal}
+
+/* ---------- desktop ---------- */
+@media (min-width: 880px) and (min-height: 560px){
+  #app{display:grid;grid-template-columns:minmax(0,1fr) 360px;
+    grid-template-rows:auto minmax(0,1fr);grid-template-areas:"head head" "stage side";gap:0 14px;padding-right:14px}
+  header{grid-area:head}
+  #stage{grid-area:stage;margin:4px 0 10px 14px;min-height:0}
+  #strip{grid-area:side;flex-direction:column;overflow-y:auto;overflow-x:hidden;padding:10px 0 0 0;gap:6px;
+    align-self:start;max-height:none}
+  .card{flex:0 0 auto;flex-direction:row;align-items:center;gap:9px;padding:10px 11px}
+  .card .n{font-size:12.5px}
+  .card .e{margin:0 0 0 auto;padding:0}
+  #info{grid-area:side;align-self:end;max-height:52vh;border-top:1px solid rgba(255,255,255,.07);margin-top:6px;padding-top:12px}
+  #strip{max-height:calc(48vh - 10px)}
+}
+@media (min-width: 880px) and (min-height: 560px){
+  #app{grid-template-rows:auto minmax(0,1fr) auto;}
+  #app{grid-template-areas:"head head" "stage side" "stage side"}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand"><b>SHIFT LAB</b><span>WebGPU · INTERACTIVE</span><i></i></div>
+    <div class="search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>
+      <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="方式を検索（例: ゲート、プリウス、ダイヤル）">
+      <button id="clr" aria-label="クリア">×</button>
+    </div>
+    <div id="chips"></div>
+  </header>
+
+  <div id="stage">
+    <canvas id="gl"></canvas>
+    <div id="meter"><div class="big">P</div><div><div class="sub">パーキング</div><div class="dots"></div></div></div>
+    <div id="badge">WEBGPU</div>
+    <button id="snd" aria-label="効果音">
+      <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w" d="M17 8.5a5 5 0 010 7"/><path class="w" d="M19.5 6a8.5 8.5 0 010 12"/></svg>
+    </button>
+    <div id="hint">ドラッグしてレバーを動かす</div>
+    <div id="loading"><div class="spin"></div>SHIFT LAB</div>
+  </div>
+
+  <div id="strip"><div class="empty">該当する方式がありません</div></div>
+
+  <div id="info">
+    <div class="head"><h2>—</h2><span class="en"></span></div>
+    <div class="tags"></div>
+    <div class="how"></div>
+    <div class="facts">
+      <div class="fact"><b>採用例</b><span class="adopt"></span></div>
+      <div class="fact"><b>ひとこと</b><span class="note"></span></div>
+    </div>
+  </div>
+</div>
+<script>
+/* ===== math.js ===== */
+/* ---------- math ---------- */
+const M = {
+  ident(){ const m = new Float32Array(16); m[0]=m[5]=m[10]=m[15]=1; return m; },
+  mul(a,b){ // a*b (column-major)
+    const o = new Float32Array(16);
+    for (let c=0;c<4;c++) for (let r=0;r<4;r++){
+      o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+    }
+    return o;
+  },
+  perspective(fovy, aspect, near, far){
+    const f = 1/Math.tan(fovy/2), nf = 1/(near-far);
+    const m = new Float32Array(16);
+    m[0]=f/aspect; m[5]=f; m[10]=(far+near)*nf; m[11]=-1; m[14]=2*far*near*nf;
+    return m;
+  },
+  lookAt(eye, center, up){
+    let zx=eye[0]-center[0], zy=eye[1]-center[1], zz=eye[2]-center[2];
+    let l = Math.hypot(zx,zy,zz) || 1; zx/=l; zy/=l; zz/=l;
+    let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+    l = Math.hypot(xx,xy,xz) || 1; xx/=l; xy/=l; xz/=l;
+    const yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+    const m = new Float32Array(16);
+    m[0]=xx; m[1]=yx; m[2]=zx; m[3]=0;
+    m[4]=xy; m[5]=yy; m[6]=zy; m[7]=0;
+    m[8]=xz; m[9]=yz; m[10]=zz; m[11]=0;
+    m[12]=-(xx*eye[0]+xy*eye[1]+xz*eye[2]);
+    m[13]=-(yx*eye[0]+yy*eye[1]+yz*eye[2]);
+    m[14]=-(zx*eye[0]+zy*eye[1]+zz*eye[2]);
+    m[15]=1;
+    return m;
+  },
+  invert(a){
+    const o = new Float32Array(16);
+    const a00=a[0],a01=a[1],a02=a[2],a03=a[3],a10=a[4],a11=a[5],a12=a[6],a13=a[7],
+          a20=a[8],a21=a[9],a22=a[10],a23=a[11],a30=a[12],a31=a[13],a32=a[14],a33=a[15];
+    const b00=a00*a11-a01*a10, b01=a00*a12-a02*a10, b02=a00*a13-a03*a10,
+          b03=a01*a12-a02*a11, b04=a01*a13-a03*a11, b05=a02*a13-a03*a12,
+          b06=a20*a31-a21*a30, b07=a20*a32-a22*a30, b08=a20*a33-a23*a30,
+          b09=a21*a32-a22*a31, b10=a21*a33-a23*a31, b11=a22*a33-a23*a32;
+    let det = b00*b11-b01*b10+b02*b09+b03*b08-b04*b07+b05*b06;
+    if (!det) return M.ident();
+    det = 1/det;
+    o[0]=(a11*b11-a12*b10+a13*b09)*det; o[1]=(a02*b10-a01*b11-a03*b09)*det;
+    o[2]=(a31*b05-a32*b04+a33*b03)*det; o[3]=(a22*b04-a21*b05-a23*b03)*det;
+    o[4]=(a12*b08-a10*b11-a13*b07)*det; o[5]=(a00*b11-a02*b08+a03*b07)*det;
+    o[6]=(a32*b02-a30*b05-a33*b01)*det; o[7]=(a20*b05-a22*b02+a23*b01)*det;
+    o[8]=(a10*b10-a11*b08+a13*b06)*det; o[9]=(a01*b08-a00*b10-a03*b06)*det;
+    o[10]=(a30*b04-a31*b02+a33*b00)*det; o[11]=(a21*b02-a20*b04-a23*b00)*det;
+    o[12]=(a11*b07-a10*b09-a12*b06)*det; o[13]=(a00*b09-a01*b07+a02*b06)*det;
+    o[14]=(a31*b01-a30*b03-a32*b00)*det; o[15]=(a20*b03-a21*b01+a22*b00)*det;
+    return o;
+  },
+  translate(x,y,z){ const m=M.ident(); m[12]=x; m[13]=y; m[14]=z; return m; },
+  scale(x,y,z){ const m=M.ident(); m[0]=x; m[5]=y; m[10]=z; return m; },
+  rotY(a){ const c=Math.cos(a), s=Math.sin(a), m=M.ident(); m[0]=c; m[2]=-s; m[8]=s; m[10]=c; return m; },
+  rotX(a){ const c=Math.cos(a), s=Math.sin(a), m=M.ident(); m[5]=c; m[6]=s; m[9]=-s; m[10]=c; return m; },
+  rotZ(a){ const c=Math.cos(a), s=Math.sin(a), m=M.ident(); m[0]=c; m[1]=s; m[4]=-s; m[5]=c; return m; },
+  rotAxis(ax, ang){
+    const l = Math.hypot(ax[0],ax[1],ax[2]) || 1;
+    const x=ax[0]/l, y=ax[1]/l, z=ax[2]/l;
+    const c = Math.cos(ang), s = Math.sin(ang), t = 1-c;
+    const m = M.ident();
+    m[0]=t*x*x+c;   m[1]=t*x*y+s*z; m[2]=t*x*z-s*y;
+    m[4]=t*x*y-s*z; m[5]=t*y*y+c;   m[6]=t*y*z+s*x;
+    m[8]=t*x*z+s*y; m[9]=t*y*z-s*x; m[10]=t*z*z+c;
+    return m;
+  },
+  point(m, p){
+    return [ m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],
+             m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],
+             m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14] ];
+  },
+  dir(m, p){
+    return [ m[0]*p[0]+m[4]*p[1]+m[8]*p[2],
+             m[1]*p[0]+m[5]*p[1]+m[9]*p[2],
+             m[2]*p[0]+m[6]*p[1]+m[10]*p[2] ];
+  }
+};
+/* rotation that takes +Y onto dir */
+function rotFromUp(d){
+  const y = v3norm(d);
+  const up = Math.abs(y[1]) > 0.999 ? [0,0,1] : [0,1,0];
+  const ax = v3norm(v3cross(up, y));
+  const ang = Math.acos(clamp(v3dot(up, y), -1, 1));
+  return M.rotAxis(ax, ang);
+}
+const clamp = (x,a,b)=> x<a?a:(x>b?b:x);
+const lerp = (a,b,t)=> a+(b-a)*t;
+const smoothstep = (e0,e1,x)=>{ const t = clamp((x-e0)/(e1-e0),0,1); return t*t*(3-2*t); };
+const easeOut = t => 1-Math.pow(1-clamp(t,0,1),3);
+function v3sub(a,b){ return [a[0]-b[0],a[1]-b[1],a[2]-b[2]]; }
+function v3add(a,b){ return [a[0]+b[0],a[1]+b[1],a[2]+b[2]]; }
+function v3mul(a,s){ return [a[0]*s,a[1]*s,a[2]*s]; }
+function v3len(a){ return Math.hypot(a[0],a[1],a[2]); }
+function v3norm(a){ const l=v3len(a)||1; return [a[0]/l,a[1]/l,a[2]/l]; }
+function v3cross(a,b){ return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+function v3dot(a,b){ return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+function v3lerp(a,b,t){ return [lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)]; }
+
+/* ===== geo.js ===== */
+/* ---------- geometry builders ---------- */
+class MeshBuf {
+  constructor(){ this.pos=[]; this.nrm=[]; this.idx=[]; }
+  v(p,n){ const i=this.pos.length/3; this.pos.push(p[0],p[1],p[2]); this.nrm.push(n[0],n[1],n[2]); return i; }
+  tri(a,b,c){ this.idx.push(a,b,c); }
+  quad(a,b,c,d){ this.idx.push(a,b,c, a,c,d); }
+  addMesh(m, mat){
+    const base = this.pos.length/3;
+    for (let i=0;i<m.pos.length;i+=3){
+      let p=[m.pos[i],m.pos[i+1],m.pos[i+2]], n=[m.nrm[i],m.nrm[i+1],m.nrm[i+2]];
+      if (mat){
+        const p2=M.point(mat,p);
+        const nd=M.dir(mat,n);
+        const l=Math.hypot(nd[0],nd[1],nd[2])||1;
+        p=p2; n=[nd[0]/l,nd[1]/l,nd[2]/l];
+      }
+      this.v(p,n);
+    }
+    for (let i=0;i<m.idx.length;i++) this.idx.push(m.idx[i]+base);
+    return this;
+  }
+  build(){
+    return { pos:new Float32Array(this.pos), nrm:new Float32Array(this.nrm), idx:new Uint32Array(this.idx) };
+  }
+}
+
+/* rounded-rect outline (CCW) with outward normals in XY */
+function roundedRectOutline(hx, hy, rc, spacing=1.6, arcSegs=18){
+  const ax = Math.max(hx-rc, 1e-4), ay = Math.max(hy-rc, 1e-4);
+  const corners = [
+    [ ax, -ay, -Math.PI/2, 0 ],
+    [ ax,  ay, 0, Math.PI/2 ],
+    [-ax,  ay, Math.PI/2, Math.PI ],
+    [-ax, -ay, Math.PI, Math.PI*1.5 ]
+  ];
+  const pts = [];
+  const push = (x,y)=>{
+    const n = [x-clamp(x,-ax,ax), y-clamp(y,-ay,ay)];
+    const l = Math.hypot(n[0],n[1])||1;
+    const last = pts[pts.length-1];
+    if (last && Math.hypot(last[0]-x, last[1]-y) < 1e-5) return;
+    pts.push([x,y,n[0]/l,n[1]/l]);
+  };
+  for (let k=0;k<4;k++){
+    const [cx,cy,a0,a1] = corners[k];
+    const next = corners[(k+1)%4];
+    for (let i=0;i<=arcSegs;i++){
+      const a = a0 + (a1-a0)*i/arcSegs;
+      push(cx + rc*Math.cos(a), cy + rc*Math.sin(a));
+    }
+    const p0 = [cx + rc*Math.cos(a1), cy + rc*Math.sin(a1)];
+    const p1 = [next[0] + rc*Math.cos(next[2]), next[1] + rc*Math.sin(next[2])];
+    const len = Math.hypot(p1[0]-p0[0], p1[1]-p0[1]);
+    const steps = Math.max(1, Math.round(len/spacing));
+    for (let i=1;i<steps;i++) push(p0[0] + (p1[0]-p0[0])*i/steps, p0[1] + (p1[1]-p0[1])*i/steps);
+  }
+  return pts;
+}
+
+function sweepOutline(outline, profile){
+  const m = new MeshBuf();
+  const P = profile;
+  const pn = [];
+  for (let j=0;j<P.length;j++){
+    const a = P[Math.max(0,j-1)], b = P[Math.min(P.length-1,j+1)];
+    let doo = b[0]-a[0], dz = b[1]-a[1];
+    const l = Math.hypot(doo,dz)||1;
+    pn.push([dz/l, -doo/l]);
+  }
+  const desc = P[P.length-1][1] < P[0][1];
+  if (desc) { for (let j=0;j<pn.length;j++){ pn[j] = [-pn[j][0], -pn[j][1]]; } }
+  const rows = [];
+  for (let i=0;i<outline.length;i++){
+    const [x,y,nx,ny] = outline[i];
+    const row = [];
+    for (let j=0;j<P.length;j++){
+      const o = P[j][0], z = P[j][1];
+      const n2 = pn[j];
+      row.push(m.v([x + nx*o, y + ny*o, z], [nx*n2[0], ny*n2[0], n2[1]]));
+    }
+    rows.push(row);
+  }
+  for (let i=0;i<rows.length;i++){
+    const i2 = (i+1)%rows.length;
+    for (let j=0;j<P.length-1;j++){
+      if (desc) m.quad(rows[i][j], rows[i][j+1], rows[i2][j+1], rows[i2][j]);
+      else m.quad(rows[i][j], rows[i2][j], rows[i2][j+1], rows[i][j+1]);
+    }
+  }
+  return m;
+}
+
+function capMesh(outline, off, z, up){
+  const m = new MeshBuf();
+  let cx=0, cy=0;
+  const ring = [];
+  for (const [x,y,nx,ny] of outline){
+    const px = x - nx*off, py = y - ny*off;
+    ring.push(m.v([px,py,z], [0,0,up?1:-1]));
+    cx += px; cy += py;
+  }
+  cx/=outline.length; cy/=outline.length;
+  const c = m.v([cx,cy,z],[0,0,up?1:-1]);
+  for (let i=0;i<ring.length;i++){
+    const i2=(i+1)%ring.length;
+    if (up) m.tri(c, ring[i], ring[i2]);
+    else m.tri(c, ring[i2], ring[i]);
+  }
+  return m;
+}
+
+/* rounded slab: plan extents hx,hz ; height 2*hy ; corner radius rc ; edge fillet re */
+function buildBox(hx, hz, hy, rc, re, segs=16){
+  const outline = roundedRectOutline(hx, hz, rc, 2.0, segs);
+  const prof = [];
+  const A = 5;
+  re = Math.min(re, hy*0.9);
+  for (let i=0;i<=A;i++){ const th = (i/A)*(Math.PI/2); prof.push([-re + re*Math.sin(th), -hy + re - re*Math.cos(th)]); }
+  const mid = Math.min(hy*0.18, 0.02);
+  prof.push([0, -hy + re + mid]);
+  prof.push([0,  hy - re - mid]);
+  for (let i=0;i<=A;i++){ const ph = (Math.PI/2)*(1 - i/A); prof.push([-re + re*Math.sin(ph), hy - re + re*Math.cos(ph)]); }
+  const m = sweepOutline(outline, prof);
+  m.addMesh(capMesh(outline, re, -hy, false));
+  m.addMesh(capMesh(outline, re,  hy, true));
+  return m.build();
+}
+
+/* horizontal slab: plan hx (x) x hz (z), height 2*hy in Y, top face at +hy */
+function buildSlab(hx, hz, hy, rc, re, segs=16){
+  const m = new MeshBuf();
+  m.addMesh(buildBox(hx, hz, hy, rc, re, segs), M.rotX(-Math.PI/2));
+  return m.build();
+}
+
+/* revolve profile [[r,y],...] around Y. open profiles get no caps. */
+function buildLatheY(profile, segs=64){
+  const m = new MeshBuf();
+  const P = profile;
+  const pn = [];
+  for (let j=0;j<P.length;j++){
+    const a = P[Math.max(0,j-1)], b = P[Math.min(P.length-1,j+1)];
+    let dr = b[0]-a[0], dy = b[1]-a[1];
+    const l = Math.hypot(dr,dy)||1;
+    pn.push([dy/l, -dr/l]);
+  }
+  const rows = [];
+  for (let i=0;i<=segs;i++){
+    const a = (i/segs)*Math.PI*2;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const row=[];
+    for (let j=0;j<P.length;j++){
+      const r=P[j][0], y=P[j][1], n2=pn[j];
+      row.push(m.v([r*ca, y, r*sa], [n2[0]*ca, n2[1], n2[0]*sa]));
+    }
+    rows.push(row);
+  }
+  for (let i=0;i<segs;i++) for (let j=0;j<P.length-1;j++){
+    m.quad(rows[i][j], rows[i][j+1], rows[i+1][j+1], rows[i+1][j]);
+  }
+  return m.build();
+}
+
+/* cylinder along Y from y0 to y1, optional taper, with caps */
+function buildCylinderY(r0, r1, y0, y1, segs=24){
+  const m = buildLatheY([[0,y0],[r0,y0],[r0*0.995,y0+0.0006],[r1*0.995,y1-0.0006],[r1,y1],[0,y1]], segs);
+  return m;
+}
+
+/* knob from a closed-ish profile: [[r,y]...] starting at r=0 bottom, ending r=0 top */
+function knobMesh(profile, segs=40){
+  return buildLatheY(profile, segs);
+}
+
+/* torus / partial torus in XZ plane (around Y) */
+function buildTorus(R, r, a0, a1, segs=48, minor=14){
+  const m = new MeshBuf();
+  const rows=[];
+  const closed = Math.abs((a1-a0) - Math.PI*2) < 1e-4;
+  const n = segs;
+  for (let i=0;i<=n;i++){
+    const a = a0 + (a1-a0)*(i/n);
+    const ca=Math.cos(a), sa=Math.sin(a);
+    const row=[];
+    for (let j=0;j<=minor;j++){
+      const b = (j/minor)*Math.PI*2;
+      const cb=Math.cos(b), sb=Math.sin(b);
+      const rr = R + r*cb;
+      row.push(m.v([rr*ca, r*sb, rr*sa], [cb*ca, sb, cb*sa]));
+    }
+    rows.push(row);
+  }
+  for (let i=0;i<n;i++) for (let j=0;j<minor;j++){
+    m.quad(rows[i][j], rows[i+1][j], rows[i+1][j+1], rows[i][j+1]);
+  }
+  return m.build();
+}
+
+/* ribbed rubber grip: lathe with alternating radius rows */
+function ribbedGrip(r, y0, y1, ribs){
+  const prof = [[0,y0]];
+  const steps = ribs*2;
+  for (let i=0;i<=steps;i++){
+    const t=i/steps, y=y0+(y1-y0)*t;
+    const rr = r * (1 + ((i%2)?0.0:-0.10));
+    prof.push([rr, y]);
+  }
+  prof.push([0,y1]);
+  return buildLatheY(prof, 40);
+}
+
+/* ===== shaders.js ===== */
+/* ---------- WGSL ---------- */
+const WGSL = /* wgsl */`
+struct Frame {
+  viewProj : mat4x4f,
+  invViewProj : mat4x4f,
+  camPos : vec4f,      // xyz, time
+  res : vec4f,         // w, h, exposure, aspect
+  bgTop : vec4f,       // rgb, ambient gain
+  bgBot : vec4f,       // rgb, key gain
+  l0 : vec4f, l0c : vec4f,
+  l1 : vec4f, l1c : vec4f,
+  l2 : vec4f, l2c : vec4f,
+  gate : vec4f,        // halfwidth, bevel, depth, enabled
+  gate2 : vec4f,       // lever x, lever z, glow, -
+  env : vec4f,         // glow, vignette, -, -
+};
+@group(0) @binding(0) var<uniform> fr : Frame;
+
+struct Draw {
+  model : mat4x4f,
+  invModel : mat4x4f,
+  base : vec4f,    // rgb, labelMode
+  pbr : vec4f,     // rough, metal, type, clearcoat
+  extra : vec4f,   // emissive rgb, strength
+  extra2 : vec4f,  // halfX, halfZ, topY (local), -
+};
+@group(1) @binding(0) var<uniform> dr : Draw;
+
+@group(2) @binding(0) var gateTex : texture_2d<f32>;
+@group(2) @binding(1) var gateSmp : sampler;
+@group(2) @binding(2) var labelTex : texture_2d<f32>;
+@group(2) @binding(3) var labelSmp : sampler;
+
+const PI : f32 = 3.14159265;
+const MAXD : f32 = 0.045;
+
+fn sstep(e0 : f32, e1 : f32, x : f32) -> f32 {
+  let t = clamp((x - e0) / (e1 - e0), 0.0, 1.0);
+  return t * t * (3.0 - 2.0 * t);
+}
+fn acesFilm(x : vec3f) -> vec3f {
+  let a = 2.51; let b = 0.03; let c = 2.43; let d = 0.59; let e = 0.14;
+  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), vec3f(0.0), vec3f(1.0));
+}
+fn hash2(p : vec2f) -> f32 {
+  return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453);
+}
+fn dither(c : vec3f, p : vec2f) -> vec3f {
+  return c + (hash2(p) - 0.5) / 255.0;
+}
+fn D_GGX(nh : f32, a : f32) -> f32 {
+  let a2 = a * a;
+  let dd = nh * nh * (a2 - 1.0) + 1.0;
+  return a2 / max(PI * dd * dd, 1e-6);
+}
+fn V_Smith(nv : f32, nl : f32, a : f32) -> f32 {
+  let a2 = a * a;
+  let gv = nl * sqrt(nv * nv * (1.0 - a2) + a2);
+  let gl = nv * sqrt(nl * nl * (1.0 - a2) + a2);
+  return 0.5 / max(gv + gl, 1e-5);
+}
+fn F_Schlick(f0 : vec3f, vh : f32) -> vec3f {
+  return f0 + (vec3f(1.0) - f0) * pow(1.0 - vh, 5.0);
+}
+
+fn rectLight(dir : vec3f, Ld : vec3f, au : f32, av : f32, col : vec3f, rough : f32) -> vec3f {
+  let cw = dot(dir, Ld);
+  if (cw <= 0.02) { return vec3f(0.0); }
+  var upv = vec3f(0.0, 1.0, 0.0);
+  if (abs(Ld.y) > 0.95) { upv = vec3f(0.0, 0.0, 1.0); }
+  let U = normalize(cross(upv, Ld));
+  let V = cross(Ld, U);
+  let u = dot(dir, U) / cw;
+  let v = dot(dir, V) / cw;
+  let soft = 0.03 + rough * 1.15;
+  let ex = 1.0 - sstep(au, au + soft, abs(u));
+  let ey = 1.0 - sstep(av, av + soft, abs(v));
+  let fall = 1.0 / (1.0 + rough * 2.4);
+  return col * ex * ey * cw * fall;
+}
+
+fn envSpec(dir : vec3f, rough : f32) -> vec3f {
+  var col = mix(fr.bgBot.rgb * 1.6 + vec3f(0.020), fr.bgTop.rgb * 1.1, sstep(-0.65, 0.95, dir.y));
+  let nf = sstep(0.62, 0.05, abs(dir.x + 0.55)) * sstep(-0.6, 0.3, dir.y);
+  col *= 1.0 - 0.40 * nf;
+  col += rectLight(dir, fr.l0.xyz, fr.l0.w, fr.l0c.w, fr.l0c.rgb, rough);
+  col += rectLight(dir, fr.l1.xyz, fr.l1.w, fr.l1c.w, fr.l1c.rgb, rough);
+  col += rectLight(dir, fr.l2.xyz, fr.l2.w, fr.l2c.w, fr.l2c.rgb, rough);
+  return col;
+}
+
+fn envDiffuse(n : vec3f) -> vec3f {
+  let hemi = mix(fr.bgBot.rgb, fr.bgTop.rgb, n.y * 0.5 + 0.5) * PI * 0.22;
+  let d0 = max(dot(n, fr.l0.xyz), 0.0) * fr.l0c.rgb * min(4.0 * fr.l0.w * fr.l0c.w, 2.4);
+  let d1 = max(dot(n, fr.l1.xyz), 0.0) * fr.l1c.rgb * min(4.0 * fr.l1.w * fr.l1c.w, 2.4);
+  let d2 = max(dot(n, fr.l2.xyz), 0.0) * fr.l2c.rgb * min(4.0 * fr.l2.w * fr.l2c.w, 2.4);
+  return hemi + (d0 + d1 + d2) * 0.15;
+}
+
+fn shadePBR(N : vec3f, V : vec3f, base : vec3f, rough : f32, metal : f32, cc : f32, ccR : f32, ao : f32) -> vec3f {
+  let f0 = mix(vec3f(0.04), base, metal);
+  let nv = max(dot(N, V), 1e-4);
+  let R = reflect(-V, N);
+  let alb = base * (1.0 - metal);
+
+  let om0 = min(4.0 * fr.l0.w * fr.l0c.w, 2.4);
+  let om1 = min(4.0 * fr.l1.w * fr.l1c.w, 2.4);
+  let om2 = min(4.0 * fr.l2.w * fr.l2c.w, 2.4);
+  var col = vec3f(0.0);
+  col += alb / PI * om0 * fr.l0c.rgb * max(dot(N, fr.l0.xyz), 0.0);
+  col += alb / PI * om1 * fr.l1c.rgb * max(dot(N, fr.l1.xyz), 0.0);
+  col += alb / PI * om2 * fr.l2c.rgb * max(dot(N, fr.l2.xyz), 0.0);
+  col += envDiffuse(N) * alb / PI;
+
+  let Fenv = F_Schlick(f0, nv);
+  col += envSpec(R, rough) * Fenv * ao;
+
+  if (cc > 0.001) {
+    let Fc = F_Schlick(vec3f(0.04), nv);
+    col += envSpec(R, ccR) * Fc * cc * ao;
+  }
+  return col;
+}
+
+/* ---------- main pass ---------- */
+struct VIn {
+  @location(0) pos : vec3f,
+  @location(1) nrm : vec3f,
+};
+struct VOut {
+  @builtin(position) clip : vec4f,
+  @location(0) wpos : vec3f,
+  @location(1) nrm : vec3f,
+  @location(2) lpos : vec3f,
+  @location(3) lnrm : vec3f,
+};
+
+@vertex fn vsMain(v : VIn) -> VOut {
+  var o : VOut;
+  let wp = dr.model * vec4f(v.pos, 1.0);
+  o.wpos = wp.xyz;
+  o.nrm = normalize((dr.model * vec4f(v.nrm, 0.0)).xyz);
+  o.lpos = v.pos;
+  o.lnrm = v.nrm;
+  o.clip = fr.viewProj * wp;
+  return o;
+}
+
+fn plateGroove(lp : vec3f, N : vec3f, V : vec3f, useGroove : bool) -> vec3f {
+  let e2 = dr.extra2;
+  let uv = vec2f((lp.x + e2.x) / (2.0 * e2.x), (lp.z + e2.y) / (2.0 * e2.y));
+  let gs = textureSampleLevel(gateTex, gateSmp, uv, 0.0);
+  let lab = textureSampleLevel(labelTex, labelSmp, uv, 0.0).r;
+
+  let d = gs.r * MAXD;
+  let dv = vec2f(gs.g * 2.0 - 1.0, gs.b * 2.0 - 1.0);
+  let dl = length(dv);
+  var dirn = vec2f(0.0);
+  if (dl > 0.002) { dirn = dv / dl; }
+
+  let hw = fr.gate.x;
+  let bw = fr.gate.y;
+  let dep = fr.gate.z;
+
+  var slope = 0.0;
+  var cav = 0.0;
+  if (fr.gate.w > 0.5 && useGroove) {
+    let t = clamp((d - hw) / max(bw, 1e-5), 0.0, 1.0);
+    slope = sin(t * PI) * (dep / max(bw, 1e-5)) * 0.85;
+    cav = 1.0 - sstep(hw * 0.55, hw + bw * 0.30, d);
+  }
+  let Np = normalize(vec3f(-dirn.x * slope, 1.0, -dirn.y * slope));
+
+  // contact shading around the lever boot
+  let lpz = lp.xz - fr.gate2.xy;
+  let ldist = length(lpz);
+  let levAO = mix(0.42, 1.0, sstep(0.0025, 0.030, ldist));
+  let nearGlow = exp(-ldist * ldist / 0.00032);
+
+  var rough = dr.pbr.x;
+  // faint machining grain on the plate
+  rough = clamp(rough + sin(lp.x * 700.0 + lp.z * 120.0) * 0.030, 0.03, 1.0);
+  var col = shadePBR(Np, V, dr.base.rgb, rough, dr.pbr.y, dr.pbr.w, 0.07, levAO * mix(1.0, 0.35, cav));
+
+  // the slot itself: dark cavity, floor catches a little rim light
+  col *= mix(1.0, 0.085, cav);
+  let floorLit = shadePBR(vec3f(0.0, 1.0, 0.0), V, dr.base.rgb * 0.5, 0.55, 0.0, 0.0, 0.0, 1.0);
+  col += floorLit * cav * 0.10;
+  // cyan light bleeding out of the slot near the lever
+  col += vec3f(0.10, 0.62, 0.95) * cav * nearGlow * 0.14;
+
+  // engraved labels
+  if (dr.base.w > 0.5) {
+    let inkCol = shadePBR(Np, V, dr.extra.rgb, 0.68, 0.0, 0.0, 0.0, 1.0);
+    col = mix(col, inkCol, lab * 0.90);
+    col *= 1.0 - lab * 0.10;
+  }
+  return col;
+}
+
+@fragment fn fsMain(i : VOut, @builtin(front_facing) ff : bool) -> @location(0) vec4f {
+  var N = normalize(i.nrm);
+  let V = normalize(fr.camPos.xyz - i.wpos);
+  if (!ff) { N = -N; }
+  let mtype = dr.pbr.z;
+  if (dr.extra2.w > 0.5 && i.wpos.y < -0.0005) { discard; }
+  var col = vec3f(0.0);
+
+  if (mtype < 0.5) {
+    col = shadePBR(N, V, dr.base.rgb, dr.pbr.x, dr.pbr.y, dr.pbr.w, 0.08, 1.0);
+  } else if (mtype < 1.5) {
+    // plate: groove on the up-facing top surface only
+    if (i.lnrm.y > 0.9 && i.lpos.y > dr.extra2.z - 0.0008) {
+      col = plateGroove(i.lpos, N, V, dr.base.w < 1.5);
+    } else {
+      col = shadePBR(N, V, dr.base.rgb, dr.pbr.x * 1.15, dr.pbr.y, dr.pbr.w * 0.4, 0.10, 0.92);
+    }
+  } else if (mtype < 2.5) {
+    // knurled / ribbed metal
+    let ang = atan2(i.lpos.x, i.lpos.z);
+    let rib = sin(ang * 46.0) * 0.42 + sin(ang * 92.0) * 0.12;
+    let tang = normalize(cross(N, vec3f(0.0, 1.0, 0.0)) + vec3f(1e-5, 0.0, 0.0));
+    var Nk = normalize(N + tang * rib);
+    col = shadePBR(Nk, V, dr.base.rgb, dr.pbr.x, dr.pbr.y, dr.pbr.w, 0.09, 1.0);
+  } else {
+    // emissive
+    let e = dr.extra.rgb * dr.extra.w;
+    col = shadePBR(N, V, dr.base.rgb, 0.25, 0.0, 1.0, 0.05, 1.0) * 0.35 + e;
+  }
+
+  // atmosphere: a whisper of the backdrop tint on the shadow side
+  col += fr.bgTop.rgb * 0.02;
+
+  col *= fr.res.z;
+  var outc = acesFilm(max(col, vec3f(0.0)));
+  outc = pow(outc, vec3f(1.0 / 2.2));
+  let luma = dot(outc, vec3f(0.2126, 0.7152, 0.0722));
+  outc = mix(vec3f(luma), outc, 1.10);
+  outc = dither(outc, i.clip.xy);
+  return vec4f(clamp(outc, vec3f(0.0), vec3f(1.0)), 1.0);
+}
+
+/* ---------- backdrop ---------- */
+struct BgOut {
+  @builtin(position) clip : vec4f,
+  @location(0) ndc : vec2f,
+};
+
+@vertex fn vsBg(@builtin(vertex_index) vi : u32) -> BgOut {
+  var p = array<vec2f, 3>(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));
+  var o : BgOut;
+  o.clip = vec4f(p[vi], 1.0, 1.0);
+  o.ndc = p[vi];
+  return o;
+}
+
+@fragment fn fsBg(i : BgOut) -> @location(0) vec4f {
+  let uv = i.ndc * vec2f(1.0, -1.0);
+  let inv = fr.invViewProj;
+  let p0 = inv * vec4f(uv, 0.0, 1.0);
+  let p1 = inv * vec4f(uv, 1.0, 1.0);
+  let dir = normalize(p1.xyz / p1.w - p0.xyz / p0.w);
+
+  var col = mix(fr.bgBot.rgb, fr.bgTop.rgb, sstep(-0.75, 0.85, dir.y));
+  let gd = max(dot(dir, fr.l0.xyz), 0.0);
+  col += fr.l0c.rgb * pow(gd, 16.0) * 0.16 * fr.env.x;
+  col += fr.l2c.rgb * pow(max(dot(dir, fr.l2.xyz), 0.0), 10.0) * 0.10;
+  col *= mix(0.80, 1.0, sstep(-1.0, 0.5, dir.y));
+  let vg = 1.0 - fr.env.y * dot(uv * vec2f(0.62, 0.74), uv * vec2f(0.62, 0.74));
+  col *= vg;
+
+  col *= fr.res.z * 0.9;
+  var outc = acesFilm(max(col, vec3f(0.0)));
+  outc = pow(outc, vec3f(1.0 / 2.2));
+  outc = dither(outc, i.clip.xy);
+  return vec4f(clamp(outc, vec3f(0.0), vec3f(1.0)), 1.0);
+}
+`;
+
+/* ===== renderer.js ===== */
+/* ---------- WebGPU renderer ---------- */
+const FRAME_FLOATS = 84;
+const DRAW_STRIDE = 64; // floats (256 bytes, dynamic-offset aligned)
+const SAMPLE_COUNT = 4;
+const MAX_DRAWS = 48;
+
+class GPUViewer {
+  constructor(device, ctx, format, adapterInfo){
+    this.device = device; this.ctx = ctx; this.format = format;
+    this.info = adapterInfo || {};
+    this.frameData = new Float32Array(FRAME_FLOATS);
+    this.drawData = new Float32Array(DRAW_STRIDE * MAX_DRAWS);
+    this.mode = 'webgpu';
+    this.triCount = 0;
+  }
+
+  async init(){
+    const dev = this.device;
+    this.frameUB = dev.createBuffer({ size: FRAME_FLOATS*4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    this.drawUB = dev.createBuffer({ size: DRAW_STRIDE*4*MAX_DRAWS, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+
+    const bgl0 = dev.createBindGroupLayout({ entries: [{ binding:0, visibility: GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT, buffer:{ type:'uniform' } }] });
+    const bgl1 = dev.createBindGroupLayout({ entries: [{ binding:0, visibility: GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT, buffer:{ type:'uniform', hasDynamicOffset:true, minBindingSize: 224 } }] });
+    const bgl2 = dev.createBindGroupLayout({ entries: [
+      { binding:0, visibility: GPUShaderStage.FRAGMENT, texture:{ sampleType:'float' } },
+      { binding:1, visibility: GPUShaderStage.FRAGMENT, sampler:{ type:'filtering' } },
+      { binding:2, visibility: GPUShaderStage.FRAGMENT, texture:{ sampleType:'float' } },
+      { binding:3, visibility: GPUShaderStage.FRAGMENT, sampler:{ type:'filtering' } },
+    ] });
+
+    this.layout = dev.createPipelineLayout({ bindGroupLayouts:[bgl0, bgl1, bgl2] });
+    this.layoutBg = dev.createPipelineLayout({ bindGroupLayouts:[bgl0] });
+
+    const module = dev.createShaderModule({ code: WGSL });
+    const vbufLayout = [
+      { arrayStride: 12, attributes: [ { shaderLocation:0, offset:0, format:'float32x3' } ] },
+      { arrayStride: 12, attributes: [ { shaderLocation:1, offset:0, format:'float32x3' } ] }
+    ];
+    this.scenePipeline = dev.createRenderPipeline({
+      layout: this.layout,
+      vertex: { module, entryPoint:'vsMain', buffers: vbufLayout },
+      fragment: { module, entryPoint:'fsMain', targets:[{ format: this.format }] },
+      primitive: { topology:'triangle-list', cullMode:'none', frontFace:'ccw' },
+      depthStencil: { format:'depth24plus', depthWriteEnabled:true, depthCompare:'less' },
+      multisample: { count: SAMPLE_COUNT }
+    });
+    this.bgPipeline = dev.createRenderPipeline({
+      layout: this.layoutBg,
+      vertex: { module, entryPoint:'vsBg' },
+      fragment: { module, entryPoint:'fsBg', targets:[{ format: this.format }] },
+      primitive: { topology:'triangle-list', cullMode:'none' },
+      depthStencil: { format:'depth24plus', depthWriteEnabled:false, depthCompare:'always' },
+      multisample: { count: SAMPLE_COUNT }
+    });
+
+    this.bg0 = dev.createBindGroup({ layout: bgl0, entries:[{ binding:0, resource:{ buffer: this.frameUB } }] });
+    this.bg1 = dev.createBindGroup({ layout: bgl1, entries:[{ binding:0, resource:{ buffer: this.drawUB, size: 256 } }] });
+    this.bgl2 = bgl2;
+    this.sampler = dev.createSampler({ magFilter:'linear', minFilter:'linear', addressModeU:'clamp-to-edge', addressModeV:'clamp-to-edge' });
+    this.meshes = {};
+    this.bg2 = null;
+  }
+
+  uploadMeshes(meshes){
+    const dev = this.device;
+    this.gpuMeshes = {};
+    let tris = 0;
+    for (const [k, m] of Object.entries(meshes)){
+      const vb = dev.createBuffer({ size: m.pos.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+      dev.queue.writeBuffer(vb, 0, m.pos);
+      const nb = dev.createBuffer({ size: m.nrm.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+      dev.queue.writeBuffer(nb, 0, m.nrm);
+      const ib = dev.createBuffer({ size: m.idx.byteLength, usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST });
+      dev.queue.writeBuffer(ib, 0, m.idx);
+      this.gpuMeshes[k] = { vb, nb, ib, count: m.idx.length };
+      tris += m.idx.length/3;
+    }
+    this.triCount = tris | 0;
+  }
+
+  makeTexture(w, h, data){
+    const dev = this.device;
+    const tex = dev.createTexture({ size:[w,h], format:'rgba8unorm',
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
+    dev.queue.writeTexture({ texture: tex }, data, { bytesPerRow: w*4, rowsPerImage: h }, [w,h]);
+    return tex;
+  }
+
+  setTextures(gate, label){
+    const dev = this.device;
+    this.gateTex = this.makeTexture(gate.w, gate.h, gate.data);
+    this.labelTex = this.makeTexture(label.w, label.h, label.data);
+    this.bg2 = dev.createBindGroup({ layout: this.bgl2, entries:[
+      { binding:0, resource: this.gateTex.createView() },
+      { binding:1, resource: this.sampler },
+      { binding:2, resource: this.labelTex.createView() },
+      { binding:3, resource: this.sampler },
+    ]});
+  }
+
+  resize(w, h){
+    if (this.w === w && this.h === h) return;
+    this.w = w; this.h = h;
+    this.ctx.canvas.width = w; this.ctx.canvas.height = h;
+    if (this.w > 0 && this.h > 0){
+      const dev = this.device;
+      this.msaa = dev.createTexture({ size:[w,h], sampleCount:SAMPLE_COUNT, format:this.format, usage: GPUTextureUsage.RENDER_ATTACHMENT });
+      this.msaaView = this.msaa.createView();
+      this.depthTex = dev.createTexture({ size:[w,h], sampleCount:SAMPLE_COUNT, format:'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT });
+      this.depthView = this.depthTex.createView();
+    }
+  }
+
+  render(fs){
+    if (!this.w || !this.h || !this.bg2) return;
+    const dev = this.device;
+    const fd = this.frameData;
+    fd.set(fs.viewProj, 0);
+    fd.set(fs.invViewProj, 16);
+    fd[32]=fs.camPos[0]; fd[33]=fs.camPos[1]; fd[34]=fs.camPos[2]; fd[35]=fs.time;
+    fd[36]=this.w; fd[37]=this.h; fd[38]=fs.exposure; fd[39]=this.w/this.h;
+    fd[40]=fs.bgTop[0]; fd[41]=fs.bgTop[1]; fd[42]=fs.bgTop[2]; fd[43]=1.0;
+    fd[44]=fs.bgBot[0]; fd[45]=fs.bgBot[1]; fd[46]=fs.bgBot[2]; fd[47]=1.0;
+    const L = fs.lights;
+    for (let i=0;i<3;i++){
+      const o = 48 + i*8;
+      fd[o+0]=L[i].dir[0]; fd[o+1]=L[i].dir[1]; fd[o+2]=L[i].dir[2]; fd[o+3]=L[i].au;
+      fd[o+4]=L[i].col[0]; fd[o+5]=L[i].col[1]; fd[o+6]=L[i].col[2]; fd[o+7]=L[i].av;
+    }
+    fd[72]=fs.gate[0]; fd[73]=fs.gate[1]; fd[74]=fs.gate[2]; fd[75]=fs.gate[3];
+    fd[76]=fs.gate2[0]; fd[77]=fs.gate2[1]; fd[78]=fs.gate2[2]; fd[79]=0;
+    fd[80]=fs.glow; fd[81]=fs.vignette; fd[82]=0; fd[83]=0;
+    dev.queue.writeBuffer(this.frameUB, 0, fd);
+
+    const draws = fs.draws;
+    const n = Math.min(draws.length, MAX_DRAWS);
+    const dd = this.drawData;
+    for (let i=0;i<n;i++){
+      const o = i*DRAW_STRIDE;
+      const d = draws[i];
+      dd.set(d.model, o);
+      dd.set(M.invert(d.model), o+16);
+      const m = d.mat;
+      dd[o+32]=m.base[0]; dd[o+33]=m.base[1]; dd[o+34]=m.base[2]; dd[o+35]=d.labelMode||0;
+      dd[o+36]=m.rough; dd[o+37]=m.metal; dd[o+38]=m.type; dd[o+39]=m.cc||0;
+      const e = m.extra || [0,0,0,0];
+      dd[o+40]=e[0]; dd[o+41]=e[1]; dd[o+42]=e[2]; dd[o+43]=e[3];
+      const e2 = d.extra2 || [0,0,0,0];
+      dd[o+44]=e2[0]; dd[o+45]=e2[1]; dd[o+46]=e2[2]; dd[o+47]=e2[3];
+    }
+    dev.queue.writeBuffer(this.drawUB, 0, dd, 0, n*DRAW_STRIDE);
+
+    const enc = dev.createCommandEncoder();
+    const pass = enc.beginRenderPass({
+      colorAttachments: [{
+        view: this.msaaView, resolveTarget: this.ctx.getCurrentTexture().createView(),
+        clearValue: { r:0, g:0, b:0, a:1 }, loadOp:'clear', storeOp:'store'
+      }],
+      depthStencilAttachment: { view: this.depthView, depthClearValue: 1.0, depthLoadOp:'clear', depthStoreOp:'store' }
+    });
+    pass.setPipeline(this.bgPipeline);
+    pass.setBindGroup(0, this.bg0);
+    pass.draw(3);
+    pass.setPipeline(this.scenePipeline);
+    pass.setBindGroup(0, this.bg0);
+    pass.setBindGroup(2, this.bg2);
+    for (let i=0;i<n;i++){
+      const d = draws[i];
+      const mm = this.gpuMeshes[d.mesh];
+      if (!mm) continue;
+      pass.setBindGroup(1, this.bg1, [i*256]);
+      pass.setVertexBuffer(0, mm.vb);
+      pass.setVertexBuffer(1, mm.nb);
+      pass.setIndexBuffer(mm.ib, 'uint32');
+      pass.drawIndexed(mm.count);
+    }
+    pass.end();
+    dev.queue.submit([enc.finish()]);
+  }
+}
+
+/* ===== webgl.js ===== */
+/* ---------- WebGL2 fallback renderer ---------- */
+const GLSL_VS = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNrm;
+uniform mat4 uViewProj;
+uniform mat4 uModel;
+out vec3 vWpos;
+out vec3 vNrm;
+out vec3 vLpos;
+out vec3 vLnrm;
+void main(){
+  vec4 wp = uModel * vec4(aPos, 1.0);
+  vWpos = wp.xyz;
+  vNrm = normalize((uModel * vec4(aNrm, 0.0)).xyz);
+  vLpos = aPos;
+  vLnrm = aNrm;
+  gl_Position = uViewProj * wp;
+}`;
+
+const GLSL_FS = `#version 300 es
+precision highp float;
+precision highp sampler2D;
+in vec3 vWpos;
+in vec3 vNrm;
+in vec3 vLpos;
+in vec3 vLnrm;
+out vec4 fragColor;
+
+uniform vec3 uCamPos;
+uniform float uTime;
+uniform vec2 uRes;
+uniform float uExposure;
+uniform vec3 uBgTop;
+uniform vec3 uBgBot;
+uniform vec4 uL0; uniform vec4 uL0c;
+uniform vec4 uL1; uniform vec4 uL1c;
+uniform vec4 uL2; uniform vec4 uL2c;
+uniform vec4 uGate;
+uniform vec4 uGate2;
+uniform float uGlow;
+uniform float uVignette;
+
+uniform mat4 uModel;
+uniform vec4 uBase;
+uniform vec4 uPbr;
+uniform vec4 uExtra;
+uniform vec4 uExtra2;
+uniform sampler2D uGateTex;
+uniform sampler2D uLabelTex;
+
+const float PI = 3.14159265;
+const float MAXD = 0.045;
+
+float sstep(float e0, float e1, float x){
+  float t = clamp((x - e0) / (e1 - e0), 0.0, 1.0);
+  return t * t * (3.0 - 2.0 * t);
+}
+vec3 acesFilm(vec3 x){
+  float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
+  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+}
+float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+vec3 dither(vec3 c, vec2 p){ return c + (hash2(p) - 0.5) / 255.0; }
+float D_GGX(float nh, float a){
+  float a2 = a * a;
+  float dd = nh * nh * (a2 - 1.0) + 1.0;
+  return a2 / max(PI * dd * dd, 1e-6);
+}
+float V_Smith(float nv, float nl, float a){
+  float a2 = a * a;
+  float gv = nl * sqrt(nv * nv * (1.0 - a2) + a2);
+  float gl = nv * sqrt(nl * nl * (1.0 - a2) + a2);
+  return 0.5 / max(gv + gl, 1e-5);
+}
+vec3 F_Schlick(vec3 f0, float vh){ return f0 + (vec3(1.0) - f0) * pow(1.0 - vh, 5.0); }
+
+vec3 rectLight(vec3 dir, vec3 Ld, float au, float av, vec3 col, float rough){
+  float cw = dot(dir, Ld);
+  if (cw <= 0.02) return vec3(0.0);
+  vec3 upv = abs(Ld.y) > 0.95 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+  vec3 U = normalize(cross(upv, Ld));
+  vec3 V = cross(Ld, U);
+  float u = dot(dir, U) / cw;
+  float v = dot(dir, V) / cw;
+  float soft = 0.03 + rough * 1.15;
+  float ex = 1.0 - sstep(au, au + soft, abs(u));
+  float ey = 1.0 - sstep(av, av + soft, abs(v));
+  float fall = 1.0 / (1.0 + rough * 2.4);
+  return col * ex * ey * cw * fall;
+}
+vec3 envSpec(vec3 dir, float rough){
+  vec3 col = mix(uBgBot * 1.6 + vec3(0.020), uBgTop * 1.1, sstep(-0.65, 0.95, dir.y));
+  float nf = sstep(0.62, 0.05, abs(dir.x + 0.55)) * sstep(-0.6, 0.3, dir.y);
+  col *= 1.0 - 0.40 * nf;
+  col += rectLight(dir, uL0.xyz, uL0.w, uL0c.w, uL0c.rgb, rough);
+  col += rectLight(dir, uL1.xyz, uL1.w, uL1c.w, uL1c.rgb, rough);
+  col += rectLight(dir, uL2.xyz, uL2.w, uL2c.w, uL2c.rgb, rough);
+  return col;
+}
+vec3 envDiffuse(vec3 n){
+  vec3 hemi = mix(uBgBot, uBgTop, n.y * 0.5 + 0.5) * PI * 0.22;
+  float d0 = max(dot(n, uL0.xyz), 0.0) * min(4.0 * uL0.w * uL0c.w, 2.4);
+  float d1 = max(dot(n, uL1.xyz), 0.0) * min(4.0 * uL1.w * uL1c.w, 2.4);
+  float d2 = max(dot(n, uL2.xyz), 0.0) * min(4.0 * uL2.w * uL2c.w, 2.4);
+  return hemi + (uL0c.rgb * d0 + uL1c.rgb * d1 + uL2c.rgb * d2) * 0.15;
+}
+vec3 shadePBR(vec3 N, vec3 V, vec3 base, float rough, float metal, float cc, float ccR, float ao){
+  vec3 f0 = mix(vec3(0.04), base, metal);
+  float nv = max(dot(N, V), 1e-4);
+  vec3 R = reflect(-V, N);
+  vec3 alb = base * (1.0 - metal);
+  float om0 = min(4.0 * uL0.w * uL0c.w, 2.4);
+  float om1 = min(4.0 * uL1.w * uL1c.w, 2.4);
+  float om2 = min(4.0 * uL2.w * uL2c.w, 2.4);
+  vec3 col = vec3(0.0);
+  col += alb / PI * om0 * uL0c.rgb * max(dot(N, uL0.xyz), 0.0);
+  col += alb / PI * om1 * uL1c.rgb * max(dot(N, uL1.xyz), 0.0);
+  col += alb / PI * om2 * uL2c.rgb * max(dot(N, uL2.xyz), 0.0);
+  col += envDiffuse(N) * alb / PI;
+  vec3 Fenv = F_Schlick(f0, nv);
+  col += envSpec(R, rough) * Fenv * ao;
+  if (cc > 0.001){
+    vec3 Fc = F_Schlick(vec3(0.04), nv);
+    col += envSpec(R, ccR) * Fc * cc * ao;
+  }
+  return col;
+}
+vec3 plateGroove(vec3 lp, vec3 N, vec3 V){
+  vec2 uv = vec2((lp.x + uExtra2.x) / (2.0 * uExtra2.x), (lp.z + uExtra2.y) / (2.0 * uExtra2.y));
+  vec4 gs = texture(uGateTex, uv);
+  float lab = texture(uLabelTex, uv).r;
+  float d = gs.r * MAXD;
+  vec2 dv = vec2(gs.g * 2.0 - 1.0, gs.b * 2.0 - 1.0);
+  float dl = length(dv);
+  vec2 dirn = dl > 0.002 ? dv / dl : vec2(0.0);
+  float hw = uGate.x, bw = uGate.y, dep = uGate.z;
+  float slope = 0.0, cav = 0.0;
+  if (uGate.w > 0.5){
+    float t = clamp((d - hw) / max(bw, 1e-5), 0.0, 1.0);
+    slope = sin(t * PI) * (dep / max(bw, 1e-5)) * 0.85;
+    cav = 1.0 - sstep(hw * 0.55, hw + bw * 0.30, d);
+  }
+  vec3 Np = normalize(vec3(-dirn.x * slope, 1.0, -dirn.y * slope));
+  float ldist = length(lp.xz - uGate2.xy);
+  float levAO = mix(0.42, 1.0, sstep(0.0025, 0.030, ldist));
+  float nearGlow = exp(-ldist * ldist / 0.00032);
+  float rough = clamp(uPbr.x + sin(lp.x * 700.0 + lp.z * 120.0) * 0.030, 0.03, 1.0);
+  vec3 col = shadePBR(Np, V, uBase.rgb, rough, uPbr.y, uPbr.w, 0.07, levAO * mix(1.0, 0.35, cav));
+  col *= mix(1.0, 0.085, cav);
+  vec3 floorLit = shadePBR(vec3(0.0, 1.0, 0.0), V, uBase.rgb * 0.5, 0.55, 0.0, 0.0, 0.0, 1.0);
+  col += floorLit * cav * 0.10;
+  col += vec3(0.10, 0.62, 0.95) * cav * nearGlow * 0.14;
+  if (uBase.w > 0.5){
+    vec3 inkCol = shadePBR(Np, V, uExtra.rgb, 0.68, 0.0, 0.0, 0.0, 1.0);
+    col = mix(col, inkCol, lab * 0.90);
+    col *= 1.0 - lab * 0.10;
+  }
+  return col;
+}
+
+void main(){
+  vec3 N = normalize(vNrm);
+  vec3 V = normalize(uCamPos - vWpos);
+  if (!gl_FrontFacing) N = -N;
+  float mtype = uPbr.z;
+  if (uExtra2.w > 0.5 && vWpos.y < -0.0005) discard;
+  vec3 col = vec3(0.0);
+
+  if (mtype < 0.5){
+    col = shadePBR(N, V, uBase.rgb, uPbr.x, uPbr.y, uPbr.w, 0.08, 1.0);
+  } else if (mtype < 1.5){
+    if (vLnrm.y > 0.9 && vLpos.y > uExtra2.z - 0.0008){
+      col = plateGroove(vLpos, N, V);
+    } else {
+      float lab = 0.0;
+      if (uBase.w > 0.5){
+        vec2 uv = vec2((vLpos.x + uExtra2.x) / (2.0 * uExtra2.x), (vLpos.z + uExtra2.y) / (2.0 * uExtra2.y));
+        lab = texture(uLabelTex, uv).r;
+      }
+      col = shadePBR(N, V, uBase.rgb, uPbr.x, uPbr.y, uPbr.w * 0.4, 0.10, 0.92);
+      if (uBase.w > 0.5){
+        vec3 inkC = shadePBR(N, V, uExtra.rgb, 0.68, 0.0, 0.0, 0.0, 1.0);
+        col = mix(col, inkC, lab * 0.90);
+      }
+    }
+  } else if (mtype < 2.5){
+    float ang = atan(vLpos.x, vLpos.z);
+    float rib = sin(ang * 46.0) * 0.42 + sin(ang * 92.0) * 0.12;
+    vec3 tang = normalize(cross(N, vec3(0.0, 1.0, 0.0)) + vec3(1e-5, 0.0, 0.0));
+    vec3 Nk = normalize(N + tang * rib);
+    col = shadePBR(Nk, V, uBase.rgb, uPbr.x, uPbr.y, uPbr.w, 0.09, 1.0);
+  } else {
+    col = shadePBR(N, V, uBase.rgb, 0.25, 0.0, 1.0, 0.05, 1.0) * 0.35 + uExtra.rgb * uExtra.w;
+  }
+
+  col += uBgTop * 0.02;
+  col *= uExposure;
+  vec3 outc = acesFilm(max(col, vec3(0.0)));
+  outc = pow(outc, vec3(1.0 / 2.2));
+  float luma = dot(outc, vec3(0.2126, 0.7152, 0.0722));
+  outc = mix(vec3(luma), outc, 1.10);
+  outc = dither(outc, gl_FragCoord.xy);
+  fragColor = vec4(clamp(outc, 0.0, 1.0), 1.0);
+}`;
+
+const GLSL_BG_VS = `#version 300 es
+precision highp float;
+out vec2 vNdc;
+void mainf(){}
+`;
+const GLSL_BG_VS2 = `#version 300 es
+precision highp float;
+out vec2 vNdc;
+void main(){
+  vec2 p = vec2((gl_VertexID == 1) ? 3.0 : -1.0, (gl_VertexID == 2) ? 3.0 : -1.0);
+  vNdc = p;
+  gl_Position = vec4(p, 1.0, 1.0);
+}`;
+
+const GLSL_BG_FS = `#version 300 es
+precision highp float;
+in vec2 vNdc;
+out vec4 fragColor;
+uniform mat4 uInvViewProj;
+uniform vec3 uCamPos;
+uniform vec3 uBgTop;
+uniform vec3 uBgBot;
+uniform vec4 uL0; uniform vec4 uL0c;
+uniform vec4 uL2; uniform vec4 uL2c;
+uniform float uExposure;
+uniform float uGlow;
+uniform float uVignette;
+
+vec3 acesFilm(vec3 x){
+  float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
+  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+}
+float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float sstep(float e0, float e1, float x){
+  float t = clamp((x - e0) / (e1 - e0), 0.0, 1.0);
+  return t * t * (3.0 - 2.0 * t);
+}
+void main(){
+  vec2 uv = vNdc * vec2(1.0, -1.0);
+  vec4 p0 = uInvViewProj * vec4(uv, 0.0, 1.0);
+  vec4 p1 = uInvViewProj * vec4(uv, 1.0, 1.0);
+  vec3 dir = normalize(p1.xyz / p1.w - p0.xyz / p0.w);
+  vec3 col = mix(uBgBot, uBgTop, sstep(-0.75, 0.85, dir.y));
+  float gd = max(dot(dir, uL0.xyz), 0.0);
+  col += uL0c.rgb * pow(gd, 16.0) * 0.16 * uGlow;
+  col += uL2c.rgb * pow(max(dot(dir, uL2.xyz), 0.0), 10.0) * 0.10;
+  col *= mix(0.80, 1.0, sstep(-1.0, 0.5, dir.y));
+  float vg = 1.0 - uVignette * dot(uv * vec2(0.62, 0.74), uv * vec2(0.62, 0.74));
+  col *= vg;
+  col *= uExposure * 0.9;
+  vec3 outc = acesFilm(max(col, vec3(0.0)));
+  outc = pow(outc, vec3(1.0 / 2.2));
+  outc += (hash2(gl_FragCoord.xy) - 0.5) / 255.0;
+  fragColor = vec4(clamp(outc, 0.0, 1.0), 1.0);
+}`;
+
+class GLViewer {
+  constructor(gl){
+    this.gl = gl;
+    this.mode = 'webgl2';
+    this.triCount = 0;
+  }
+  init(){
+    const gl = this.gl;
+    const mk = (vs, fs) => {
+      const p = gl.createProgram();
+      for (const [src, type] of [[vs, gl.VERTEX_SHADER], [fs, gl.FRAGMENT_SHADER]]){
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+        gl.attachShader(p, s);
+      }
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      return p;
+    };
+    this.sceneProg = mk(GLSL_VS, GLSL_FS);
+    this.bgProg = mk(GLSL_BG_VS2, GLSL_BG_FS);
+    this.meshes = {};
+    this.loc = {};
+    const sc = this.sceneProg;
+    const names = ['uViewProj','uModel','uCamPos','uTime','uRes','uExposure','uBgTop','uBgBot','uL0','uL0c','uL1','uL1c','uL2','uL2c','uGate','uGate2','uGlow','uVignette','uBase','uPbr','uExtra','uExtra2','uGateTex','uLabelTex'];
+    this.sc = {};
+    for (const n of names) this.sc[n] = gl.getUniformLocation(sc, n);
+    const bgNames = ['uInvViewProj','uCamPos','uBgTop','uBgBot','uL0','uL0c','uL2','uL2c','uExposure','uGlow','uVignette'];
+    this.bg = {};
+    for (const n of bgNames) this.bg[n] = gl.getUniformLocation(this.bgProg, n);
+    this.msaa = 4;
+  }
+  uploadMeshes(meshes){
+    const gl = this.gl;
+    this.glMeshes = {};
+    let tris = 0;
+    for (const [k, m] of Object.entries(meshes)){
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      const vb = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+      gl.bufferData(gl.ARRAY_BUFFER, m.pos, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+      const nb = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, nb);
+      gl.bufferData(gl.ARRAY_BUFFER, m.nrm, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(1);
+      gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+      const ib = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.idx, gl.STATIC_DRAW);
+      gl.bindVertexArray(null);
+      this.glMeshes[k] = { vao, count: m.idx.length };
+      tris += m.idx.length/3;
+    }
+    this.triCount = tris | 0;
+  }
+  makeTexture(t){
+    const gl = this.gl;
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, t.w, t.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, t.data);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return tex;
+  }
+  setTextures(gate, label){
+    this.gateTex = this.makeTexture(gate);
+    this.labelTex = this.makeTexture(label);
+  }
+  resize(w, h){
+    if (this.w === w && this.h === h) return;
+    this.w = w; this.h = h;
+    const gl = this.gl;
+    this.gl.canvas.width = w; this.gl.canvas.height = h;
+    if (this.fbo) { gl.deleteFramebuffer(this.fbo); gl.deleteRenderbuffer(this.cb); gl.deleteRenderbuffer(this.db); }
+    if (!w || !h) return;
+    this.fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
+    this.cb = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, this.cb);
+    gl.renderbufferStorageMultisample(gl.RENDERBUFFER, this.msaa, gl.RGBA8, w, h);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, this.cb);
+    this.db = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, this.db);
+    gl.renderbufferStorageMultisample(gl.RENDERBUFFER, this.msaa, gl.DEPTH_COMPONENT24, w, h);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.db);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  render(fs){
+    const gl = this.gl;
+    if (!this.w || !this.h || !this.fbo) return;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
+    gl.viewport(0, 0, this.w, this.h);
+    gl.clearColor(0, 0, 0, 1);
+    gl.clearDepth(1);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LESS);
+    gl.depthMask(true);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.disable(gl.CULL_FACE);
+
+    // backdrop
+    gl.useProgram(this.bgProg);
+    gl.depthMask(false);
+    gl.disable(gl.DEPTH_TEST);
+    const B = this.bg;
+    gl.uniformMatrix4fv(B.uInvViewProj, false, fs.invViewProj);
+    gl.uniform3fv(B.uCamPos, fs.camPos);
+    gl.uniform3fv(B.uBgTop, fs.bgTop);
+    gl.uniform3fv(B.uBgBot, fs.bgBot);
+    gl.uniform4fv(B.uL0, [...fs.lights[0].dir, fs.lights[0].au]);
+    gl.uniform4fv(B.uL0c, [...fs.lights[0].col, fs.lights[0].av]);
+    gl.uniform4fv(B.uL2, [...fs.lights[2].dir, fs.lights[2].au]);
+    gl.uniform4fv(B.uL2c, [...fs.lights[2].col, fs.lights[2].av]);
+    gl.uniform1f(B.uExposure, fs.exposure);
+    gl.uniform1f(B.uGlow, fs.glow);
+    gl.uniform1f(B.uVignette, fs.vignette);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+
+    // scene
+    gl.useProgram(this.sceneProg);
+    const S = this.sc;
+    gl.uniformMatrix4fv(S.uViewProj, false, fs.viewProj);
+    gl.uniform3fv(S.uCamPos, fs.camPos);
+    gl.uniform1f(S.uTime, fs.time);
+    gl.uniform2f(S.uRes, this.w, this.h);
+    gl.uniform1f(S.uExposure, fs.exposure);
+    gl.uniform3fv(S.uBgTop, fs.bgTop);
+    gl.uniform3fv(S.uBgBot, fs.bgBot);
+    for (let i=0;i<3;i++){
+      const L = fs.lights[i];
+      gl.uniform4fv(S['uL'+i], [...L.dir, L.au]);
+      gl.uniform4fv(S['uL'+i+'c'], [...L.col, L.av]);
+    }
+    gl.uniform4fv(S.uGate, fs.gate);
+    gl.uniform4fv(S.uGate2, fs.gate2);
+    gl.uniform1f(S.uGlow, fs.glow);
+    gl.uniform1f(S.uVignette, fs.vignette);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.gateTex);
+    gl.uniform1i(S.uGateTex, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.labelTex);
+    gl.uniform1i(S.uLabelTex, 1);
+
+    const n = Math.min(fs.draws.length, 64);
+    for (let i=0;i<n;i++){
+      const d = fs.draws[i];
+      const mm = this.glMeshes[d.mesh];
+      if (!mm) continue;
+      gl.uniformMatrix4fv(S.uModel, false, d.model);
+      const m = d.mat;
+      gl.uniform4f(S.uBase, m.base[0], m.base[1], m.base[2], d.labelMode || 0);
+      gl.uniform4f(S.uPbr, m.rough, m.metal, m.type, m.cc || 0);
+      const e = m.extra || [0,0,0,0];
+      gl.uniform4f(S.uExtra, e[0], e[1], e[2], e[3]);
+      const e2 = d.extra2 || [0,0,0,0];
+      gl.uniform4f(S.uExtra2, e2[0], e2[1], e2[2], e2[3]);
+      gl.bindVertexArray(mm.vao);
+      gl.drawElements(gl.TRIANGLES, mm.count, gl.UNSIGNED_INT, 0);
+    }
+    gl.bindVertexArray(null);
+
+    // resolve MSAA to the canvas
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.fbo);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+    gl.blitFramebuffer(0, 0, this.w, this.h, 0, 0, this.w, this.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+}
+
+/* ===== shifters.js ===== */
+/* ================= shifter catalogue ================= */
+const MAT = {
+  plate:   { base:[0.070,0.074,0.080], rough:0.44, metal:0.0, type:1, cc:0.45 },
+  metalPl: { base:[0.430,0.440,0.455], rough:0.30, metal:1.0, type:1, cc:0.10 },
+  leather: { base:[0.021,0.021,0.023], rough:0.66, metal:0.0, type:0, cc:0.0 },
+  softpl:  { base:[0.030,0.031,0.034], rough:0.52, metal:0.0, type:0, cc:0.12 },
+  chrome:  { base:[0.560,0.580,0.600], rough:0.13, metal:1.0, type:0, cc:0.0 },
+  darkchr: { base:[0.180,0.185,0.195], rough:0.22, metal:1.0, type:0, cc:0.0 },
+  rubber:  { base:[0.014,0.014,0.015], rough:0.82, metal:0.0, type:0, cc:0.0 },
+  shaft:   { base:[0.400,0.415,0.430], rough:0.18, metal:1.0, type:0, cc:0.0 },
+  knobL:   { base:[0.040,0.041,0.044], rough:0.55, metal:0.0, type:0, cc:0.55 },
+  knobM:   { base:[0.430,0.445,0.455], rough:0.22, metal:1.0, type:0, cc:0.0 },
+  ring:    { base:[0.350,0.360,0.370], rough:0.25, metal:1.0, type:2, cc:0.0 },
+  led:     { base:[0.02,0.02,0.02], rough:0.3, metal:0, type:3, cc:0, extra:[0.15,0.85,1.0,1.4] },
+  ledOff:  { base:[0.02,0.02,0.02], rough:0.3, metal:0, type:3, cc:0, extra:[0.02,0.05,0.06,1.0] },
+  button:  { base:[0.045,0.047,0.050], rough:0.38, metal:0.0, type:1, cc:0.6 },
+  glow:    { base:[0.02,0.02,0.02], rough:0.3, metal:0, type:3, cc:0, extra:[0.25,0.9,1.0,2.2] },
+};
+
+function dsh(mesh, model, mat, o){
+  return { mesh, model, mat, extra2:[0,0,0,0], labelMode:0, ...(o||{}) };
+}
+function matWith(m, over){ return Object.assign({}, m, over); }
+
+/* ---- shared sub-assemblies ---- */
+function makePlate(hx, hz, hy, rc, mat, labels){
+  const meshes = { plate: buildSlab(hx, hz, hy, rc, Math.min(hy*0.55, 0.004), 18) };
+  const model = M.translate(0, -hy, 0);
+  const parts = [ dsh('plate', model, mat, { extra:[0.62,0.67,0.72,1], extra2:[hx, hz, hy, 0], labelMode:1 }) ];
+  return { meshes, parts };
+}
+
+function leverMesh(L, r0, r1, bootR){
+  const m = new MeshBuf();
+  // shaft
+  m.addMesh(buildCylinderY(r0, r1, 0.0, L, 20));
+  if (bootR){ // small tapering collar at the base
+    m.addMesh(buildLatheY([[bootR,0.008],[bootR*0.85,0.020],[r0*1.4,0.030],[r0*1.2,0.036]], 24));
+  }
+  return m.build();
+}
+function knobProfileBall(r){
+  const p = [[0,0]];
+  const N = 12;
+  for (let i=0;i<=N;i++){
+    const a = (i/N)*Math.PI;
+    p.push([Math.sin(a)*r, r - Math.cos(a)*r]);
+  }
+  return p;
+}
+function knobProfileGrip(r, h){
+  return [[0,0],[r*0.72,0],[r*0.98,h*0.10],[r*1.02,h*0.34],[r*0.94,h*0.62],[r*0.76,h*0.86],[r*0.42,h*0.98],[0,h]];
+}
+
+/* draw a lever between pivot and tip (knob centre at tip) */
+function leverDraws(meshes, pivot, tip, matShaft, matKnob, knobMeshName){
+  const d = v3sub(tip, pivot);
+  const L = v3len(d);
+  const dir = v3norm(d);
+  const Rm = rotFromUp(dir);
+  const model = M.mul(M.translate(pivot[0],pivot[1],pivot[2]), Rm);
+  return [
+    dsh('shaft', model, matShaft, { extra2:[0,0,0,1] }),
+    dsh(knobMeshName || 'knob', M.mul(model, M.translate(0, L - 0.016, 0)), matKnob, { extra2:[0,0,0,1] }),
+  ];
+}
+
+/* ---- gate path helpers ---- */
+function nearestOnRuns(runs, x, z){
+  let best = 1e9, bp = [0,0], bi = 0;
+  for (let r=0;r<runs.length;r++){
+    const run = runs[r];
+    for (let k=0;k<run.length-1;k++){
+      const ax=run[k][0], az=run[k][1], bx=run[k+1][0], bz=run[k+1][1];
+      const dx=bx-ax, dz=bz-az;
+      const L2 = dx*dx+dz*dz || 1e-9;
+      let t = ((x-ax)*dx + (z-az)*dz)/L2;
+      t = t<0?0:(t>1?1:t);
+      const px=ax+dx*t, pz=az+dz*t;
+      const d = Math.hypot(x-px, z-pz);
+      if (d < best){ best = d; bp=[px,pz]; bi=r; }
+    }
+  }
+  return { d:best, p:bp, run:bi };
+}
+
+/* ================= the shifters ================= */
+const SHIFTERS = [];
+
+/* ---------- 1. straight AT ---------- */
+(function(){
+  const hx=0.112, hz=0.085, hy=0.020;
+  const stops = [
+    {id:'P', x:0, z:-0.062},
+    {id:'R', x:0, z:-0.021},
+    {id:'N', x:0, z: 0.021},
+    {id:'D', x:0, z: 0.062},
+  ];
+  const runs = [[[0,-0.074],[0,0.074]]];
+  const labels = [
+    {t:'P', x:-0.030, z:-0.062, s:0.016},
+    {t:'R', x:-0.030, z:-0.021, s:0.016},
+    {t:'N', x:-0.030, z: 0.021, s:0.016},
+    {t:'D', x:-0.030, z: 0.062, s:0.016},
+    {t:'LOCK', x:0.040, z:0.074, s:0.007, c:[150,160,168]},
+  ];
+  SHIFTERS.push({
+    id:'straight', name:'ストレート式AT', en:'STRAIGHT GATE', tags:['AT'],
+    keys:'すとれーと ストレート straight 一直線 いっちょくせん AT オートマ P R N D ロックボタン 国産',
+    how:[
+      '一直線のゲートに P・R・N・D が並ぶ。レバーを前後に動かすだけ。',
+      '各ポジションでレバーは固定され、手の感触で位置が分かる。',
+      'Pから出すときはノブ横のロックボタンを押す（この体験ではタップ）。'
+    ],
+    adopt:'国産ATで長く主流だった方式',
+    note:'見ずに操作すると、1つ行き過ぎて N と D を間違えやすい。',
+    plate:{hx,hz}, gate:{hw:0.0060, bevel:0.0040, depth:0.0055, enabled:1},
+    runs, stops, home:{x:0,z:0.062}, behavior:'stay', mode:'gate',
+    cam:{ target:[0,0.020,0.000], dir:[0.0,0.60,0.80], fit:[0.145,0.115] },
+    build(){
+      const { meshes, parts } = makePlate(hx, hz, hy, 0.016, MAT.plate, labels);
+      meshes.knob = knobMesh(knobProfileGrip(0.0190, 0.046), 40);
+      meshes.shaft = leverMesh(0.278, 0.0075, 0.0062, 0.013);
+      meshes.lock = buildLatheY([[0,0],[0.0062,0],[0.0062,0.004],[0.0048,0.0062],[0,0.0068]], 20);
+      // a soft leather skirt around the gate
+      return { meshes, parts, labels,
+        dynamic:(st)=>{
+          const pivot=[0,-0.200,0];
+          const tip=[st.cur.x,0,st.cur.z];
+          const dir=v3norm(v3sub(tip,pivot));
+          const L = 0.278;
+          const out = leverDraws(meshes, pivot, [pivot[0]+dir[0]*L, pivot[1]+dir[1]*L, pivot[2]+dir[2]*L], MAT.shaft, MAT.knobL, 'knob');
+          // lock button on the driver-facing face of the knob
+          const kc = [pivot[0]+dir[0]*0.262, pivot[1]+dir[1]*0.262, pivot[2]+dir[2]*0.262];
+          const lm = M.mul(M.translate(kc[0], kc[1]+0.004, kc[2]+0.019), M.rotX(Math.PI/2));
+          out.push(dsh('lock', lm, st.unlocked ? MAT.led : MAT.darkchr));
+          return out;
+        },
+        hits:(st)=>{
+          const pivot=[0,-0.200,0], tip=[st.cur.x,0,st.cur.z];
+          const dir=v3norm(v3sub(tip,pivot));
+          return [{ id:'lock', p:[pivot[0]+dir[0]*0.262, pivot[1]+dir[1]*0.262+0.004, pivot[2]+dir[2]*0.262+0.021], r:0.028 }];
+        }
+      };
+    }
+  });
+})();
+
+/* ---------- 2. gated (zig-zag) AT ---------- */
+(function(){
+  const hx=0.112, hz=0.085, hy=0.020;
+  const stops = [
+    {id:'P', x:-0.032, z:-0.062},
+    {id:'R', x:-0.032, z:-0.024},
+    {id:'N', x: 0.000, z:-0.024},
+    {id:'D', x: 0.000, z: 0.064},
+  ];
+  const runs = [
+    [[-0.032,-0.072],[-0.032,-0.024]],
+    [[-0.032,-0.024],[0.000,-0.024]],
+    [[ 0.000,-0.024],[0.000, 0.070]],
+  ];
+  const labels = [
+    {t:'P', x:-0.054, z:-0.062, s:0.016},
+    {t:'R', x:-0.054, z:-0.024, s:0.016},
+    {t:'N', x: 0.022, z:-0.036, s:0.016},
+    {t:'D', x: 0.022, z: 0.064, s:0.016},
+    {t:'GATED', x:-0.054, z: 0.074, s:0.007, c:[150,160,168]},
+  ];
+  SHIFTERS.push({
+    id:'gated', name:'ゲート式AT（ジグザグ）', en:'GATED SHIFTER', tags:['AT','輸入車'],
+    keys:'げーと ゲート gated じぐざぐ ジグザグ 階段 メルセデス ベンツ 輸入車 AT オートマ',
+    how:[
+      'N⇔D は一直線。NからRへは左へ移ってから上へ、と横の動きが1回入る。',
+      '階段状のゲートをなぞるので、見ずに操作しても入り過ぎにくい。',
+      'レバーは各ポジションで固定される（ロックボタンは不要）。'
+    ],
+    adopt:'メルセデス・ベンツ系（特許切れ後に他社にも広がった）',
+    note:'横の動き1回で、ブラインド操作の確実さが変わる。',
+    plate:{hx,hz}, gate:{hw:0.0060, bevel:0.0042, depth:0.0055, enabled:1},
+    runs, stops, home:{x:0,z:0.064}, behavior:'stay', mode:'gate',
+    cam:{ target:[0,0.020,0.000], dir:[0.0,0.60,0.80], fit:[0.145,0.115] },
+    build(){
+      const { meshes, parts } = makePlate(hx, hz, hy, 0.016, MAT.plate, labels);
+      meshes.knob = knobMesh(knobProfileGrip(0.0185, 0.044), 40);
+      meshes.shaft = leverMesh(0.278, 0.0075, 0.0062, 0);
+      meshes.collar = buildLatheY([[0.0085,0],[0.0105,0.002],[0.0105,0.0045],[0.0085,0.0055]], 24);
+      return { meshes, parts, labels,
+        dynamic:(st)=>{
+          const pivot=[0,-0.200,0];
+          const tip=[st.cur.x,0,st.cur.z];
+          const dir=v3norm(v3sub(tip,pivot));
+          const L = 0.278;
+          const out = leverDraws(meshes, pivot, [pivot[0]+dir[0]*L, pivot[1]+dir[1]*L, pivot[2]+dir[2]*L], MAT.shaft, MAT.knobL, 'knob');
+          out.push(dsh('collar', M.translate(st.cur.x,0.0005,st.cur.z), MAT.chrome));
+          return out;
+        },
+        hits:()=>[]
+      };
+    }
+  });
+})();
+
+/* ---------- 3. electro shiftmatic (Toyota) ---------- */
+(function(){
+  const hx=0.080, hz=0.058, hy=0.022;
+  const stops = [
+    {id:'R', x:0.020, z:-0.026},
+    {id:'N', x:0.020, z: 0.000},
+    {id:'D', x:0.020, z: 0.026},
+    {id:'B', x:-0.030, z:0.026},
+  ];
+  const home = {x:-0.004, z:0.000};
+  const runs = [
+    [[-0.004,0],[0.020,0]],
+    [[0.020,-0.032],[0.020,0.032]],
+    [[-0.004,0],[-0.030,0.026]],
+  ];
+  const labels = [
+    {t:'R', x:0.038, z:-0.026, s:0.012},
+    {t:'N', x:0.038, z: 0.000, s:0.012},
+    {t:'D', x:0.038, z: 0.026, s:0.012},
+    {t:'B', x:-0.030, z:0.038, s:0.010},
+  ];
+  SHIFTERS.push({
+    id:'esm', name:'エレクトロシフトマチック', en:'ELECTRO SHIFTMATIC', tags:['AT','電子制御'],
+    keys:'えれくとろ エレクトロシフトマチック プリウス トヨタ ハイブリッド 電子制御 電制 ジョイスティック 小さい 戻る',
+    how:[
+      '小さなレバーを右へ動かすと N、右上で R、右下で D。手前が D、奥が R。',
+      '手を離すとバネでホーム位置（・）に戻る。レバーはポジションに残らない。',
+      'P はレバーではなく、横にあるボタンで入れる。'
+    ],
+    adopt:'トヨタのハイブリッド（2003年の2代目プリウスでトヨタ車初）',
+    note:'レバーが戻るので、今どのポジションかは表示で確認する方式。',
+    plate:{hx,hz}, gate:{hw:0.0045, bevel:0.0030, depth:0.0040, enabled:1},
+    runs, stops, home, behavior:'return', mode:'gate', interactY:0.0235,
+    cam:{ target:[0.004,0.030,0.002], dir:[0.0,0.58,0.81], fit:[0.10,0.085] },
+    build(){
+      const { meshes, parts } = makePlate(hx, hz, hy, 0.014, MAT.softpl, labels);
+      // raised pod around the lever (meshes bake their world offset so the gate texture lines up)
+      const podM = new MeshBuf();
+      podM.addMesh(buildSlab(0.055, 0.042, 0.012, 0.016, 0.003, 14), M.translate(0.004, 0.004, 0));
+      meshes.pod = podM.build();
+      parts.push(dsh('pod', M.ident(), MAT.leather));
+      const podTopM = new MeshBuf();
+      podTopM.addMesh(buildSlab(0.053, 0.040, 0.0026, 0.015, 0.0012, 14), M.translate(0.004, 0.018, 0));
+      meshes.podTop = podTopM.build();
+      parts.push(dsh('podTop', M.ident(), MAT.plate, { extra:[0.66,0.71,0.76,1], extra2:[hx,hz,0.0206,0], labelMode:1 }));
+      const podBotM = new MeshBuf();
+      podBotM.addMesh(buildSlab(0.0535, 0.0405, 0.0022, 0.015, 0.0010, 14), M.translate(0.004, 0.0150, 0));
+      meshes.podBot = podBotM.build();
+      parts.push(dsh('podBot', M.ident(), MAT.darkchr));
+      // P button
+      const pbtnM = new MeshBuf();
+      pbtnM.addMesh(buildLatheY([[0,0],[0.0115,0],[0.0125,0.0015],[0.0125,0.005],[0.0108,0.0068],[0,0.0074]], 32), M.translate(-0.044, 0.0, -0.032));
+      meshes.pbtn = pbtnM.build();
+      parts.push(dsh('pbtn', M.translate(0, 0.0206, 0), MAT.button, { extra:[0.85,0.89,0.93,1], extra2:[hx,hz,0.0074,0], labelMode:2 }));
+      const prngM = new MeshBuf();
+      prngM.addMesh(buildLatheY([[0.0130,0],[0.0146,0.0008],[0.0146,0.0030],[0.0130,0.0038]], 32), M.translate(-0.044, 0.0, -0.032));
+      meshes.prng = prngM.build();
+      parts.push(dsh('prng', M.translate(0, 0.0205, 0), MAT.darkchr));
+      meshes.knob = knobMesh(knobProfileBall(0.0125), 32);
+      meshes.shaft = leverMesh(0.068, 0.0052, 0.0042, 0.009);
+      return { meshes, parts, labels,
+        dynamic:(st)=>{
+          const pivot=[home.x,-0.040,home.z];
+          const tip=[st.cur.x,0.0235,st.cur.z];
+          const dir=v3norm(v3sub(tip,pivot));
+          const L = 0.068;
+          return leverDraws(meshes, pivot, [pivot[0]+dir[0]*L, pivot[1]+dir[1]*L, pivot[2]+dir[2]*L], MAT.shaft, MAT.knobM, 'knob');
+        },
+        hits:()=>[{ id:'P', p:[-0.044,0.030,-0.032], r:0.026 }]
+      };
+    }
+  });
+})();
+
+/* ---------- 4. column shifter (Mercedes) ---------- */
+(function(){
+  SHIFTERS.push({
+    id:'column', name:'コラムシフト', en:'COLUMN SHIFTER', tags:['AT','電子制御'],
+    keys:'こらむ コラム ステアリング ハンドル 奥 レバー メルセデス ベンツ テスラ 電子制御 上 下',
+    how:[
+      'ステアリングコラム右側の細いレバーを上下に動かす。上で R、下で D、中央が N。',
+      '手を離すと中央（N）に戻る。レバーの位置ではなく表示で確認する。',
+      'P はレバー先端のボタンで入れる。'
+    ],
+    adopt:'メルセデス・ベンツ（現在の主流）、テスラも同方式',
+    note:'ハンドルから手を離さずに操作できるのが最大の利点。',
+    plate:null, gate:{hw:0.005, bevel:0.003, depth:0.004, enabled:0},
+    runs:null, stops:[{id:'P'},{id:'R'},{id:'N'},{id:'D'}], behavior:'return', mode:'screen', axis:'y',
+    cam:{ target:[0.010,0.070,0.020], dir:[0.18,0.30,0.94], fit:[0.145,0.135],
+          frameBox:[[-0.045,0.020,-0.075],[0.135,0.150,0.105]] },
+    build(){
+      const meshes = {}, parts = [];
+      // column shroud
+      meshes.col = buildSlab(0.042, 0.040, 0.038, 0.012, 0.008, 16);
+      const colM = M.mul(M.translate(0.0, 0.035, -0.070), M.rotX(-0.30));
+      parts.push(dsh('col', colM, MAT.softpl));
+      meshes.colCollar = buildLatheY([[0.040,0.0],[0.045,0.004],[0.045,0.016],[0.040,0.020]], 32);
+      parts.push(dsh('colCollar', M.mul(M.mul(M.translate(0.0,0.035,-0.070), M.rotX(-0.30)), M.translate(0,0.030,0)), MAT.darkchr));
+      // wheel
+      meshes.rim = buildTorus(0.165, 0.0125, -Math.PI*0.92, Math.PI*0.20, 64, 14);
+      const wheelM = M.mul(M.translate(0.0, 0.105, 0.020), M.rotX(1.16));
+      parts.push(dsh('rim', wheelM, MAT.leather));
+      meshes.spoke = buildSlab(0.070, 0.012, 0.008, 0.006, 0.003, 10);
+      parts.push(dsh('spoke', M.mul(M.mul(M.translate(0,0.105,0.020), M.rotX(1.16)), M.mul(M.translate(-0.072,-0.030,0.0), M.rotZ(0.55))), MAT.darkchr));
+      parts.push(dsh('spoke', M.mul(M.mul(M.translate(0,0.105,0.020), M.rotX(1.16)), M.mul(M.translate( 0.072,-0.030,0.0), M.rotZ(-0.55))), MAT.darkchr));
+      meshes.hub = buildSlab(0.036, 0.032, 0.012, 0.014, 0.006, 12);
+      parts.push(dsh('hub', M.mul(M.translate(0,0.105,0.020), M.rotX(1.16)), MAT.softpl));
+      // lever
+      meshes.stalk = buildCylinderY(0.0072, 0.0082, 0.0, 0.086, 20);
+      meshes.tipbtn = buildLatheY([[0,0],[0.0088,0],[0.0095,0.0012],[0.0095,0.0060],[0.0082,0.0076],[0,0.0082]], 24);
+      meshes.tipring = buildLatheY([[0.0096,0],[0.0106,0.0008],[0.0106,0.0026],[0.0096,0.0034]], 24);
+      const base = [0.022, 0.081, 0.012];
+      return { meshes, parts, labels:[],
+        dynamic:(st)=>{
+          const t = st.t; // -1 R .. +1 D
+          const dir = v3norm([0.58, 0.34 - t*0.66, 0.74]);
+          const L = 0.086;
+          const tip = [base[0]+dir[0]*L, base[1]+dir[1]*L, base[2]+dir[2]*L];
+          const Rm = rotFromUp(dir);
+          const model = M.mul(M.translate(base[0],base[1],base[2]), Rm);
+          return [
+            dsh('stalk', model, MAT.darkchr),
+            dsh('tipbtn', M.mul(model, M.translate(0, L, 0)), st.posId==='P' ? MAT.chrome : MAT.softpl),
+            dsh('tipring', M.mul(model, M.translate(0, L-0.002, 0)), MAT.chrome),
+          ];
+        },
+        hits:(st)=>{
+          const t = st.t;
+          const dir = v3norm([0.58, 0.34 - t*0.66, 0.74]);
+          const L = 0.086;
+          return [{ id:'P', p:[base[0]+dir[0]*L, base[1]+dir[1]*L+0.004, base[2]+dir[2]*L], r:0.024 }];
+        }
+      };
+    }
+  });
+})();
+
+/* ---------- 5. rotary dial (Jaguar / Land Rover) ---------- */
+(function(){
+  const hx=0.088, hz=0.088, hy=0.020;
+  const stops = [
+    {id:'P', a:-2.20},
+    {id:'R', a:-1.10},
+    {id:'N', a: 0.00},
+    {id:'D', a: 1.10},
+    {id:'S', a: 2.15},
+  ];
+  const labels = [
+    {t:'P', x:-0.052, z:-0.030, s:0.013},
+    {t:'R', x:-0.056, z: 0.016, s:0.013},
+    {t:'N', x: 0.000, z: 0.056, s:0.013},
+    {t:'D', x: 0.056, z: 0.016, s:0.013},
+    {t:'S', x: 0.052, z:-0.030, s:0.013},
+    {t:'PUSH', x:0.000, z:-0.062, s:0.006, c:[140,150,160]},
+  ];
+  SHIFTERS.push({
+    id:'dial', name:'ダイヤル式', en:'ROTARY DIAL', tags:['AT','電子制御','輸入車'],
+    keys:'だいやる ダイヤル ろたりー rotary 回す ジャガー ランドローバー レンジローバー 電子制御 S スポーツ',
+    how:[
+      'コンソールのダイヤルを回して P・R・N・D を選ぶ。',
+      'D から押し込んで回すと S（スポーツ）。ダイヤル中央をタップで S に入る／戻る。',
+      'エンジンをかけるとダイヤルがコンソールからせり上がってくる。'
+    ],
+    adopt:'ジャガー／ランドローバー系（2008年のジャガーXFが初搭載）',
+    note:'レバーがないぶん、コンソールを広く使える。',
+    plate:{hx,hz}, gate:{hw:0.0035, bevel:0.0025, depth:0.0035, enabled:1},
+    runs:null, stops, home:null, behavior:'stay', mode:'rotate',
+    cam:{ target:[0,0.028,0.000], dir:[0.0,0.66,0.75], fit:[0.115,0.10] },
+    build(){
+      const { meshes, parts } = makePlate(hx, hz, hy, 0.016, MAT.plate, labels);
+      meshes.dial = buildLatheY([
+        [0.034,0.000],[0.038,0.0006],[0.040,0.004],[0.040,0.013],
+        [0.037,0.017],[0.030,0.0185],[0.0,0.019]], 64);
+      meshes.dialRing = buildLatheY([
+        [0.0405,0.003],[0.0435,0.0040],[0.0435,0.0135],[0.0405,0.0145]], 64);
+      meshes.dialMark = buildSlab(0.0016, 0.009, 0.0012, 0.0006, 0.0004, 6);
+      return { meshes, parts, labels,
+        dynamic:(st)=>{
+          const a = st.dialAngle;
+          return [
+            dsh('dial', M.translate(0,0.002,0), MAT.darkchr),
+            dsh('dialRing', M.mul(M.translate(0,0.002,0), M.rotY(a)), matWith(MAT.chrome,{type:2, rough:0.26})),
+            dsh('dialMark', M.mul(M.mul(M.translate(0,0.002,0), M.rotY(a)), M.translate(0,0.0202,0.036)), st.posId==='S'? MAT.glow : MAT.led),
+          ];
+        },
+        hits:()=>[{ id:'dialCenter', p:[0,0.026,0], r:0.030 }]
+      };
+    }
+  });
+})();
+
+/* ---------- 6. push buttons (Honda) ---------- */
+(function(){
+  const hx=0.076, hz=0.105, hy=0.020;
+  const defs = [
+    {id:'P', z:-0.060},
+    {id:'R', z:-0.020},
+    {id:'N', z: 0.020},
+    {id:'D', z: 0.060},
+  ];
+  const labels = [
+    {t:'P', x:0, z:-0.060, s:0.013},
+    {t:'R', x:0, z:-0.020, s:0.013},
+    {t:'N', x:0, z: 0.020, s:0.013},
+    {t:'D', x:0, z: 0.060, s:0.013},
+    {t:'PUSH  /  R: SLIDE', x:0, z:0.088, s:0.0055, c:[140,150,160]},
+  ];
+  SHIFTERS.push({
+    id:'buttons', name:'ボタン式', en:'PUSH BUTTON', tags:['AT','電子制御'],
+    keys:'ぼたん ボタン ぷっしゅ push ホンダ honda エレクトリックギアセレクター スライド 押す',
+    how:[
+      'P・R・N・D のボタンで選ぶ。押したボタンがそのまま表示になる。',
+      'R だけは押し込むのではなく、手前に引くスライド式。誤操作を防ぐため。',
+      'P は駐車専用の独立したスイッチという位置づけ。'
+    ],
+    adopt:'ホンダ（エレクトリックギアセレクター、2015年の5代目レジェンドで初採用）',
+    note:'押すだけなので迷わない。ただし目で見て押す必要がある。',
+    plate:{hx,hz}, gate:{hw:0.003, bevel:0.002, depth:0.003, enabled:0},
+    runs:null, stops:defs.map(d=>({id:d.id, x:0, z:d.z})), home:null, behavior:'buttons', mode:'buttons',
+    cam:{ target:[0,0.024,0.008], dir:[0.0,0.62,0.78], fit:[0.10,0.13] },
+    build(){
+      const { meshes, parts } = makePlate(hx, hz, hy, 0.016, MAT.plate, labels);
+      meshes.btnShape = buildLatheY([[0,0],[0.0155,0],[0.0165,0.0016],[0.0165,0.0060],[0.0150,0.0082],[0.0100,0.0090],[0,0.0092]], 40);
+      meshes.btnRing = buildLatheY([[0.0172,0],[0.0192,0.0010],[0.0192,0.0032],[0.0172,0.0042]], 40);
+      meshes.slot = buildSlab(0.006, 0.030, 0.0012, 0.003, 0.0006, 10);
+      for (const dd of defs){
+        const bm = new MeshBuf();
+        bm.addMesh(meshes.btnShape, M.translate(0, 0, dd.z));
+        meshes['btn'+dd.id] = bm.build();
+        parts.push(dsh('btnRing', M.translate(0,0.0006,dd.z), MAT.darkchr));
+        if (dd.id === 'R'){
+          parts.push(dsh('slot', M.translate(0,0.0004,dd.z), MAT.rubber));
+        }
+      }
+      return { meshes, parts, labels,
+        dynamic:(st)=>{
+          const out = [];
+          for (const dd of defs){
+            const pressed = (st.posId === dd.id) || (st.pressedKey === dd.id);
+            const y = pressed ? 0.0030 : 0.0052;
+            out.push(dsh('btn'+dd.id, M.translate(0, y, 0), pressed ? matWith(MAT.button,{base:[0.070,0.075,0.080]}) : MAT.button,
+              { extra:[0.88,0.92,0.96,1], extra2:[hx,hz,0.0092,0], labelMode:2 }));
+          }
+          return out;
+        },
+        hits:()=>defs.map(dd=>({ id:dd.id, p:[0,0.016,dd.z], r:0.026 }))
+      };
+    }
+  });
+})();
+
+/* ---------- 7. MT 6-speed H pattern ---------- */
+(function(){
+  const hx=0.118, hz=0.096, hy=0.020;
+  const cols = [-0.045, 0, 0.045];
+  const stops = [
+    {id:'1', x:-0.045, z:-0.046},{id:'2', x:-0.045, z:0.046},
+    {id:'3', x: 0.000, z:-0.046},{id:'4', x: 0.000, z:0.046},
+    {id:'5', x: 0.045, z:-0.046},{id:'6', x: 0.045, z:0.046},
+    {id:'R', x:-0.090, z:-0.046},
+    {id:'N', x: 0.000, z:0.000},
+  ];
+  const runs = [
+    [[-0.045,-0.064],[-0.045,0.064]],
+    [[ 0.000,-0.064],[ 0.000,0.064]],
+    [[ 0.045,-0.064],[ 0.045,0.064]],
+    [[-0.045,0.000],[0.045,0.000]],
+    [[-0.090,-0.046],[-0.045,-0.046]],
+  ];
+  const labels = [
+    {t:'1', x:-0.045, z:-0.072, s:0.014},{t:'2', x:-0.045, z: 0.074, s:0.014},
+    {t:'3', x: 0.000, z:-0.072, s:0.014},{t:'4', x: 0.000, z: 0.074, s:0.014},
+    {t:'5', x: 0.045, z:-0.072, s:0.014},{t:'6', x: 0.045, z: 0.074, s:0.014},
+    {t:'R', x:-0.090, z:-0.072, s:0.014},
+    {t:'N', x: 0.062, z: 0.004, s:0.010, c:[150,160,168]},
+    {t:'6MT', x:0.090, z:-0.072, s:0.007, c:[150,160,168]},
+  ];
+  SHIFTERS.push({
+    id:'mt6', name:'MT 6速 Hパターン', en:'H-PATTERN 6MT', tags:['MT'],
+    keys:'MT まにゅある マニュアル 6そく 6速 H ぱたーん えっち ゲート ニュートラル ギア クラッチ',
+    how:[
+      '中央のニュートラルから、横に動かして列を選び、前後に押し込んでギアを選ぶ。',
+      'H字の溝が全ギアをつないでいるので、どこからでも任意のギアへ行ける。',
+      'この体験ではクラッチペダルは扱わず、レバーの動きだけを見る。'
+    ],
+    adopt:'MT車の標準（6速）',
+    note:'溝が全部つながっているので、狙ったギアへ一発で入る。',
+    plate:{hx,hz}, gate:{hw:0.0055, bevel:0.0042, depth:0.0050, enabled:1},
+    runs, stops, home:{x:0,z:0}, behavior:'stay', mode:'gate',
+    cam:{ target:[0,0.022,0.000], dir:[0.0,0.62,0.78], fit:[0.155,0.12] },
+    build(){
+      const { meshes, parts } = makePlate(hx, hz, hy, 0.016, MAT.plate, labels);
+      meshes.knob = knobMesh(knobProfileBall(0.0205), 40);
+      meshes.shaft = leverMesh(0.284, 0.0080, 0.0068, 0.014);
+      meshes.collar = buildLatheY([[0.014,0],[0.017,0.002],[0.017,0.005],[0.014,0.0062]], 28);
+      return { meshes, parts, labels,
+        dynamic:(st)=>{
+          const pivot=[0,-0.205,0];
+          const tip=[st.cur.x,0,st.cur.z];
+          const dir=v3norm(v3sub(tip,pivot));
+          const L = 0.284;
+          const out = leverDraws(meshes, pivot, [pivot[0]+dir[0]*L, pivot[1]+dir[1]*L, pivot[2]+dir[2]*L], MAT.shaft, MAT.knobL, 'knob');
+          out.push(dsh('collar', M.translate(st.cur.x,0.0005,st.cur.z), MAT.darkchr));
+          return out;
+        },
+        hits:()=>[]
+      };
+    }
+  });
+})();
+
+/* ---------- 8. metal gate MT ---------- */
+(function(){
+  const hx=0.104, hz=0.082, hy=0.006;
+  const stops = [
+    {id:'1', x:-0.042, z:-0.050},{id:'2', x:-0.042, z:0.050},
+    {id:'3', x: 0.000, z:-0.050},{id:'4', x: 0.000, z:0.050},
+    {id:'5', x: 0.042, z:-0.050},{id:'R', x: 0.042, z:0.050},
+    {id:'N', x: 0.000, z:0.000},
+  ];
+  const runs = [
+    [[-0.042,-0.062],[-0.042,0.062]],
+    [[ 0.000,-0.062],[ 0.000,0.062]],
+    [[ 0.042,-0.062],[ 0.042,0.062]],
+    [[-0.042,0.000],[0.042,0.000]],
+  ];
+  const labels = [
+    {t:'1', x:-0.042, z:-0.070, s:0.013},{t:'2', x:-0.042, z: 0.070, s:0.013},
+    {t:'3', x: 0.000, z:-0.070, s:0.013},{t:'4', x: 0.000, z: 0.070, s:0.013},
+    {t:'5', x: 0.042, z:-0.070, s:0.013},{t:'R', x: 0.042, z: 0.070, s:0.013},
+  ];
+  SHIFTERS.push({
+    id:'metal', name:'金属ゲートMT', en:'OPEN GATE', tags:['MT','輸入車'],
+    keys:'きんぞく 金属 おーぷんげーと ゲート ふぇらーり フェラーリ らんぼるぎーに ランボルギーニ かちっ スーパーカー',
+    how:[
+      '金属板を切り抜いた櫛状のゲート。各ギアの溝が独立していて、レバーは溝の中だけを動く。',
+      '溝のあいだの金属がストッパーになるので、狙ったギアの隣へは入らない。',
+      '金属どうしが当たる、硬いクリック音がする。'
+    ],
+    adopt:'フェラーリ／ランボルギーニなどのスーパーカーの代表例（開放式ゲート）',
+    note:'見た目も操作音も機構の一部。ガラス越しに見える部品だった。',
+    plate:{hx,hz}, gate:{hw:0.0046, bevel:0.0016, depth:0.0060, enabled:1},
+    runs, stops, home:{x:0,z:0}, behavior:'stay', mode:'gate', metal:true,
+    cam:{ target:[0,0.030,0.000], dir:[0.0,0.60,0.80], fit:[0.145,0.11] },
+    build(){
+      const meshes = {}, parts = [];
+      // leather console under the metal gate plate
+      meshes.base = buildSlab(hx+0.010, hz+0.010, 0.016, 0.020, 0.006, 18);
+      parts.push(dsh('base', M.translate(0,-0.020,0), MAT.leather));
+      // the metal plate itself
+      meshes.plate = buildSlab(hx, hz, hy, 0.010, 0.0025, 20);
+      parts.push(dsh('plate', M.translate(0, -hy, 0), matWith(MAT.metalPl,{type:1}), { extra:[0.30,0.30,0.32,1], extra2:[hx,hz,hy,0], labelMode:1 }));
+      // raised lip around the plate
+      meshes.lip = buildSlab(hx+0.004, hz+0.004, 0.0035, 0.012, 0.0015, 20);
+      parts.push(dsh('lip', M.translate(0,-0.0075,0), MAT.darkchr));
+      meshes.knob = knobMesh(knobProfileBall(0.0198), 40);
+      meshes.shaft = leverMesh(0.288, 0.0072, 0.0060, 0);
+      return { meshes, parts, labels,
+        dynamic:(st)=>{
+          const pivot=[0,-0.210,0];
+          const tip=[st.cur.x,0,st.cur.z];
+          const dir=v3norm(v3sub(tip,pivot));
+          const L = 0.288;
+          return leverDraws(meshes, pivot, [pivot[0]+dir[0]*L, pivot[1]+dir[1]*L, pivot[2]+dir[2]*L], MAT.shaft, MAT.knobL, 'knob');
+        },
+        hits:()=>[]
+      };
+    }
+  });
+})();
+
+/* ---------- 9. sequential ---------- */
+(function(){
+  const hx=0.060, hz=0.098, hy=0.020;
+  const runs = [[[0,-0.040],[0,0.040]]];
+  const labels = [
+    {t:'UP', x:0.030, z:-0.036, s:0.006, c:[150,160,168]},
+    {t:'DOWN', x:0.030, z: 0.036, s:0.006, c:[150,160,168]},
+  ];
+  SHIFTERS.push({
+    id:'seq', name:'シーケンシャル', en:'SEQUENTIAL', tags:['MT','レーシング'],
+    keys:'しーけんしゃる シーケンシャル れーしんぐ レーシング ばいく バイク 前後 1そくずつ レバー',
+    how:[
+      'レバーを前後に動かすだけ。1回で1速ずつ変わる。',
+      '手を離すと中央にバネで戻る。ギアは番号で表示される。',
+      '前へ倒すとダウン、手前へ引くとアップ（この体験での割り当て）。'
+    ],
+    adopt:'レーシングカー、バイクのシフト（シーケンシャルミッション）',
+    note:'失敗しない代わりに、飛ばして選ぶことはできない。',
+    plate:{hx,hz}, gate:{hw:0.0055, bevel:0.0035, depth:0.0060, enabled:1},
+    runs, stops:[], home:{x:0,z:0}, behavior:'sequential', mode:'gate',
+    cam:{ target:[0,0.026,0.000], dir:[0.0,0.60,0.80], fit:[0.10,0.115] },
+    build(){
+      const { meshes, parts } = makePlate(hx, hz, hy, 0.016, MAT.plate, labels);
+      meshes.knob = ribbedGrip(0.0165, 0.0, 0.050, 8);
+      meshes.shaft = leverMesh(0.266, 0.0075, 0.0065, 0.014);
+      return { meshes, parts, labels,
+        dynamic:(st)=>{
+          const pivot=[0,-0.190,0];
+          const tip=[0,0,st.cur.z];
+          const dir=v3norm(v3sub(tip,pivot));
+          const L = 0.266;
+          return leverDraws(meshes, pivot, [pivot[0]+dir[0]*L, pivot[1]+dir[1]*L, pivot[2]+dir[2]*L], MAT.shaft, MAT.rubber, 'knob');
+        },
+        hits:()=>[]
+      };
+    }
+  });
+})();
+
+/* ---------- 10. paddle shift ---------- */
+(function(){
+  SHIFTERS.push({
+    id:'paddle', name:'パドルシフト', en:'PADDLE SHIFT', tags:['電子制御','MT'],
+    keys:'ぱどる パドル はんどる ステアリング 右 左 しふとあっぷ しふとだうん DCT スポーツ',
+    how:[
+      'ステアリング裏の左右のパドル。右を引くとシフトアップ、左でダウン。',
+      '手を離せば自動で戻る。ハンドルから手を離さずに操作できる。',
+      'R はハンドル中央のスイッチ。'
+    ],
+    adopt:'DCT／スポーツATの代表例',
+    note:'両手で操作でき、ハンドル操作と同時にギアを変えられる。',
+    plate:null, gate:{hw:0.004, bevel:0.003, depth:0.004, enabled:0},
+    runs:null, stops:[], home:null, behavior:'paddle', mode:'paddle',
+    cam:{ target:[0,0.085,0.010], dir:[0.06,0.26,0.96], fit:[0.155,0.145],
+          frameBox:[[-0.145,0.010,-0.070],[0.145,0.215,0.070]] },
+    build(){
+      const meshes = {}, parts = [];
+      meshes.rim = buildTorus(0.150, 0.0135, -Math.PI*0.95, Math.PI*0.22, 64, 14);
+      const wheelM = M.mul(M.translate(0, 0.080, 0.005), M.rotX(1.20));
+      parts.push(dsh('rim', wheelM, MAT.leather));
+      meshes.hub = buildSlab(0.040, 0.030, 0.016, 0.014, 0.006, 12);
+      parts.push(dsh('hub', M.mul(M.translate(0,0.080,0.005), M.rotX(1.20)), MAT.softpl));
+      meshes.spoke = buildSlab(0.070, 0.012, 0.009, 0.006, 0.004, 10);
+      parts.push(dsh('spoke', M.mul(M.mul(M.translate(0,0.080,0.005), M.rotX(1.20)), M.mul(M.translate(-0.065,0.045,0), M.rotZ(1.05))), MAT.darkchr));
+      parts.push(dsh('spoke', M.mul(M.mul(M.translate(0,0.080,0.005), M.rotX(1.20)), M.mul(M.translate( 0.065,0.045,0), M.rotZ(-1.05))), MAT.darkchr));
+      meshes.paddle = buildSlab(0.016, 0.030, 0.0055, 0.008, 0.003, 10);
+      meshes.rbtn = buildLatheY([[0,0],[0.0085,0],[0.0092,0.0012],[0.0092,0.0040],[0,0.0046]], 24);
+      // paddles sit behind the rim at 3 and 9 o'clock
+      const wm = M.mul(M.translate(0,0.080,0.005), M.rotX(1.20));
+      const pmL = M.mul(wm, M.mul(M.mul(M.translate(-0.112, 0.004, -0.026), M.rotZ(0.22)), M.rotX(0.18)));
+      const pmR = M.mul(wm, M.mul(M.mul(M.translate( 0.112, 0.004, -0.026), M.rotZ(-0.22)), M.rotX(0.18)));
+      return { meshes, parts, labels:[],
+        dynamic:(st)=>{
+          const pl = st.paddleL || 0, pr = st.paddleR || 0;
+          return [
+            dsh('paddle', M.mul(pmL, M.mul(M.translate(0, 0.006*pl, -pl*0.012), M.rotX(-pl*0.16))), MAT.darkchr),
+            dsh('paddle', M.mul(pmR, M.mul(M.translate(0, 0.006*pr, -pr*0.012), M.rotX(-pr*0.16))), MAT.darkchr),
+            dsh('rbtn', M.mul(wm, M.translate(-0.030,-0.006,0.024)), st.posId==='R'? MAT.glow : MAT.softpl),
+          ];
+        },
+        hits:(st)=>{
+          const a = M.point(pmL,[0,0,0]), b = M.point(pmR,[0,0,0]);
+          return [
+            { id:'down', p:[a[0],a[1],a[2]+0.01], r:0.05 },
+            { id:'up', p:[b[0],b[1],b[2]+0.01], r:0.05 },
+            { id:'R', p:[0.012, 0.070, -0.010], r:0.028 },
+          ];
+        }
+      };
+    }
+  });
+})();
+
+/* ===== app.js ===== */
+/* ================= app ================= */
+const $ = s => document.querySelector(s);
+const FOV = 30 * Math.PI/180;
+
+let viewer = null;
+let curDef = null;
+let curScene = null;
+let running = false;
+let last = 0;
+let timeAcc = 0;
+let hasDragged = false;
+const built = {};
+const ST = {};
+
+/* ---------- caches ---------- */
+function sceneFor(def){
+  if (!built[def.id]){
+    const s = def.build();
+    built[def.id] = s;
+    // upload lazily when selected
+  }
+  return built[def.id];
+}
+function stateFor(def){
+  if (!ST[def.id]){
+    const ids = (def.stops||[]).map(s=>s.id);
+    const startId = ids.includes('P') ? 'P' : (ids.includes('N') ? 'N' : (ids[0] || 'N'));
+    const sp = (def.stops||[]).find(s=>s.id===startId);
+    const start = sp ? {x:sp.x, z:sp.z} : (def.home || {x:0,z:0});
+    ST[def.id] = {
+      posId: startId,
+      cur: {x:start.x, z:start.z},
+      vel: {x:0, z:0},
+      target: {x:start.x, z:start.z},
+      dragging: false,
+      t: 0, dialAngle: sp && sp.a !== undefined ? sp.a : 0,
+      gear: 1, unlocked: false, sMode: false,
+      pressedKey: null, paddleL: 0, paddleR: 0,
+      lockHint: 0,
+    };
+  }
+  return ST[def.id];
+}
+
+/* ---------- texture baking ---------- */
+const texCache = {};
+const GATE_RES = 512;
+
+function bakeGate(def){
+  const S = GATE_RES;
+  const data = new Uint8Array(S*S*4);
+  const hx = def.plate ? def.plate.hx : 0.1;
+  const hz = def.plate ? def.plate.hz : 0.1;
+  const runs = (def.gate && def.gate.enabled && def.runs) ? def.runs : [];
+  const maxd = 0.045;
+  for (let j=0;j<S;j++){
+    const z = -hz + (2*hz)*(j+0.5)/S;
+    for (let i=0;i<S;i++){
+      const x = -hx + (2*hx)*(i+0.5)/S;
+      let best = 1e9, bx = 0, bz = 0;
+      for (const run of runs){
+        for (let k=0;k<run.length-1;k++){
+          const ax=run[k][0], az=run[k][1];
+          const dx=run[k+1][0]-ax, dz=run[k+1][1]-az;
+          const L2 = dx*dx+dz*dz || 1e-9;
+          let t = ((x-ax)*dx + (z-az)*dz)/L2;
+          t = t<0?0:(t>1?1:t);
+          const px=ax+dx*t, pz=az+dz*t;
+          const dd = Math.hypot(x-px, z-pz);
+          if (dd < best){ best = dd; bx = px; bz = pz; }
+        }
+      }
+      let gx=0, gz=0;
+      if (best < 1e8 && best > 1e-6){ gx=(bx-x)/best; gz=(bz-z)/best; }
+      const o = (j*S+i)*4;
+      data[o+0] = Math.min(255, Math.round(best/maxd*255));
+      data[o+1] = Math.round((gx*0.5+0.5)*255);
+      data[o+2] = Math.round((gz*0.5+0.5)*255);
+      data[o+3] = 255;
+    }
+  }
+  return { w:S, h:S, data };
+}
+
+function bakeLabels(def){
+  const hx = def.plate ? def.plate.hx : 0.1;
+  const hz = def.plate ? def.plate.hz : 0.1;
+  const W = 512;
+  const H = Math.max(64, Math.round(W * hz / hx));
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const ppm = W / (2*hx);
+  for (const l of (def.build().labels || [])){
+    const px = (l.x + hx) * ppm;
+    const py = (l.z + hz) / (2*hz) * H;
+    const size = Math.max(6, (l.s || 0.012) * ppm);
+    ctx.font = `700 ${size.toFixed(1)}px "Helvetica Neue", Arial, sans-serif`;
+    ctx.fillText(l.t, px, py);
+  }
+  const img = ctx.getImageData(0,0,W,H);
+  const data = new Uint8Array(W*H*4);
+  for (let i=0;i<W*H;i++){
+    const v = img.data[i*4];
+    data[i*4] = v; data[i*4+1] = v; data[i*4+2] = v; data[i*4+3] = 255;
+  }
+  return { w:W, h:H, data };
+}
+
+function texturesFor(def){
+  if (!texCache[def.id]) texCache[def.id] = { gate: bakeGate(def), label: bakeLabels(def) };
+  return texCache[def.id];
+}
+
+/* ---------- selection ---------- */
+function select(id, opts){
+  const def = SHIFTERS.find(s=>s.id===id);
+  if (!def) return;
+  curDef = def;
+  curScene = sceneFor(def);
+  const st = stateFor(def);
+  const tx = texturesFor(def);
+  curScene.__bounds = sceneBounds(curScene, def, st);
+  viewer.uploadMeshes(curScene.meshes);
+  viewer.setTextures(tx.gate, tx.label);
+  hasDragged = false;
+  showHint();
+  renderInfo(def);
+  markStrip();
+  updateMeter();
+  if (!opts || !opts.quiet) sfx('select');
+}
+
+/* ---------- camera ---------- */
+const camCache = { key:'', dist:1 };
+function sceneBounds(scene, def, st){
+  const fb = def.frameBox || (def.cam && def.cam.frameBox);
+  if (fb) return { min:fb[0].slice(), max:fb[1].slice() };
+  const min=[1e9,1e9,1e9], max=[-1e9,-1e9,-1e9];
+  scene.__mb = scene.__mb || {};
+  const add = (name, model, clip)=>{
+    let b = scene.__mb[name];
+    if (!b){
+      const m = scene.meshes[name];
+      if (!m) return;
+      const p = m.pos;
+      b = { min:[1e9,1e9,1e9], max:[-1e9,-1e9,-1e9] };
+      for (let i=0;i<p.length;i+=3){
+        for (let k=0;k<3;k++){ if (p[i+k]<b.min[k]) b.min[k]=p[i+k]; if (p[i+k]>b.max[k]) b.max[k]=p[i+k]; }
+      }
+      scene.__mb[name] = b;
+    }
+    for (let i=0;i<8;i++){
+      const c=[i&1?b.max[0]:b.min[0], i&2?b.max[1]:b.min[1], i&4?b.max[2]:b.min[2]];
+      const q=M.point(model,c);
+      if (clip && q[1] < 0) q[1] = 0;
+      for (let k=0;k<3;k++){ if(q[k]<min[k])min[k]=q[k]; if(q[k]>max[k])max[k]=q[k]; }
+    }
+  };
+  for (const part of scene.parts) add(part.mesh, part.model, part.extra2 && part.extra2[3]);
+  try { for (const part of scene.dynamic(st)) add(part.mesh, part.model, part.extra2 && part.extra2[3]); } catch(e){}
+  if (def.plate){
+    min[0]=Math.min(min[0],-def.plate.hx); max[0]=Math.max(max[0],def.plate.hx);
+    min[2]=Math.min(min[2],-def.plate.hz); max[2]=Math.max(max[2],def.plate.hz);
+    max[1]=Math.max(max[1],0.095);
+  }
+  // margin
+  return { min, max };
+}
+function fitDistance(b, target, dir, aspect){
+  const corners=[];
+  for (let i=0;i<8;i++) corners.push([i&1?b.max[0]:b.min[0], i&2?b.max[1]:b.min[1], i&4?b.max[2]:b.min[2]]);
+  let lo=0.12, hi=4.0;
+  for (let it=0; it<24; it++){
+    const d=(lo+hi)/2;
+    const eye=[target[0]+dir[0]*d, target[1]+dir[1]*d, target[2]+dir[2]*d];
+    const vp=M.mul(M.perspective(FOV,aspect,0.01,10), M.lookAt(eye,target,[0,1,0]));
+    let ok=true;
+    for (const c of corners){
+      const q=mul4(vp,[c[0],c[1],c[2],1]);
+      if (q[3]<=0.001){ ok=false; break; }
+      if (Math.abs(q[0]/q[3])>0.965 || Math.abs(q[1]/q[3])>0.965){ ok=false; break; }
+    }
+    if (ok) hi=d; else lo=d;
+  }
+  return hi;
+}
+function cameraFor(def, aspect){
+  const b = curScene.__bounds;
+  const target = [ (b.min[0]+b.max[0])/2, b.min[1]+(b.max[1]-b.min[1])*0.46, (b.min[2]+b.max[2])/2 ];
+  const dir = v3norm(def.cam.dir);
+  const key = def.id + '_' + aspect.toFixed(2);
+  if (camCache.key !== key){
+    camCache.key = key;
+    camCache.dist = fitDistance(b, target, dir, aspect);
+  }
+  const d = camCache.dist;
+  return { eye:[target[0]+dir[0]*d, target[1]+dir[1]*d, target[2]+dir[2]*d], target };
+}
+
+/* ---------- pointer ---------- */
+let viewProj = M.ident();
+let invVP = M.ident();
+let curCam = null;
+
+function screenRay(cx, cy){
+  const r = viewer.gl ? viewer.gl.canvas.getBoundingClientRect() : $('#gl').getBoundingClientRect();
+  const x = ((cx - r.left)/r.width)*2 - 1;
+  const y = -(((cy - r.top)/r.height)*2 - 1);
+  const p0 = mul4(invVP, [x,y,0,1]);
+  const p1 = mul4(invVP, [x,y,1,1]);
+  const o = [p0[0]/p0[3], p0[1]/p0[3], p0[2]/p0[3]];
+  const e = [p1[0]/p1[3], p1[1]/p1[3], p1[2]/p1[3]];
+  return { o, d: v3norm(v3sub(e,o)) };
+}
+function mul4(m, v){
+  return [ m[0]*v[0]+m[4]*v[1]+m[8]*v[2]+m[12]*v[3],
+           m[1]*v[0]+m[5]*v[1]+m[9]*v[2]+m[13]*v[3],
+           m[2]*v[0]+m[6]*v[1]+m[10]*v[2]+m[14]*v[3],
+           m[3]*v[0]+m[7]*v[1]+m[11]*v[2]+m[15]*v[3] ];
+}
+function planeProject(ray, py){
+  if (Math.abs(ray.d[1]) < 1e-4) return null;
+  const t = (py - ray.o[1]) / ray.d[1];
+  if (t <= 0) return null;
+  return [ ray.o[0] + ray.d[0]*t, ray.o[2] + ray.d[2]*t ];
+}
+function hitTest(cx, cy){
+  const st = stateFor(curDef);
+  const ray = screenRay(cx, cy);
+  const hits = curScene.hits ? curScene.hits(st) : [];
+  let best = null, bt = 1e9;
+  for (const h of hits){
+    const oc = v3sub(ray.o, h.p);
+    const b = v3dot(oc, ray.d);
+    const c = v3dot(oc,oc) - h.r*h.r;
+    const disc = b*b - c;
+    if (disc < 0) continue;
+    const t = -b - Math.sqrt(disc);
+    if (t > 0 && t < bt){ bt = t; best = h; }
+  }
+  return best;
+}
+
+let drag = null;
+const canvasEl = () => $('#gl');
+
+function onDown(ev){
+  if (!curDef) return;
+  ev.preventDefault();
+  const st = stateFor(curDef);
+  const hit = hitTest(ev.clientX, ev.clientY);
+  if (hit && hit.id !== 'dialCenter'){ handleButton(hit.id, ev); return; }
+  drag = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, moved: 0, maybeTap: hit ? hit.id : null,
+           startT: st.t, startAngle: st.dialAngle, startPos: st.posId };
+  st.dragging = true;
+  canvasEl().setPointerCapture(ev.pointerId);
+  if (curDef.mode === 'gate') updateGateFromPointer(ev.clientX, ev.clientY, st);
+  sfx('grab');
+}
+function onMove(ev){
+  if (!drag || ev.pointerId !== drag.id || !curDef) return;
+  ev.preventDefault();
+  const st = stateFor(curDef);
+  const dx = ev.clientX - drag.x0, dy = ev.clientY - drag.y0;
+  drag.moved = Math.max(drag.moved, Math.hypot(dx,dy));
+  if (curDef.mode === 'gate'){
+    updateGateFromPointer(ev.clientX, ev.clientY, st);
+  } else if (curDef.mode === 'screen'){
+    st.t = clamp(drag.startT + dy/72, -1, 1);
+    const id = st.t < -0.30 ? 'R' : (st.t > 0.30 ? 'D' : 'N');
+    setPos(st, id, false);
+  } else if (curDef.mode === 'rotate'){
+    st.dialAngle = clamp(drag.startAngle + dx * 0.0115, -2.55, 2.50);
+    const stp = nearestAngleStop(st.dialAngle);
+    if (Math.abs(st.dialAngle - stp.a) < 0.22) setPos(st, stp.id, false);
+  } else if (curDef.mode === 'buttons'){
+    if (drag.startPos === 'R' && dy > 14){
+      setPos(st, 'R', true);
+      st.pressedKey = 'R';
+      drag.done = true;
+    }
+  }
+}
+function onUp(ev){
+  if (!drag || (ev && ev.pointerId !== drag.id)) return;
+  const st = stateFor(curDef);
+  const d = drag;
+  drag = null;
+  st.dragging = false;
+  if (st.pressedKey){ st.pressedKey = null; }
+  if (d.maybeTap === 'dialCenter' && d.moved < 9){
+    handleButton('dialCenter', ev);
+    return;
+  }
+  if (curDef.mode === 'gate'){
+    if (curDef.behavior === 'return' || curDef.behavior === 'sequential'){
+      st.target = { x: curDef.home.x, z: curDef.home.z };
+      if (curDef.behavior === 'sequential'){ /* gear already committed */ }
+    } else {
+      const near = nearestStop(st.cur.x, st.cur.z);
+      if (near){ st.target = { x: near.x, z: near.z }; setPos(st, near.id, true); }
+      else st.target = { x: st.cur.x, z: st.cur.z };
+    }
+  } else if (curDef.mode === 'screen'){
+    const id = st.posId;
+    st.target = { x: st.cur.x, z: st.cur.z };
+    setTimeout(()=>{}, 0);
+    st.t = 0;
+    if (id) setPos(st, id, false);
+  } else if (curDef.mode === 'rotate'){
+    const stp = nearestAngleStop(st.dialAngle);
+    st.dialAngle = stp.a;
+    setPos(st, stp.id, true);
+  } else if (curDef.mode === 'buttons'){
+    if (!d.done && d.moved < 10){
+      if (d.startPos === 'R'){ flashHint('Rはスライド（下へ引く）'); sfx('deny'); }
+    }
+  }
+  if (d.moved > 6 && !hasDragged){ hasDragged = true; }
+}
+
+function updateGateFromPointer(cx, cy, st){
+  const def = curDef;
+  const py = def.interactY || 0;
+  const ray = screenRay(cx, cy);
+  const p = planeProject(ray, py);
+  if (!p) return;
+  let q = { x:p[0], z:p[1] };
+  if (def.runs){
+    const r = nearestOnRuns(def.runs, q.x, q.z);
+    q = { x:r.p[0], z:r.p[1] };
+  }
+  // lock on the straight gate
+  if (def.id === 'straight' && !st.unlocked && st.posId === 'P'){
+    q.z = Math.min(q.z, -0.058);
+    q.x = 0;
+  }
+  // detent magnet
+  const near = nearestStop(q.x, q.z);
+  if (near){
+    const dd = Math.hypot(q.x-near.x, q.z-near.z);
+    const R = 0.011;
+    if (dd < R){
+      const k = 1 - dd/R;
+      q.x = lerp(q.x, near.x, 0.20 + 0.60*k);
+      q.z = lerp(q.z, near.z, 0.20 + 0.60*k);
+    }
+  }
+  if (def.behavior === 'sequential'){
+    const z = clamp(q.z, -0.040, 0.040);
+    st.target.x = 0; st.target.z = z;
+    st.cur.x = 0; st.cur.z = z;
+    if (z < -0.015 && !st.seqLock){ st.seqLock = true; shiftGear(st, +1); }
+    if (z >  0.015 && !st.seqLock){ st.seqLock = true; shiftGear(st, -1); }
+    if (Math.abs(z) < 0.007) st.seqLock = false;
+    return;
+  }
+  st.target.x = q.x; st.target.z = q.z;
+  st.cur.x = q.x; st.cur.z = q.z;
+  const n2 = nearestStop(q.x, q.z);
+  if (n2){
+    const dd = Math.hypot(q.x-n2.x, q.z-n2.z);
+    if (dd < 0.008) setPos(st, n2.id, false);
+  }
+}
+
+function shiftGear(st, dir){
+  const g = clamp(st.gear + dir, 1, 6);
+  if (g === st.gear) { sfx('deny'); return; }
+  st.gear = g;
+  st.posId = String(g);
+  updateMeter();
+  sfx('seq');
+}
+
+function nearestStop(x, z){
+  let best=null, bd=1e9;
+  for (const s of (curDef.stops||[])){
+    if (s.x === undefined) continue;
+    const d = Math.hypot(x-s.x, z-s.z);
+    if (d < bd){ bd = d; best = s; }
+  }
+  return best && bd < 0.05 ? best : null;
+}
+function nearestAngleStop(a){
+  let best = curDef.stops[0], bd = 1e9;
+  for (const s of curDef.stops){
+    if (s.a === undefined) continue;
+    const d = Math.abs(a - s.a);
+    if (d < bd){ bd = d; best = s; }
+  }
+  return best;
+}
+
+function handleButton(id, ev){
+  const st = stateFor(curDef);
+  const def = curDef;
+  if (id === 'lock'){
+    st.unlocked = true;
+    st.lockHint = 2.0;
+    sfx('unlock');
+    updateMeter();
+    return;
+  }
+  if (id === 'P'){
+    setPos(st, 'P', true);
+    if (def.id === 'esm'){ st.cur = {x:def.home.x, z:def.home.z}; st.target = {x:st.cur.x, z:st.cur.z}; }
+    sfx('btn');
+    return;
+  }
+  if (id === 'dialCenter'){
+    if (st.posId === 'D'){ setPos(st, 'S', true); st.dialAngle = nearestAngleStop('S') ? 2.15 : st.dialAngle; }
+    else if (st.posId === 'S'){ setPos(st, 'D', true); st.dialAngle = 1.10; }
+    else { flashHint('SはDから（押し込んで回す）'); sfx('deny'); }
+    return;
+  }
+  if (id === 'up'){ st.paddleR = 1; setTimeout(()=>{ st.paddleR = 0; }, 140); shiftGearP(st, +1); return; }
+  if (id === 'down'){ st.paddleL = 1; setTimeout(()=>{ st.paddleL = 0; }, 140); shiftGearP(st, -1); return; }
+  if (id === 'R'){
+    st.posId = (st.posId === 'R') ? String(st.gear) : 'R';
+    updateMeter(); sfx('btn');
+    return;
+  }
+  if (def.mode === 'buttons' && ['P','R','N','D'].includes(id)){
+    if (id === 'R'){
+      // R engages on slide; a tap is refused
+      if (!st.dragging){ flashHint('Rはスライド（下へ引く）'); sfx('deny'); }
+      return;
+    }
+    setPos(st, id, true);
+    st.pressedKey = id;
+    setTimeout(()=>{ st.pressedKey = null; }, 120);
+    sfx('btn');
+  }
+}
+function shiftGearP(st, dir){
+  if (st.posId === 'R'){ st.posId = String(st.gear); updateMeter(); return; }
+  const g = clamp((st.gear||1) + dir, 1, 8);
+  if (g === st.gear){ sfx('deny'); return; }
+  st.gear = g; st.posId = String(g);
+  updateMeter(); sfx('seq');
+}
+
+function setPos(st, id, commit){
+  if (st.posId === id){
+    if (commit) updateMeter();
+    return;
+  }
+  st.posId = id;
+  updateMeter();
+  sfx(curDef.metal ? 'clack' : (curDef.mode === 'gate' ? 'detent' : 'btn'));
+  if (commit && curDef.behavior === 'stay' && id === 'P') st.unlocked = false;
+}
+
+/* ---------- UI ---------- */
+const POSNAME = { P:'パーキング', R:'リバース', N:'ニュートラル', D:'ドライブ', B:'エンジンブレーキ', S:'スポーツ',
+  '1':'1速','2':'2速','3':'3速','4':'4速','5':'5速','6':'6速','7':'7速','8':'8速' };
+
+function updateMeter(){
+  const st = stateFor(curDef);
+  const big = $('#meter .big');
+  const sub = $('#meter .sub');
+  big.textContent = st.posId;
+  let extra = POSNAME[st.posId] || '';
+  if (curDef.id === 'straight' && st.unlocked && st.posId === 'P') extra = 'ロック解除';
+  if (curDef.id === 'seq' && st.posId === 'N') extra = 'ニュートラル';
+  if (curDef.id === 'paddle' && st.posId === 'R') extra = 'リバース';
+  sub.textContent = extra;
+  // dots
+  const dots = $('#meter .dots');
+  const ids = curDef.stops && curDef.stops.length ? curDef.stops.map(s=>s.id) : [];
+  dots.innerHTML = '';
+  const list = ids.length ? ids : ['1','2','3','4','5','6'];
+  for (const id of list){
+    const d = document.createElement('i');
+    if (id === st.posId) d.className = 'on';
+    if (['P','R','N','D','S','B','R'].includes(id)) d.classList.add('ltr');
+    d.textContent = id;
+    dots.appendChild(d);
+  }
+}
+
+function renderInfo(def){
+  $('#info h2').textContent = def.name;
+  $('#info .en').textContent = def.en;
+  const tags = $('#info .tags');
+  tags.innerHTML = '';
+  for (const t of def.tags){ const s = document.createElement('span'); s.textContent = t; tags.appendChild(s); }
+  const how = $('#info .how');
+  how.innerHTML = '';
+  for (const h of def.how){ const li = document.createElement('p'); li.textContent = h; how.appendChild(li); }
+  $('#info .adopt').textContent = def.adopt;
+  $('#info .note').textContent = def.note;
+  $('#info').scrollTop = 0;
+}
+
+function buildChips(){
+  const wrap = $('#chips');
+  wrap.innerHTML = '';
+  for (const c of ['すべて','AT','MT','電子制御','輸入車','レーシング']){
+    const b = document.createElement('button');
+    b.className = 'chip' + (c === curChip ? ' on' : '');
+    b.textContent = c;
+    b.onclick = ()=>{ curChip = c; buildChips(); applyFilter(); sfx('tap'); };
+    wrap.appendChild(b);
+  }
+}
+
+let curChip = 'すべて';
+let curQuery = '';
+function normalize(s){ return (s||'').toLowerCase().replace(/[ぁ-ん]/g, ch => String.fromCharCode(ch.charCodeAt(0)+96)).replace(/\s+/g,''); }
+
+function applyFilter(){
+  const q = normalize(curQuery);
+  const list = SHIFTERS.filter(d=>{
+    if (curChip !== 'すべて' && !d.tags.includes(curChip)) return false;
+    if (!q) return true;
+    const hay = normalize([d.name, d.en, d.keys, d.adopt, d.note, d.how.join(' ')].join(' '));
+    return hay.includes(q);
+  });
+  renderStrip(list);
+  const empty = $('#strip .empty');
+  if (!list.length){
+    empty.style.display = 'block';
+  } else {
+    empty.style.display = 'none';
+  }
+}
+
+function renderStrip(list){
+  const strip = $('#strip');
+  strip.querySelectorAll('.card').forEach(el=>el.remove());
+  const empty = strip.querySelector('.empty');
+  if (!list.length){ if (empty) empty.style.display='block'; return; }
+  if (empty) empty.style.display='none';
+  list.forEach((d, i)=>{
+    const el = document.createElement('button');
+    el.className = 'card' + (curDef && d.id === curDef.id ? ' on' : '') + (d.tags.includes('MT') ? ' mt' : '');
+    el.dataset.id = d.id;
+    el.innerHTML = `<span class="k">${String(i+1).padStart(2,'0')}</span><span class="n">${d.name}</span><span class="e">${d.en}</span>`;
+    el.onclick = ()=>{ select(d.id); el.scrollIntoView({inline:'center', block:'nearest', behavior:'smooth'}); };
+    strip.appendChild(el);
+  });
+}
+function markStrip(){
+  for (const el of document.querySelectorAll('#strip .card')){
+    el.classList.toggle('on', el.dataset.id === (curDef && curDef.id));
+  }
+}
+
+let hintTimer = 0;
+function showHint(){
+  const h = $('#hint');
+  h.classList.remove('hide');
+  h.innerHTML = hintText(curDef);
+  clearTimeout(hintTimer);
+  if (curDef && curDef.mode === 'buttons') return;
+  hintTimer = setTimeout(()=>h.classList.add('hide'), 4200);
+}
+function hintText(def){
+  if (!def) return '';
+  switch(def.id){
+    case 'straight': return 'レバーを前後にドラッグ　<span>Pから出るときはノブのロックボタン</span>';
+    case 'gated': return 'ジグザグに沿ってドラッグ　<span>N→Rへは左へ回り込む</span>';
+    case 'esm': return 'レバーを動かして離す　<span>バネでホームに戻る</span>';
+    case 'column': return 'レバーを上下にドラッグ　<span>上＝R／下＝D</span>';
+    case 'dial': return 'ダイヤルを回す　<span>中央をタップでS</span>';
+    case 'buttons': return 'ボタンを押す　<span>Rだけは下へスライド</span>';
+    case 'mt6': return 'Hの溝に沿ってドラッグ';
+    case 'metal': return '金属ゲートの溝に沿ってドラッグ';
+    case 'seq': return '前後にドラッグ　<span>1回で1速ずつ</span>';
+    case 'paddle': return '左右のパドルをタップ';
+  }
+  return 'ドラッグしてレバーを動かす';
+}
+function flashHint(txt){
+  const h = $('#hint');
+  h.classList.remove('hide');
+  h.innerHTML = txt;
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(()=>h.classList.add('hide'), 1800);
+}
+
+/* ---------- sound ---------- */
+let actx = null;
+let soundOn = true;
+function ensureAudio(){
+  if (!actx){
+    try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){}
+  }
+  if (actx && actx.state === 'suspended') actx.resume();
+}
+function sfx(kind){
+  if (!soundOn) return;
+  ensureAudio();
+  if (!actx) return;
+  const t = actx.currentTime;
+  const master = actx.createGain();
+  master.connect(actx.destination);
+  const noise = (dur, freq, q, gain) => {
+    const len = Math.max(1, Math.floor(actx.sampleRate * dur));
+    const buf = actx.createBuffer(1, len, actx.sampleRate);
+    const dd = buf.getChannelData(0);
+    for (let i=0;i<len;i++) dd[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 7);
+    const src = actx.createBufferSource(); src.buffer = buf;
+    const bp = actx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=freq; bp.Q.value=q;
+    const g = actx.createGain(); g.gain.value = gain;
+    src.connect(bp).connect(g).connect(master);
+    src.start(t);
+  };
+  const ping = (f0, f1, dur, gain, type) => {
+    const o = actx.createOscillator(); o.type = type || 'sine';
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t+dur);
+    const g = actx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(gain, t+0.004);
+    g.gain.exponentialRampToValueAtTime(0.0005, t+dur);
+    o.connect(g).connect(master);
+    o.start(t); o.stop(t+dur+0.02);
+  };
+  if (kind === 'detent'){ noise(0.09, 1900, 1.4, 0.16); ping(180, 90, 0.10, 0.10, 'triangle'); }
+  else if (kind === 'clack'){ noise(0.13, 3200, 2.2, 0.22); ping(520, 300, 0.08, 0.07, 'square'); }
+  else if (kind === 'btn'){ noise(0.05, 2600, 1.6, 0.10); ping(900, 700, 0.05, 0.05, 'sine'); }
+  else if (kind === 'seq'){ noise(0.11, 4200, 2.6, 0.18); ping(760, 480, 0.07, 0.06, 'square'); }
+  else if (kind === 'grab'){ noise(0.04, 900, 1.0, 0.05); }
+  else if (kind === 'select'){ ping(420, 720, 0.12, 0.05, 'sine'); }
+  else if (kind === 'tap'){ ping(600, 600, 0.04, 0.03, 'sine'); }
+  else if (kind === 'unlock'){ noise(0.06, 2200, 2.0, 0.12); ping(1200, 1600, 0.09, 0.04, 'sine'); }
+  else if (kind === 'deny'){ ping(180, 120, 0.12, 0.05, 'sawtooth'); }
+}
+
+/* ---------- loop ---------- */
+function frame(ts){
+  if (!running) return;
+  requestAnimationFrame(frame);
+  const now = ts/1000;
+  let dt = last ? Math.min(now-last, 1/20) : 1/60;
+  last = now;
+  timeAcc += dt;
+  if (!curDef || !viewer) return;
+  const st = stateFor(curDef);
+
+  // spring the lever
+  if (!st.dragging || curDef.mode !== 'gate'){
+    const k = 260, damp = 27;
+    st.vel.x += ((st.target.x - st.cur.x)*k - st.vel.x*damp) * dt;
+    st.vel.z += ((st.target.z - st.cur.z)*k - st.vel.z*damp) * dt;
+    st.cur.x += st.vel.x * dt;
+    st.cur.z += st.vel.z * dt;
+  } else {
+    st.vel.x = st.vel.z = 0;
+  }
+  if (curDef.mode === 'screen'){ st.t += (0 - st.t) * Math.min(1, dt * 8) + (st.dragging ? 0 : 0); }
+  if (st.lockHint > 0) st.lockHint -= dt;
+
+  // camera
+  const rect = $('#gl').getBoundingClientRect();
+  const aspect = Math.max(rect.width, 1) / Math.max(rect.height, 1);
+  const cam = cameraFor(curDef, aspect);
+  curCam = cam;
+  const proj = M.perspective(FOV, aspect, 0.02, 6);
+  const view = M.lookAt(cam.eye, cam.target, [0,1,0]);
+  viewProj = M.mul(proj, view);
+  invVP = M.invert(viewProj);
+
+  // draws
+  const dyn = curScene.dynamic(st);
+  const draws = curScene.parts.concat(dyn);
+  const fs = {
+    viewProj, invViewProj: invVP, camPos: cam.eye, time: timeAcc,
+    exposure: 1.0,
+    bgTop: [0.030,0.038,0.048], bgBot: [0.006,0.007,0.009],
+    lights: LIGHTS_RIG,
+    gate: [curDef.gate.hw, curDef.gate.bevel, curDef.gate.depth, curDef.gate.enabled],
+    gate2: [st.cur.x, st.cur.z, 0, 0],
+    glow: 1.0, vignette: 0.42,
+    draws,
+  };
+  viewer.render(fs);
+}
+
+/* studio rig: [dir, halfU, halfV, color] */
+const LIGHTS_RIG = [
+  { dir:[ 0.42, 0.74, 0.52], au:0.42, av:0.30, col:[3.10,3.05,2.95] },
+  { dir:[-0.72, 0.42, 0.28], au:1.10, av:0.85, col:[0.55,0.62,0.72] },
+  { dir:[ 0.10, 0.26,-0.96], au:0.36, av:0.95, col:[1.10,1.35,1.55] },
+];
+for (const l of LIGHTS_RIG) l.dir = v3norm(l.dir);
+
+/* ---------- debug hooks (used by the headless check) ---------- */
+window.__proj = (x,y,z)=>{
+  const r = $('#gl').getBoundingClientRect();
+  const q = mul4(viewProj, [x,y,z,1]);
+  return [ r.left + (q[0]/q[3]*0.5+0.5)*r.width, r.top + (0.5 - q[1]/q[3]*0.5)*r.height ];
+};
+window.__hitsScreen = ()=> ((curScene && curScene.hits) ? curScene.hits(stateFor(curDef)) : []).map(h=>({ id:h.id, p: window.__proj(h.p[0],h.p[1],h.p[2]) }));
+window.__state = ()=>{ const st = stateFor(curDef); return { def:curDef.id, pos:st.posId, x:+st.cur.x.toFixed(4), z:+st.cur.z.toFixed(4), gear:st.gear, unlocked:st.unlocked }; };
+window.__select = (id)=>{ select(id); };
+
+/* ---------- boot ---------- */
+async function boot(){
+  const canvas = $('#gl');
+  const forceGL = /(\?|&)gl=1/.test(location.search);
+  let err = null;
+  if (!forceGL && navigator.gpu){
+    try {
+      const adapter = await navigator.gpu.requestAdapter({ powerPreference:'high-performance' });
+      if (!adapter) throw new Error('adapter unavailable');
+      const device = await adapter.requestDevice();
+      let info = {};
+      try { info = adapter.info || {}; } catch(e){}
+      const ctx = canvas.getContext('webgpu');
+      const format = navigator.gpu.getPreferredCanvasFormat();
+      ctx.configure({ device, format, alphaMode:'opaque' });
+      const v = new GPUViewer(device, ctx, format, info);
+      await v.init();
+      viewer = v;
+      device.lost.then((i)=>{ console.warn('device lost', i); });
+    } catch(e){ err = e; console.warn('WebGPU failed:', e); viewer = null; }
+  }
+  if (!viewer){
+    const gl = canvas.getContext('webgl2', { antialias:false, alpha:false, powerPreference:'high-performance' });
+    if (!gl){ $('#loading').textContent = 'この端末のブラウザは WebGPU / WebGL2 に対応していません。'; return; }
+    const v = new GLViewer(gl);
+    v.init();
+    viewer = v;
+  }
+  window.__viewer = viewer;
+  $('#badge').textContent = viewer.mode === 'webgpu' ? 'WEBGPU' : 'WEBGL2';
+  $('#badge').classList.add(viewer.mode);
+  if (err) console.log('fallback reason:', err.message);
+
+  resize();
+  window.addEventListener('resize', resize);
+  if (window.ResizeObserver) new ResizeObserver(resize).observe($('#stage'));
+
+  buildChips();
+  applyFilter();
+  const first = new URLSearchParams(location.search).get('s');
+  select(SHIFTERS.find(s=>s.id===first) ? first : 'straight', {quiet:true});
+
+  $('#loading').classList.add('gone');
+  running = true;
+  requestAnimationFrame(frame);
+}
+
+function resize(){
+  if (!viewer) return;
+  const r = $('#gl').getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  viewer.resize(Math.max(1, Math.round(r.width*dpr)), Math.max(1, Math.round(r.height*dpr)));
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  const c = $('#gl');
+  c.addEventListener('pointerdown', onDown, { passive:false });
+  c.addEventListener('pointermove', onMove, { passive:false });
+  c.addEventListener('pointerup', onUp);
+  c.addEventListener('pointercancel', onUp);
+  const inp = $('#q');
+  inp.addEventListener('input', ()=>{ curQuery = inp.value; applyFilter(); });
+  $('#clr').addEventListener('click', ()=>{ inp.value=''; curQuery=''; applyFilter(); inp.focus(); });
+  $('#snd').addEventListener('click', ()=>{
+    soundOn = !soundOn;
+    $('#snd').classList.toggle('off', !soundOn);
+    if (soundOn) sfx('tap');
+  });
+  document.addEventListener('pointerdown', ensureAudio, { once:true });
+  boot();
+});
+
+</script>
+</body>
+</html>
