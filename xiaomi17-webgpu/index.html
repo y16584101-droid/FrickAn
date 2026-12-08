@@ -1221,8 +1221,15 @@ class GPUViewer {
     g2.globalAlpha = 0.85;
     g2.font = '600 26px "Helvetica Neue", Helvetica, Arial, sans-serif';
     g2.fillText('4X', 120, 962);
+    // The island's UVs run mirrored when seen from behind (see shader.js uvi),
+    // so bake the decal left-right flipped to read correctly on the device.
+    const cvf = document.createElement('canvas');
+    cvf.width = cvf.height = 1024;
+    const g2f = cvf.getContext('2d');
+    g2f.translate(1024, 0); g2f.scale(-1, 1);
+    g2f.drawImage(cv, 0, 0);
     const tex = dev.createTexture({ size:[1024,1024], format:'rgba8unorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT });
-    dev.queue.copyExternalImageToTexture({ source: cv }, { texture: tex }, [1024,1024]);
+    dev.queue.copyExternalImageToTexture({ source: cvf }, { texture: tex }, [1024,1024]);
     const smp = dev.createSampler({ magFilter:'linear', minFilter:'linear', addressModeU:'clamp-to-edge', addressModeV:'clamp-to-edge' });
     this.bg2 = dev.createBindGroup({ layout: bgl2, entries:[
       { binding:0, resource: tex.createView() }, { binding:1, resource: smp } ] });
