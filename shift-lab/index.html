@@ -2337,7 +2337,7 @@ const SHIFTERS = [];
     plate:{hx,hz}, gate:{hw:0.0060, bevel:0.0040, depth:0.0056, enabled:1},
     runs, stops, home:{x:0,z:0.030}, behavior:'stay', mode:'gate',
     interactY:0.072,
-    cam:{ target:[0,0.030,0.000], dir:[0.0,0.66,0.75], fit:[0.14,0.11] },
+    cam:{ target:[0,0.030,0.000], dir:[0.0,0.76,0.65], fit:[0.14,0.11] },
     build(){
       const { meshes, parts } = makePlate(hx, hz, hy, 0.018, MAT.plate, labels, 0);
       meshes.knob = knobMesh(knobProfileGrip(0.0235, 0.052), 44);
