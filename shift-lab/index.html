@@ -2919,6 +2919,7 @@ function applyFilter(){
     return hay.includes(q);
   });
   renderStrip(list);
+  if (list.length && curDef && !list.some(d=>d.id===curDef.id)) select(list[0].id, {quiet:true});
   const empty = $('#strip .empty');
   if (!list.length){
     empty.style.display = 'block';
