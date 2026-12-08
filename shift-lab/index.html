@@ -940,6 +940,36 @@ class GPUViewer {
     this.bg2 = null;
   }
 
+  buildType(id, meshes, gate, label){
+    this.typeCache = this.typeCache || {};
+    this.typeOrder = this.typeOrder || [];
+    const prevMeshes = this.gpuMeshes, prevBg2 = this.bg2;
+    this.uploadMeshes(meshes);
+    const gpuMeshes = this.gpuMeshes;
+    this.setTextures(gate, label);
+    const bg2 = this.bg2;
+    const tex = [this.gateTex, this.labelTex];
+    this.gpuMeshes = prevMeshes; this.bg2 = prevBg2;
+    this.typeCache[id] = { gpuMeshes, bg2, tex };
+    if (!this.typeOrder.includes(id)) this.typeOrder.push(id);
+    // keep only the three most recent sets alive
+    while (this.typeOrder.length > 3){
+      const old = this.typeOrder.shift();
+      const t = this.typeCache[old];
+      if (!t) continue;
+      try { for (const mm of Object.values(t.gpuMeshes)){ mm.vb.destroy(); mm.nb.destroy(); mm.ib.destroy(); } } catch(e){}
+      try { for (const tx of t.tex) tx.destroy(); } catch(e){}
+      delete this.typeCache[old];
+    }
+    return this.typeCache[id];
+  }
+  useType(id){
+    const t = this.typeCache && this.typeCache[id];
+    if (!t) return false;
+    this.gpuMeshes = t.gpuMeshes;
+    this.bg2 = t.bg2;
+    return true;
+  }
   uploadMeshes(meshes){
     const dev = this.device;
     this.gpuMeshes = {};
@@ -1399,6 +1429,34 @@ class GLViewer {
     this.bg = {};
     for (const n of bgNames) this.bg[n] = gl.getUniformLocation(this.bgProg, n);
     this.msaa = 4;
+  }
+  buildType(id, meshes, gate, label){
+    const gl = this.gl;
+    this.typeCache = this.typeCache || {};
+    const pm = this.glMeshes;
+    this.uploadMeshes(meshes);
+    const gm = this.glMeshes;
+    this.setTextures(gate, label);
+    const gt = this.gateTex, lt = this.labelTex;
+    this.glMeshes = pm;
+    this.typeCache[id] = { gm, gt, lt };
+    this.typeOrder = this.typeOrder || [];
+    if (!this.typeOrder.includes(id)) this.typeOrder.push(id);
+    while (this.typeOrder.length > 3){
+      const old = this.typeOrder.shift();
+      const t = this.typeCache[old];
+      if (!t) continue;
+      for (const mm of Object.values(t.gm)) gl.deleteVertexArray(mm.vao);
+      gl.deleteTexture(t.gt); gl.deleteTexture(t.lt);
+      delete this.typeCache[old];
+    }
+    return this.typeCache[id];
+  }
+  useType(id){
+    const t = this.typeCache && this.typeCache[id];
+    if (!t) return false;
+    this.glMeshes = t.gm; this.gateTex = t.gt; this.labelTex = t.lt;
+    return true;
   }
   uploadMeshes(meshes){
     const gl = this.gl;
@@ -2388,7 +2446,8 @@ function stateFor(def){
     const ids = (def.stops||[]).map(s=>s.id);
     const startId = ids.includes('P') ? 'P' : (ids.includes('N') ? 'N' : (ids[0] || 'N'));
     const sp = (def.stops||[]).find(s=>s.id===startId);
-    const start = sp ? {x:sp.x, z:sp.z} : (def.home || {x:0,z:0});
+    const start = (sp && isFinite(sp.x) && isFinite(sp.z)) ? {x:sp.x, z:sp.z}
+                : (def.home && isFinite(def.home.x) ? {x:def.home.x, z:def.home.z} : {x:0,z:0});
     ST[def.id] = {
       posId: startId,
       cur: {x:start.x, z:start.z},
@@ -2508,8 +2567,8 @@ function select(id, opts){
   const st = stateFor(def);
   const tx = texturesFor(def);
   curScene.__bounds = sceneBounds(curScene, def, st);
-  viewer.uploadMeshes(curScene.meshes);
-  viewer.setTextures(tx.gate, tx.label);
+  if (!viewer.typeCache || !viewer.typeCache[def.id]) viewer.buildType(def.id, curScene.meshes, tx.gate, tx.label);
+  viewer.useType(def.id);
   hasDragged = false;
   showHint();
   renderInfo(def);
@@ -2540,6 +2599,7 @@ function sceneBounds(scene, def, st){
     for (let i=0;i<8;i++){
       const c=[i&1?b.max[0]:b.min[0], i&2?b.max[1]:b.min[1], i&4?b.max[2]:b.min[2]];
       const q=M.point(model,c);
+      if (!isFinite(q[0]) || !isFinite(q[1]) || !isFinite(q[2])) return;
       if (clip && q[1] < 0) q[1] = 0;
       for (let k=0;k<3;k++){ if(q[k]<min[k])min[k]=q[k]; if(q[k]>max[k])max[k]=q[k]; }
     }
@@ -2551,7 +2611,9 @@ function sceneBounds(scene, def, st){
     min[2]=Math.min(min[2],-def.plate.hz); max[2]=Math.max(max[2],def.plate.hz);
     max[1]=Math.max(max[1],0.095);
   }
-  // margin
+  for (let k=0;k<3;k++){
+    if (!isFinite(min[k]) || !isFinite(max[k])) { min[k] = -0.08; max[k] = 0.08; }
+  }
   return { min, max };
 }
 function fitDistance(b, target, dir, aspect){
@@ -3047,6 +3109,8 @@ function frame(ts){
   const st = stateFor(curDef);
 
   // spring the lever
+  if (!isFinite(st.cur.x) || !isFinite(st.cur.z)){ st.cur.x = 0; st.cur.z = 0; st.vel.x = 0; st.vel.z = 0; }
+  if (!isFinite(st.target.x) || !isFinite(st.target.z)){ st.target.x = 0; st.target.z = 0; }
   if (!st.dragging || curDef.mode !== 'gate'){
     const k = 260, damp = 27;
     st.vel.x += ((st.target.x - st.cur.x)*k - st.vel.x*damp) * dt;
@@ -3083,13 +3147,14 @@ function frame(ts){
     bgTop: [0.030,0.038,0.048], bgBot: [0.006,0.007,0.009],
     lights: LIGHTS_RIG,
     gate: [curDef.gate.hw, curDef.gate.bevel, curDef.gate.depth, curDef.gate.enabled],
-    gate2: [st.cur.x, st.cur.z, 0, 0],
+    gate2: [isFinite(st.cur.x)?st.cur.x:0, isFinite(st.cur.z)?st.cur.z:0, 0, 0],
     glow: 1.0, vignette: 0.42,
     draws,
   };
   const b = curScene.__bounds;
   fs.shadows = [ M.mul(M.mul(M.translate((b.min[0]+b.max[0])/2, b.min[1]-0.006, (b.min[2]+b.max[2])/2),
                               M.scale((b.max[0]-b.min[0])*0.62, 1, (b.max[2]-b.min[2])*0.66)), M.ident()) ];
+  window.__frame = fs;
   viewer.render(fs);
 }
 
