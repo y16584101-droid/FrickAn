@@ -1,0 +1,1967 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0c1210">
+<title>Xiaomi 17 | WebGPU リアルタイム 3D</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23101512'/%3E%3Crect x='21' y='9' width='22' height='46' rx='6' fill='%238ea89a'/%3E%3Crect x='23.5' y='11.5' width='17' height='41' rx='4' fill='%230e1a15'/%3E%3Crect x='25' y='13' width='14' height='12' rx='3' fill='%23364d42'/%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#f2f5f3; --dim:rgba(242,245,243,.62);
+  --glass:rgba(14,18,16,.52); --glass2:rgba(14,18,16,.72);
+  --line:rgba(255,255,255,.16);
+  --sage:#9fc0ae; --sage2:#c6e3d3;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#070b09;color:var(--ink);overflow:hidden;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+#app{position:fixed;inset:0;overflow:hidden;touch-action:none}
+canvas#gfx{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+/* ---------- brand ---------- */
+.brand{position:absolute;top:calc(14px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));z-index:5;
+  line-height:1;pointer-events:none;text-shadow:0 1px 14px rgba(0,0,0,.28);mix-blend-mode:normal}
+.brand .wm{font-size:15px;letter-spacing:.30em;font-weight:600;text-transform:lowercase}
+.brand .sub{margin-top:7px;font-size:8.5px;letter-spacing:.34em;color:var(--dim);text-transform:uppercase}
+
+/* ---------- backend badge ---------- */
+.badge{position:absolute;top:calc(14px + env(safe-area-inset-top));right:calc(16px + env(safe-area-inset-right));z-index:6;
+  display:flex;align-items:center;gap:7px;padding:7px 11px;border-radius:999px;
+  background:var(--glass);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);
+  border:1px solid var(--line);font-size:9.5px;letter-spacing:.06em;color:rgba(255,255,255,.86);white-space:nowrap}
+.badge .dot{width:5px;height:5px;border-radius:50%;background:#7ee9bf;box-shadow:0 0 8px #7ee9bf}
+.badge.warn .dot{background:#ffc76a;box-shadow:0 0 8px #ffc76a}
+.badge b{font-weight:650;letter-spacing:.03em}
+
+/* ---------- caption ---------- */
+.cap{position:absolute;left:calc(18px + env(safe-area-inset-left));bottom:190px;z-index:5;pointer-events:none;
+  font-size:11px;letter-spacing:.16em;color:rgba(255,255,255,.0);transition:color .6s;text-transform:uppercase}
+.cap.on{color:rgba(255,255,255,.72)}
+
+/* ---------- title overlay ---------- */
+.title{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  padding-bottom:min(31vh,300px);pointer-events:none;opacity:0;transition:opacity 1.1s cubic-bezier(.4,0,.2,1);text-align:center}
+.title.on{opacity:1}
+.title .t1{font-size:clamp(26px,6.2vw,54px);letter-spacing:.16em;font-weight:600;color:#fff;
+  text-shadow:0 2px 30px rgba(20,40,30,.35);text-transform:lowercase}
+.title .t2{margin-top:11px;font-size:clamp(8.5px,1.5vw,11.5px);letter-spacing:.44em;color:rgba(255,255,255,.8);text-transform:uppercase}
+.title .rule{width:38px;height:1px;background:rgba(255,255,255,.5);margin:16px auto 0}
+
+/* ---------- dock ---------- */
+.dock{position:absolute;left:0;right:0;bottom:0;z-index:8;
+  padding:0 calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+  background:linear-gradient(to top,rgba(5,8,7,.60),rgba(5,8,7,.28) 46%,rgba(5,8,7,0));
+  transition:opacity .5s}
+.dock.hide{opacity:0;pointer-events:none}
+.panel{max-width:760px;margin:0 auto;border-radius:20px;background:var(--glass2);
+  backdrop-filter:blur(26px) saturate(1.35);-webkit-backdrop-filter:blur(26px) saturate(1.35);
+  border:1px solid var(--line);box-shadow:0 18px 50px -18px rgba(0,0,0,.7);
+  padding:11px 13px 10px}
+
+/* timeline */
+.tl{position:relative;height:26px;display:flex;align-items:center;cursor:pointer;touch-action:none}
+.tl .track{position:absolute;left:0;right:0;height:2px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}
+.tl .fill{position:absolute;left:0;top:0;bottom:0;width:0%;background:linear-gradient(90deg,var(--sage),var(--sage2));border-radius:2px}
+.tl .tick{position:absolute;width:1px;height:7px;background:rgba(255,255,255,.45);top:-2px;transform:translateX(-.5px)}
+.tl .dot{position:absolute;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.14);transform:translateX(-50%);pointer-events:none}
+
+/* chapters */
+.chaps{display:flex;gap:6px;overflow-x:auto;margin:8px -2px 6px;padding:0 2px 1px;scrollbar-width:none}
+.chaps::-webkit-scrollbar{display:none}
+.chap{flex:0 0 auto;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:rgba(255,255,255,.72);
+  font-size:10px;letter-spacing:.04em;padding:5px 9px;border-radius:999px;cursor:pointer;transition:.22s;white-space:nowrap}
+.chap .n{opacity:.5;margin-right:4px;font-variant-numeric:tabular-nums}
+.chap.on{background:rgba(198,227,211,.92);color:#0d1a14;border-color:transparent;font-weight:650}
+.chap:active{transform:scale(.96)}
+
+/* controls row */
+.row{display:flex;align-items:center;gap:10px;margin-top:2px}
+.pp{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.10);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto}
+.pp:active{transform:scale(.94)}
+.pp svg{width:13px;height:13px;fill:#fff}
+.time{font-size:10.5px;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.68);letter-spacing:.06em;flex:0 0 auto}
+.spacer{flex:1}
+.colors{display:flex;gap:7px;align-items:center}
+.sw{width:24px;height:24px;border-radius:50%;border:1.5px solid rgba(255,255,255,.28);cursor:pointer;position:relative;
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.5), 0 1px 4px rgba(0,0,0,.35);transition:.2s}
+.sw.on{transform:scale(1.14);border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.20), inset 0 1px 2px rgba(255,255,255,.6)}
+.hint{font-size:9.5px;letter-spacing:.05em;color:rgba(255,255,255,.42);margin:7px 2px 0;text-align:center}
+
+/* loader */
+#load{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  background:radial-gradient(circle at 50% 40%,#16211d,#080c0a 70%);transition:opacity .7s}
+#load.gone{opacity:0;pointer-events:none}
+#load .ring{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.16);border-top-color:#9fc0ae;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#load .lbl{font-size:10px;letter-spacing:.3em;color:rgba(255,255,255,.55);text-transform:uppercase}
+#err{position:absolute;inset:0;z-index:21;display:none;flex-direction:column;align-items:center;justify-content:center;
+  padding:32px;text-align:center;background:#0a0f0c}
+#err h2{font-size:15px;font-weight:600;margin:0 0 10px;letter-spacing:.04em}
+#err p{font-size:11.5px;line-height:1.8;color:rgba(255,255,255,.6);max-width:340px;margin:0}
+
+@media (max-width:420px){
+  .cap{bottom:200px;font-size:10px}
+  .panel{border-radius:17px;padding:9px 10px 8px}
+  .chap{font-size:9.5px;padding:4px 8px}
+  .sw{width:21px;height:21px}
+}
+@media (min-width:900px){
+  .cap{bottom:170px;left:auto;right:calc(28px + env(safe-area-inset-right))}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gfx"></canvas>
+
+  <div class="brand">
+    <div class="wm">xiaomi 17</div>
+    <div class="sub">Essential Leica Imagery</div>
+  </div>
+
+  <div class="badge" id="badge"><span class="dot"></span><span id="badgeTxt">初期化中…</span></div>
+
+  <div class="cap" id="cap">01 — Camera</div>
+
+  <div class="title" id="title">
+    <div class="t1">xiaomi 17</div>
+    <div class="rule"></div>
+    <div class="t2">Essential Leica Imagery</div>
+  </div>
+
+  <div class="dock" id="dock">
+    <div class="panel">
+      <div class="tl" id="tl">
+        <div class="track"><div class="fill" id="fill"></div></div>
+        <div class="dot" id="tldot" style="left:0%"></div>
+      </div>
+      <div class="chaps" id="chaps"></div>
+      <div class="row">
+        <div class="pp" id="pp"><svg id="ppIcon" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></div>
+        <div class="time" id="time">0.0 / 33.0</div>
+        <div class="spacer"></div>
+        <div class="colors" id="colors"></div>
+      </div>
+      <div class="hint">ドラッグで360°回転　·　ピンチ／ホイールで拡大　·　色をタップでカラー切替</div>
+    </div>
+  </div>
+
+  <div id="load"><div class="ring"></div><div class="lbl">WebGPU 起動中</div></div>
+  <div id="err"><h2>3Dを開始できませんでした</h2><p id="errMsg"></p></div>
+</div>
+<script>
+/* ===== math.js ===== */
+/* ---------- math ---------- */
+const M = {
+  ident(){ const m = new Float32Array(16); m[0]=m[5]=m[10]=m[15]=1; return m; },
+  mul(a,b){ // a*b (column-major)
+    const o = new Float32Array(16);
+    for (let c=0;c<4;c++) for (let r=0;r<4;r++){
+      o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+    }
+    return o;
+  },
+  perspective(fovy, aspect, near, far){
+    const f = 1/Math.tan(fovy/2), nf = 1/(near-far);
+    const m = new Float32Array(16);
+    m[0]=f/aspect; m[5]=f; m[10]=(far+near)*nf; m[11]=-1; m[14]=2*far*near*nf;
+    return m;
+  },
+  lookAt(eye, center, up){
+    let zx=eye[0]-center[0], zy=eye[1]-center[1], zz=eye[2]-center[2];
+    let l = Math.hypot(zx,zy,zz) || 1; zx/=l; zy/=l; zz/=l;
+    let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+    l = Math.hypot(xx,xy,xz) || 1; xx/=l; xy/=l; xz/=l;
+    const yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+    const m = new Float32Array(16);
+    m[0]=xx; m[1]=yx; m[2]=zx; m[3]=0;
+    m[4]=xy; m[5]=yy; m[6]=zy; m[7]=0;
+    m[8]=xz; m[9]=yz; m[10]=zz; m[11]=0;
+    m[12]=-(xx*eye[0]+xy*eye[1]+xz*eye[2]);
+    m[13]=-(yx*eye[0]+yy*eye[1]+yz*eye[2]);
+    m[14]=-(zx*eye[0]+zy*eye[1]+zz*eye[2]);
+    m[15]=1;
+    return m;
+  },
+  invert(a){
+    const o = new Float32Array(16);
+    const a00=a[0],a01=a[1],a02=a[2],a03=a[3],a10=a[4],a11=a[5],a12=a[6],a13=a[7],
+          a20=a[8],a21=a[9],a22=a[10],a23=a[11],a30=a[12],a31=a[13],a32=a[14],a33=a[15];
+    const b00=a00*a11-a01*a10, b01=a00*a12-a02*a10, b02=a00*a13-a03*a10,
+          b03=a01*a12-a02*a11, b04=a01*a13-a03*a11, b05=a02*a13-a03*a12,
+          b06=a20*a31-a21*a30, b07=a20*a32-a22*a30, b08=a20*a33-a23*a30,
+          b09=a21*a32-a22*a31, b10=a21*a33-a23*a31, b11=a22*a33-a23*a32;
+    let det = b00*b11-b01*b10+b02*b09+b03*b08-b04*b07+b05*b06;
+    if (!det) return M.ident();
+    det = 1/det;
+    o[0]=(a11*b11-a12*b10+a13*b09)*det; o[1]=(a02*b10-a01*b11-a03*b09)*det;
+    o[2]=(a31*b05-a32*b04+a33*b03)*det; o[3]=(a22*b04-a21*b05-a23*b03)*det;
+    o[4]=(a12*b08-a10*b11-a13*b07)*det; o[5]=(a00*b11-a02*b08+a03*b07)*det;
+    o[6]=(a32*b02-a30*b05-a33*b01)*det; o[7]=(a20*b05-a22*b02+a23*b01)*det;
+    o[8]=(a10*b10-a11*b08+a13*b06)*det; o[9]=(a01*b08-a00*b10-a03*b06)*det;
+    o[10]=(a30*b04-a31*b02+a33*b00)*det; o[11]=(a21*b02-a20*b04-a23*b00)*det;
+    o[12]=(a11*b07-a10*b09-a12*b06)*det; o[13]=(a00*b09-a01*b07+a02*b06)*det;
+    o[14]=(a31*b01-a30*b03-a32*b00)*det; o[15]=(a20*b03-a21*b01+a22*b00)*det;
+    return o;
+  },
+  translate(x,y,z){ const m=M.ident(); m[12]=x; m[13]=y; m[14]=z; return m; },
+  scale(x,y,z){ const m=M.ident(); m[0]=x; m[5]=y; m[10]=z; return m; },
+  rotY(a){ const c=Math.cos(a), s=Math.sin(a), m=M.ident(); m[0]=c; m[2]=-s; m[8]=s; m[10]=c; return m; },
+  rotX(a){ const c=Math.cos(a), s=Math.sin(a), m=M.ident(); m[5]=c; m[6]=s; m[9]=-s; m[10]=c; return m; },
+  rotZ(a){ const c=Math.cos(a), s=Math.sin(a), m=M.ident(); m[0]=c; m[1]=s; m[4]=-s; m[5]=c; return m; },
+  point(m, p){ // transform point
+    return [ m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],
+             m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],
+             m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14] ];
+  }
+};
+const clamp = (x,a,b)=> x<a?a:(x>b?b:x);
+const lerp = (a,b,t)=> a+(b-a)*t;
+const smootherstep = t => { t = clamp(t,0,1); return t*t*t*(t*(t*6-15)+10); };
+const smoothstep = (e0,e1,x)=>{ const t = clamp((x-e0)/(e1-e0),0,1); return t*t*(3-2*t); };
+const easeInOut = t => t<0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+function v3sub(a,b){ return [a[0]-b[0],a[1]-b[1],a[2]-b[2]]; }
+function v3add(a,b){ return [a[0]+b[0],a[1]+b[1],a[2]+b[2]]; }
+function v3mul(a,s){ return [a[0]*s,a[1]*s,a[2]*s]; }
+function v3len(a){ return Math.hypot(a[0],a[1],a[2]); }
+function v3norm(a){ const l=v3len(a)||1; return [a[0]/l,a[1]/l,a[2]/l]; }
+function v3cross(a,b){ return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+function v3dot(a,b){ return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+function v3lerp(a,b,t){ return [lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)]; }
+// smooth value noise for handheld camera
+function hash1(n){ const s = Math.sin(n*127.1)*43758.5453; return s-Math.floor(s); }
+function noise1(x){
+  const i = Math.floor(x), f = x-i, u = f*f*(3-2*f);
+  return lerp(hash1(i), hash1(i+1), u)*2-1;
+}
+
+/* ===== geometry.js ===== */
+/* ---------- geometry builders ---------- */
+class MeshBuf {
+  constructor(){ this.pos=[]; this.nrm=[]; this.idx=[]; }
+  v(p,n){ const i=this.pos.length/3; this.pos.push(p[0],p[1],p[2]); this.nrm.push(n[0],n[1],n[2]); return i; }
+  tri(a,b,c){ this.idx.push(a,b,c); }
+  quad(a,b,c,d){ this.idx.push(a,b,c, a,c,d); }
+  addMesh(m, mat){
+    const base = this.pos.length/3;
+    for (let i=0;i<m.pos.length;i+=3){
+      let p=[m.pos[i],m.pos[i+1],m.pos[i+2]], n=[m.nrm[i],m.nrm[i+1],m.nrm[i+2]];
+      if (mat){
+        const p2=M.point(mat,p);
+        const nx = mat[0]*n[0]+mat[4]*n[1]+mat[8]*n[2];
+        const ny = mat[1]*n[0]+mat[5]*n[1]+mat[9]*n[2];
+        const nz = mat[2]*n[0]+mat[6]*n[1]+mat[10]*n[2];
+        const l = Math.hypot(nx,ny,nz)||1;
+        p=p2; n=[nx/l,ny/l,nz/l];
+      }
+      this.v(p,n);
+    }
+    for (let i=0;i<m.idx.length;i++) this.idx.push(m.idx[i]+base);
+    return this;
+  }
+  build(){
+    return { pos:new Float32Array(this.pos), nrm:new Float32Array(this.nrm), idx:new Uint32Array(this.idx) };
+  }
+}
+
+/* rounded-rect outline (CCW), with per-point outward normal in XY */
+function roundedRectOutline(hx, hy, rc, spacing=1.6, arcSegs=26){
+  const ax = Math.max(hx-rc, 1e-4), ay = Math.max(hy-rc, 1e-4);
+  const corners = [
+    [ ax, -ay, -Math.PI/2, 0 ],
+    [ ax,  ay, 0, Math.PI/2 ],
+    [-ax,  ay, Math.PI/2, Math.PI ],
+    [-ax, -ay, Math.PI, Math.PI*1.5 ]
+  ];
+  const pts = [];
+  const push = (x,y)=>{
+    const n = [x-clamp(x,-ax,ax), y-clamp(y,-ay,ay)];
+    const l = Math.hypot(n[0],n[1])||1;
+    const last = pts[pts.length-1];
+    if (last && Math.hypot(last[0]-x, last[1]-y) < 1e-3) return;
+    pts.push([x,y,n[0]/l,n[1]/l]);
+  };
+  for (let k=0;k<4;k++){
+    const [cx,cy,a0,a1] = corners[k];
+    const next = corners[(k+1)%4];
+    for (let i=0;i<=arcSegs;i++){
+      const a = a0 + (a1-a0)*i/arcSegs;
+      push(cx + rc*Math.cos(a), cy + rc*Math.sin(a));
+    }
+    // straight run to next corner start
+    const p0 = [cx + rc*Math.cos(a1), cy + rc*Math.sin(a1)];
+    const ncx = next[0], ncy = next[1];
+    const p1 = [ncx + rc*Math.cos(next[2]), ncy + rc*Math.sin(next[2])];
+    const len = Math.hypot(p1[0]-p0[0], p1[1]-p0[1]);
+    const steps = Math.max(1, Math.round(len/spacing));
+    for (let i=1;i<steps;i++){
+      push(p0[0] + (p1[0]-p0[0])*i/steps, p0[1] + (p1[1]-p0[1])*i/steps);
+    }
+  }
+  return pts;
+}
+
+/* sweep a profile [[o,z],...] around an outline -> closed side surface */
+function sweepOutline(outline, profile){
+  const m = new MeshBuf();
+  const P = profile;
+  // numeric profile normals (o,z): n = normalize(dz, -do)
+  const pn = [];
+  for (let j=0;j<P.length;j++){
+    const a = P[Math.max(0,j-1)], b = P[Math.min(P.length-1,j+1)];
+    let doo = b[0]-a[0], dz = b[1]-a[1];
+    if (j===0){ doo = P[1][0]-P[0][0]; dz = P[1][1]-P[0][1]; }
+    if (j===P.length-1){ doo = P[P.length-1][0]-P[P.length-2][0]; dz = P[P.length-1][1]-P[P.length-2][1]; }
+    const l = Math.hypot(doo,dz)||1;
+    pn.push([dz/l, -doo/l]);
+  }
+  const rows = [];
+  for (let i=0;i<outline.length;i++){
+    const [x,y,nx,ny] = outline[i];
+    const row = [];
+    for (let j=0;j<P.length;j++){
+      const o = P[j][0], z = P[j][1];
+      const n2 = pn[j];
+      const p = [x + nx*o, y + ny*o, z];
+      const n = [nx*n2[0], ny*n2[0], n2[1]];
+      row.push(m.v(p, n));
+    }
+    rows.push(row);
+  }
+  const flip = P[P.length-1][1] < P[0][1];
+  for (let i=0;i<rows.length;i++){
+    const i2 = (i+1)%rows.length;
+    for (let j=0;j<P.length-1;j++){
+      if (flip) m.quad(rows[i][j], rows[i][j+1], rows[i2][j+1], rows[i2][j]);
+      else m.quad(rows[i][j], rows[i2][j], rows[i2][j+1], rows[i][j+1]);
+    }
+  }
+  return m;
+}
+
+/* flat cap from outline, offset inward by off, at height z (normal +z if up) */
+function capMesh(outline, off, z, up){
+  const m = new MeshBuf();
+  let cx=0, cy=0;
+  const ring = [];
+  for (const [x,y,nx,ny] of outline){
+    const px = x - nx*off, py = y - ny*off;
+    ring.push(m.v([px,py,z], [0,0,up?1:-1]));
+    cx += px; cy += py;
+  }
+  cx/=outline.length; cy/=outline.length;
+  const c = m.v([cx,cy,z],[0,0,up?1:-1]);
+  for (let i=0;i<ring.length;i++){
+    const i2=(i+1)%ring.length;
+    if (up) m.tri(c, ring[i], ring[i2]);
+    else m.tri(c, ring[i2], ring[i]);
+  }
+  return m;
+}
+
+/* phone chassis: rounded-rect plan with rounded front/back edges */
+function buildBody(hx, hy, hz, rc, re, segs=26){
+  const outline = roundedRectOutline(hx, hy, rc, 1.5, segs);
+  const prof = [];
+  const A = 7;
+  for (let i=0;i<=A;i++){ const th = (i/A)*(Math.PI/2); prof.push([-re + re*Math.sin(th), -hz + re - re*Math.cos(th)]); }
+  prof.push([0, -hz + re + 0.5]);
+  prof.push([0,  hz - re - 0.5]);
+  for (let i=0;i<=A;i++){ const ph = (Math.PI/2)*(1 - i/A); prof.push([-re + re*Math.sin(ph), hz - re + re*Math.cos(ph)]); }
+  const m = sweepOutline(outline, prof);
+  m.addMesh(capMesh(outline, re, -hz, false));
+  m.addMesh(capMesh(outline, re,  hz, true));
+  return m.build();
+}
+
+/* camera island: rounded-square plateau rising from the back plane (z = zBack, facing -z) */
+function buildIsland(hx, hy, rc, zBack, H, fillet, topR, holes){
+  const outline = roundedRectOutline(hx, hy, rc, 0.9, 40);
+  const prof = [];
+  const A=9;
+  for (let i=0;i<=A;i++){ const ph=(Math.PI/2)*(1-i/A); prof.push([fillet*(1-Math.cos(ph)), zBack - fillet + fillet*Math.sin(ph)]); }
+  prof.push([0, zBack - (H - topR)]);
+  for (let i=0;i<=A;i++){ const ph=(Math.PI/2)*(i/A); prof.push([-topR + topR*Math.cos(ph), zBack - (H - topR) - topR*Math.sin(ph)]); }
+  const m = sweepOutline(outline, prof);
+  // top cap grid with lens holes
+  const N = 84;
+  const topZ = zBack - H;
+  const ax = Math.max(hx - topR, 0.001), ay = Math.max(hy - topR, 0.001);
+  const grid = [];
+  const vAt = (x,y)=>{
+    // project outside points onto inset rounded rect
+    let px=x, py=y;
+    const d = roundedRectSDF(x,y,ax,ay,Math.max(rc-topR,0.01));
+    if (d > 0){
+      const e = 0.01;
+      const gx = roundedRectSDF(x+e,y,ax,ay,Math.max(rc-topR,0.01)) - d;
+      const gy = roundedRectSDF(x,y+e,ax,ay,Math.max(rc-topR,0.01)) - d;
+      const l = Math.hypot(gx,gy)||1;
+      px = x - (gx/l)*d; py = y - (gy/l)*d;
+    }
+    return [px,py];
+  };
+  for (let j=0;j<=N;j++){
+    const row=[];
+    for (let i=0;i<=N;i++){
+      const x = -hx + (2*hx)*i/N, y = -hy + (2*hy)*j/N;
+      const [px,py] = vAt(x,y);
+      row.push(m.v([px,py,topZ],[0,0,-1]));
+    }
+    grid.push(row);
+  }
+  const inHole = (x,y)=>{
+    for (const h of holes){ if (Math.hypot(x-h[0], y-h[1]) < h[2]) return true; }
+    return false;
+  };
+  for (let j=0;j<N;j++) for (let i=0;i<N;i++){
+    const x = -hx + (2*hx)*(i+0.5)/N, y = -hy + (2*hy)*(j+0.5)/N;
+    if (inHole(x,y)) continue;
+    const a=grid[j][i], b=grid[j][i+1], c=grid[j+1][i+1], d=grid[j+1][i];
+    m.quad(a,b,c,d);
+  }
+  return m.build();
+}
+function roundedRectSDF(x,y,hx,hy,r){
+  const qx = Math.abs(x)-(hx-r), qy = Math.abs(y)-(hy-r);
+  const ax = Math.max(qx,0), ay = Math.max(qy,0);
+  return Math.hypot(ax,ay) + Math.min(Math.max(qx,qy),0) - r;
+}
+
+/* revolve a profile [[r,z],...] around Z */
+function buildLathe(profile, segs=96, capInner=true){
+  const m = new MeshBuf();
+  const P = profile;
+  const pn = [];
+  for (let j=0;j<P.length;j++){
+    const a = P[Math.max(0,j-1)], b = P[Math.min(P.length-1,j+1)];
+    let dr = b[0]-a[0], dz = b[1]-a[1];
+    const l = Math.hypot(dr,dz)||1;
+    pn.push([dz/l, -dr/l]); // normal points outward for profiles ordered bottom->top outside
+  }
+  const rows = [];
+  for (let i=0;i<=segs;i++){
+    const a = (i/segs)*Math.PI*2;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const row=[];
+    for (let j=0;j<P.length;j++){
+      const r=P[j][0], z=P[j][1], n2=pn[j];
+      row.push(m.v([r*ca, r*sa, z], [n2[0]*ca, n2[0]*sa, n2[1]]));
+    }
+    rows.push(row);
+  }
+  for (let i=0;i<segs;i++) for (let j=0;j<P.length-1;j++){
+    m.quad(rows[i][j], rows[i+1][j], rows[i+1][j+1], rows[i][j+1]);
+  }
+  return m;
+}
+
+function buildPlane(w,h,up=1){
+  const m = new MeshBuf();
+  const n=[0,0,up];
+  const a=m.v([-w,-h,0],n), b=m.v([w,-h,0],n), c=m.v([w,h,0],n), d=m.v([-w,h,0],n);
+  if (up>0) m.quad(a,b,c,d); else m.quad(a,d,c,b);
+  return m;
+}
+
+/* ===== shader.js ===== */
+/* ---------- WGSL ---------- */
+const WGSL = /* wgsl */`
+struct Frame {
+  viewProj : mat4x4f,
+  invViewProj : mat4x4f,
+  camPos : vec4f,      // xyz, time
+  res : vec4f,         // w, h, exposure, floorAlpha
+  bgTop : vec4f,       // rgb, keyGain
+  bgBot : vec4f,       // rgb, ambientGain
+  L0 : vec4f,          // dir xyz, halfwidth u
+  L0c : vec4f,         // rgb, halfwidth v
+  L1 : vec4f,
+  L1c : vec4f,
+  L2 : vec4f,
+  L2c : vec4f,
+  envp : vec4f,        // glow, vignette, unused, unused
+  phones : array<vec4f, 4>,  // x,y,z, halfWidth(x)
+};
+@group(0) @binding(0) var<uniform> fr : Frame;
+
+struct Draw {
+  model : mat4x4f,
+  invModel : mat4x4f,
+  base : vec4f,   // rgb, unused
+  pbr : vec4f,    // roughness, metallic, type, clearcoat
+  extra : vec4f,  // accent rgb, ao
+};
+@group(1) @binding(0) var<uniform> dr : Draw;
+
+const PI : f32 = 3.14159265;
+const BODYX : f32 = 35.75;
+const BODYY : f32 = 75.55;
+const BODYZ : f32 = 4.05;
+const EDGE : f32 = 3.0;
+const BEZEL : f32 = 1.15;
+const DISPX : f32 = 31.55;
+const DISPY : f32 = 71.35;
+const DISPR : f32 = 7.6;
+
+/* ---------- helpers ---------- */
+fn sstep(e0: f32, e1: f32, x: f32) -> f32 {
+  let t = clamp((x - e0) / (e1 - e0), 0.0, 1.0);
+  return t * t * (3.0 - 2.0 * t);
+}
+fn acesFilm(x: vec3f) -> vec3f {
+  let a = 2.51; let b = 0.03; let c = 2.43; let d = 0.59; let e = 0.14;
+  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), vec3f(0.0), vec3f(1.0));
+}
+fn srgb(x: vec3f) -> vec3f {
+  return select(1.055 * pow(max(x, vec3f(0.0)), vec3f(1.0/2.4)) - 0.055, x * 12.92, x <= vec3f(0.0031308));
+}
+fn hash2(p: vec2f) -> f32 {
+  return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453);
+}
+fn dither(c: vec3f, p: vec2f) -> vec3f {
+  return c + (hash2(p) - 0.5) / 255.0;
+}
+
+fn D_GGX(nh: f32, a: f32) -> f32 {
+  let a2 = a * a;
+  let d = nh * nh * (a2 - 1.0) + 1.0;
+  return a2 / max(PI * d * d, 1e-6);
+}
+fn V_Smith(nv: f32, nl: f32, a: f32) -> f32 {
+  let a2 = a * a;
+  let gv = nl * sqrt(nv * nv * (1.0 - a2) + a2);
+  let gl = nv * sqrt(nl * nl * (1.0 - a2) + a2);
+  return 0.5 / max(gv + gl, 1e-5);
+}
+fn F_Schlick(f0: vec3f, vh: f32) -> vec3f {
+  return f0 + (vec3f(1.0) - f0) * pow(1.0 - vh, 5.0);
+}
+
+/* ---------- studio environment ---------- */
+fn rectLight(dir: vec3f, L: vec3f, au: f32, av: f32, col: vec3f, rough: f32) -> vec3f {
+  let cw = dot(dir, L);
+  if (cw <= 0.02) { return vec3f(0.0); }
+  var upv = vec3f(0.0, 1.0, 0.0);
+  if (abs(L.y) > 0.95) { upv = vec3f(0.0, 0.0, 1.0); }
+  let U = normalize(cross(upv, L));
+  let V = cross(L, U);
+  let u = dot(dir, U) / cw;
+  let v = dot(dir, V) / cw;
+  let soft = 0.022 + rough * 1.15;
+  let ex = 1.0 - sstep(au, au + soft, abs(u));
+  let ey = 1.0 - sstep(av, av + soft, abs(v));
+  let fall = 1.0 / (1.0 + rough * 2.4);
+  return col * ex * ey * cw * fall;
+}
+
+fn envSpec(dir: vec3f, rough: f32) -> vec3f {
+  var col = mix(fr.bgBot.rgb, fr.bgTop.rgb, sstep(-0.85, 0.95, dir.y)) * 0.85;
+  col += rectLight(dir, fr.L0.xyz, fr.L0.w, fr.L0c.w, fr.L0c.rgb, rough);
+  col += rectLight(dir, fr.L1.xyz, fr.L1.w, fr.L1c.w, fr.L1c.rgb, rough);
+  col += rectLight(dir, fr.L2.xyz, fr.L2.w, fr.L2c.w, fr.L2c.rgb, rough);
+  return col;
+}
+
+fn envDiffuse(n: vec3f) -> vec3f {
+  let sky = mix(fr.bgBot.rgb, fr.bgTop.rgb, 0.85);
+  let gnd = mix(fr.bgBot.rgb, fr.bgTop.rgb, 0.10);
+  let hemi = mix(gnd, sky, n.y * 0.5 + 0.5);
+  let d0 = max(dot(n, fr.L0.xyz), 0.0) * fr.L0c.rgb * 0.30;
+  let d1 = max(dot(n, fr.L1.xyz), 0.0) * fr.L1c.rgb * 0.26;
+  let d2 = max(dot(n, fr.L2.xyz), 0.0) * fr.L2c.rgb * 0.20;
+  return hemi * 0.55 + d0 + d1 + d2;
+}
+
+/* ---------- pbr ---------- */
+struct Surf { albedo : vec3f, rough : f32, metal : f32, f0 : vec3f };
+
+fn brdf(N: vec3f, V: vec3f, L: vec3f, s: Surf, radiance: vec3f, omega: f32) -> vec3f {
+  let nl = dot(N, L);
+  if (nl <= 0.0) { return vec3f(0.0); }
+  let H = normalize(L + V);
+  let nh = max(dot(N, H), 0.0);
+  let nv = max(dot(N, V), 1e-4);
+  let vh = max(dot(V, H), 0.0);
+  let a = max(s.rough * s.rough, 0.0008);
+  let D = D_GGX(nh, a);
+  let Vis = V_Smith(nv, nl, a);
+  let F = F_Schlick(s.f0, vh);
+  let spec = D * Vis * F;
+  let kd = (vec3f(1.0) - F) * (1.0 - s.metal);
+  let diff = kd * s.albedo / PI * omega;
+  return (diff + spec) * radiance * nl;
+}
+
+fn shadePBR(N: vec3f, V: vec3f, base: vec3f, rough: f32, metal: f32, clearcoat: f32, ccRough: f32, ao: f32) -> vec3f {
+  let f0 = mix(vec3f(0.04), base, metal);
+  var s : Surf;
+  s.albedo = base * (1.0 - metal);
+  s.rough = rough; s.metal = metal; s.f0 = f0;
+
+  // direct lights (soft studio keys)
+  var col = vec3f(0.0);
+  col += brdf(N, V, fr.L0.xyz, s, fr.L0c.rgb * fr.bgTop.w, min(4.0 * fr.L0.w * fr.L0c.w, 2.6));
+  col += brdf(N, V, fr.L1.xyz, s, fr.L1c.rgb * fr.bgTop.w, min(4.0 * fr.L1.w * fr.L1c.w, 2.6));
+  col += brdf(N, V, fr.L2.xyz, s, fr.L2c.rgb * fr.bgTop.w, min(4.0 * fr.L2.w * fr.L2c.w, 2.6));
+
+  // ambient / IBL
+  let R = reflect(-V, N);
+  let nv = max(dot(N, V), 1e-4);
+  let Fenv = F_Schlick(f0, nv) * (1.0 - pow(1.0 - nv, 5.0) * 0.35);
+  let envS = envSpec(R, rough) * Fenv;
+  let envD = envDiffuse(N) * s.albedo * (1.0 - metal);
+  col += (envS + envD) * ao;
+
+  // clearcoat
+  if (clearcoat > 0.001) {
+    let ccF0 = vec3f(0.042);
+    let Fc = F_Schlick(ccF0, nv);
+    let ccS = envSpec(R, ccRough) * Fc * clearcoat;
+    let ndl0 = max(dot(N, fr.L0.xyz), 0.0);
+    let H0 = normalize(fr.L0.xyz + V);
+    let ccD = D_GGX(max(dot(N, H0), 0.0), max(ccRough*ccRough, 0.0008)) * V_Smith(nv, max(ndl0,0.02), max(ccRough*ccRough,0.0008)) * 0.25;
+    let ccSpec0 = vec3f(ccD) * fr.L0c.rgb * fr.bgTop.w * ndl0;
+    col += (ccS + ccSpec0 * Fc) * clearcoat;
+    col *= mix(1.0, 0.92, clearcoat * 0.6);
+  }
+  return col;
+}
+
+/* ---------- display ---------- */
+fn wallpaper(uv0: vec2f, tint: f32) -> vec3f {
+  let ang = 0.30;
+  let c = cos(ang); let s = sin(ang);
+  let uv = vec2f(c * uv0.x - s * uv0.y, s * uv0.x + c * uv0.y);
+  let t = fr.camPos.w;
+
+  // deep base gradient
+  var col = mix(vec3f(0.010, 0.055, 0.048), vec3f(0.028, 0.20, 0.145), sstep(-1.15, 1.25, uv.y));
+  col += vec3f(0.01, 0.06, 0.05) * sstep(0.2, 1.2, uv.x);
+
+  // flowing ribbons
+  for (var i = 0; i < 5; i = i + 1) {
+    let fi = f32(i);
+    let ph = fi * 1.85 + t * 0.05;
+    let yc = sin(uv.x * (1.05 + fi * 0.42) + ph) * (0.62 - fi * 0.075) + (fi - 2.0) * 0.30;
+    let d = abs(uv.y - yc);
+    let w = 0.10 + 0.055 * fi;
+    let band = 1.0 - sstep(w, w + 0.055, d);
+    let core = 1.0 - sstep(0.0, w * 1.4, d);
+    let k = mix(vec3f(0.16, 0.86, 0.58), vec3f(0.55, 1.0, 0.85), fi / 4.0);
+    col += k * band * 0.42 + k * core * 0.35;
+  }
+  // soft light bloom top-right
+  let g = 1.0 - sstep(0.0, 1.5, length(uv - vec2f(0.55, 0.95)));
+  col += vec3f(0.10, 0.35, 0.28) * g * 0.55;
+
+  // hue shift per phone colour
+  if (tint > 0.5 && tint < 1.5) {        // ice blue
+    col = mix(col, vec3f(dot(col, vec3f(0.4,0.5,0.3)) * 0.6, dot(col, vec3f(0.3,0.5,0.4)) * 0.75, dot(col, vec3f(0.25,0.45,0.5)) * 0.95), 0.55);
+  } else if (tint > 1.5 && tint < 2.5) { // pink
+    col = mix(col, vec3f(dot(col, vec3f(0.7,0.4,0.4)) * 0.95, dot(col, vec3f(0.5,0.4,0.35)) * 0.6, dot(col, vec3f(0.5,0.35,0.4)) * 0.65), 0.5);
+  }
+
+  // vignette + glass sheen
+  let vig = 1.0 - sstep(0.35, 1.65, length(uv0 * vec2f(0.75, 0.85)));
+  col *= mix(0.55, 1.0, vig);
+  return col;
+}
+
+fn screen(p: vec3f, vdir: vec3f, tint: f32, ao: f32) -> vec3f {
+  let uv = vec2f(p.x / DISPX, p.y / DISPY);
+  // rounded-rect display mask
+  let r = DISPR;
+  let q = vec2f(abs(p.x), abs(p.y)) - vec2f(DISPX - r, DISPY - r);
+  let sd = length(max(q, vec2f(0.0))) + min(max(q.x, q.y), 0.0) - r;
+
+  var col = vec3f(0.008, 0.009, 0.011);   // bezel
+  if (sd < 0.0) {
+    col = wallpaper(uv, tint);
+    // punch-hole
+    let hp = vec2f(p.x, p.y - (DISPY - 3.3));
+    let hd = length(hp);
+    if (hd < 2.0) {
+      col = vec3f(0.004);
+      col += vec3f(0.10, 0.13, 0.22) * (1.0 - sstep(0.0, 1.4, length(hp - vec2f(-0.6, 0.7))));
+    }
+    // inner edge glow of the panel
+    col += vec3f(0.05, 0.16, 0.13) * (1.0 - sstep(0.0, 2.2, abs(sd) + 0.0)) * 0.35;
+  } else {
+    // thin bright rim right at the glass edge
+    col = vec3f(0.012);
+  }
+  // glass reflection over the panel
+  let N = vec3f(0.0, 0.0, 1.0);
+  let R = reflect(-vdir, N);
+  let F = F_Schlick(vec3f(0.045), clamp(dot(N, vdir), 0.0, 1.0));
+  let refl = envSpec(R, 0.035) * F * 0.9;
+  col = col + refl * mix(0.55, 1.0, max(ao, 0.0));
+  return col;
+}
+
+/* ---------- scene forward pass ---------- */
+struct VIn {
+  @location(0) pos : vec3f,
+  @location(1) nrm : vec3f,
+};
+struct VOut {
+  @builtin(position) clip : vec4f,
+  @location(0) wpos : vec3f,
+  @location(1) nrm : vec3f,
+  @location(2) lpos : vec3f,
+  @location(3) lnrm : vec3f,
+};
+
+@vertex fn vsMain(v: VIn) -> VOut {
+  var o : VOut;
+  let wp = dr.model * vec4f(v.pos, 1.0);
+  o.wpos = wp.xyz;
+  o.nrm = normalize((dr.model * vec4f(v.nrm, 0.0)).xyz);
+  o.lpos = v.pos;
+  o.lnrm = v.nrm;
+  o.clip = fr.viewProj * wp;
+  return o;
+}
+
+fn floorShadow(p: vec3f) -> f32 {
+  var sh = 0.0;
+  for (var i = 0; i < 4; i = i + 1) {
+    let ph = fr.phones[i];
+    if (ph.w <= 0.001) { continue; }
+    let d = vec2f(p.x - ph.x, p.z - ph.z);
+    // soft box shadow stretched along the light direction
+    let sx = 4.4; let sz = 3.2;
+    let q = vec2f(abs(d.x), abs(d.y)) - vec2f(sx, sz);
+    let sd = length(max(q, vec2f(0.0))) + min(max(q.x, q.y), 0.0);
+    sh = max(sh, 1.0 - sstep(-1.2, 5.0, sd));
+    // tight contact shadow
+    let q2 = vec2f(abs(d.x), abs(d.y)) - vec2f(3.5, 1.1);
+    let sd2 = length(max(q2, vec2f(0.0))) + min(max(q2.x, q2.y), 0.0);
+    sh = max(sh, 0.65 * (1.0 - sstep(-0.4, 1.9, sd2)));
+  }
+  return sh;
+}
+
+@fragment fn fsMain(i: VOut, @builtin(front_facing) ff: bool) -> @location(0) vec4f {
+  var N = normalize(i.nrm);
+  let V = normalize(fr.camPos.xyz - i.wpos);
+  if (!ff) { N = -N; }
+  let NV = max(dot(N, V), 0.0);
+  let mtype = dr.pbr.z;
+  let ao = dr.extra.w;
+  var col = vec3f(0.0);
+
+  if (mtype < 0.5) {
+    /* ---- phone chassis ---- */
+    let lp = i.lpos;
+    let ln = normalize(i.lnrm);
+    let tint = dr.extra.x;   // 0 green 1 blue 2 pink 3 black
+    let isFront = ln.z > 0.985 && lp.z > BODYZ - 0.06;
+    let isBack = ln.z < -0.985 && lp.z < -BODYZ + 0.06;
+    if (isFront) {
+      let e = screen(lp, V, tint, ao);
+      col = e;
+    } else if (isBack) {
+      // satin back glass with a gentle vertical sheen
+      let base = dr.base.rgb;
+      let rough = mix(0.30, 0.20, sstep(-1.0, 1.0, lp.y / BODYY));
+      col = shadePBR(N, V, base, rough, 0.0, 1.0, 0.09, ao);
+      // antenna lines + tiny regulation text zone
+      let ay = abs(lp.y);
+      if (sstep(0.35, 0.0, abs(ay - 66.0)) > 0.02) { col *= 0.92; }
+    } else {
+      // polished aluminium frame
+      let base = dr.base.rgb * 1.05 + vec3f(0.02);
+      var rough = 0.16;
+      if (abs(ln.z) < 0.6) { rough = mix(0.16, 0.30, abs(ln.y)); }
+      col = shadePBR(N, V, base, rough, 1.0, 0.25, 0.12, ao);
+      // antenna break lines
+      let ay = abs(lp.y);
+      let ant = sstep(0.55, 0.0, abs(ay - 62.0)) + sstep(0.55, 0.0, abs(ay - 8.0));
+      col = mix(col, vec3f(0.05, 0.055, 0.05), clamp(ant, 0.0, 1.0) * 0.9);
+    }
+  } else if (mtype < 1.5) {
+    /* ---- camera island glass ---- */
+    let base = dr.base.rgb;
+    let lp = i.lpos;
+    col = shadePBR(N, V, base, 0.22, 0.0, 1.0, 0.10, ao);
+    // subtle micro-texture bands near the island rim
+    col *= 1.0 + 0.03 * sin(lp.x * 0.8 + lp.y * 0.6);
+  } else if (mtype < 2.5) {
+    /* ---- polished metal (lens ring, buttons) ---- */
+    col = shadePBR(N, V, dr.base.rgb, dr.pbr.x, 1.0, dr.pbr.w, 0.10, ao);
+  } else if (mtype < 3.5) {
+    /* ---- lens glass with multi-coating ---- */
+    let nv = NV;
+    let base = dr.base.rgb;
+    let f0 = mix(vec3f(0.030), vec3f(0.075, 0.085, 0.12), nv);
+    var s : Surf;
+    s.albedo = base * 0.35;
+    s.rough = 0.06; s.metal = 1.0; s.f0 = f0;
+    let R = reflect(-V, N);
+    // interference tint varies with view angle (thin-film feel)
+    let ph = pow(1.0 - nv, 2.0);
+    let coat = vec3f(0.16 + 0.55 * ph, 0.30 + 0.42 * ph * sin(ph * 3.0 + 1.2), 0.55 + 0.45 * ph);
+    let env = envSpec(R, 0.045) * F_Schlick(f0, nv);
+    col = env * mix(vec3f(1.0), coat * 2.2, 0.75) * 1.15;
+    col += base * 0.02;
+    // deep inner ring shadow
+    col *= mix(0.35, 1.0, sstep(0.0, 0.55, nv));
+  } else if (mtype < 4.5) {
+    /* ---- studio floor ---- */
+    let sh = floorShadow(i.wpos);
+    let base = dr.base.rgb;
+    let rad = 1.0 - sstep(40.0, 260.0, length(i.wpos.xz - vec2f(0.0, 0.0)));
+    let dim = mix(0.55, 1.0, rad);
+    let lit = shadePBR(N, V, base * dim, dr.pbr.x, 0.0, 0.0, 0.0, 1.0);
+    let shadowMul = mix(1.0, 0.16, sh);
+    col = lit * shadowMul;
+  } else {
+    /* ---- dark inset plastic (port, speaker) ---- */
+    col = shadePBR(N, V, vec3f(0.008, 0.009, 0.010), 0.42, 0.0, 0.35, 0.2, ao);
+  }
+
+  /* ---- background bleed / fake bounce ---- */
+  col *= ao;
+  if (fr.envp.z > 0.5) {
+    var mc = vec3f(0.5, 0.5, 0.5);
+    if (mtype < 0.5) { mc = vec3f(0.2, 0.2, 0.9); }
+    else if (mtype < 1.5) { mc = vec3f(0.1, 0.9, 0.1); }
+    else if (mtype < 2.5) { mc = vec3f(0.9, 0.9, 0.1); }
+    else if (mtype < 3.5) { mc = vec3f(0.9, 0.1, 0.9); }
+    else if (mtype < 4.5) { mc = vec3f(0.9, 0.9, 0.9); }
+    else { mc = vec3f(0.1, 0.1, 0.1); }
+    return vec4f(mc, 1.0);
+  }
+
+  /* ---- tonemap ---- */
+  col *= fr.res.z;
+  var outc = acesFilm(max(col, vec3f(0.0)));
+  outc = pow(outc, vec3f(1.0 / 2.2));
+  let px = i.clip.xy;
+  outc = dither(outc, px);
+  return vec4f(outc, 1.0);
+}
+
+/* ---------- background ---------- */
+struct BgOut {
+  @builtin(position) clip : vec4f,
+  @location(0) ndc : vec2f,
+};
+
+@vertex fn vsBg(@builtin(vertex_index) vi: u32) -> BgOut {
+  var p = array<vec2f, 3>(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));
+  var o : BgOut;
+  o.clip = vec4f(p[vi], 1.0, 1.0);
+  o.ndc = p[vi];
+  return o;
+}
+
+@fragment fn fsBg(i: BgOut) -> @location(0) vec4f {
+  let uv = i.ndc * vec2f(1.0, -1.0);
+  let inv = fr.invViewProj;
+  let p0 = inv * vec4f(uv, 0.0, 1.0);
+  let p1 = inv * vec4f(uv, 1.0, 1.0);
+  let dir = normalize(p1.xyz / p1.w - p0.xyz / p0.w);
+
+  var col = mix(fr.bgBot.rgb, fr.bgTop.rgb, sstep(-0.55, 0.9, dir.y));
+  // big soft glow from the key light
+  let gd = max(dot(dir, fr.L0.xyz), 0.0);
+  col += fr.L0c.rgb * pow(gd, 14.0) * 0.25 * fr.envp.x;
+  // vertical studio falloff
+  col *= mix(0.82, 1.0, sstep(-1.0, 0.6, dir.y));
+  // vignette
+  let vg = 1.0 - fr.envp.y * dot(uv * vec2f(0.62, 0.72), uv * vec2f(0.62, 0.72));
+  col *= vg;
+
+  col *= fr.res.z * 0.85;
+  var outc = acesFilm(max(col, vec3f(0.0)));
+  outc = pow(outc, vec3f(1.0 / 2.2));
+  outc = dither(outc, i.clip.xy);
+  return vec4f(outc, 1.0);
+}
+`;
+
+/* ===== scene.js ===== */
+/* ---------- scene: Xiaomi 17 models, palette, timeline ---------- */
+const VIEW = { aspect: 1.5 };
+
+// ---------- palette (sRGB hex -> linear rgb) ----------
+function srgb2lin(hex){
+  const r = ((hex>>16)&255)/255, g = ((hex>>8)&255)/255, b = (hex&255)/255;
+  const f = c => c <= 0.04045 ? c/12.92 : Math.pow((c+0.055)/1.055, 2.4);
+  return [f(r), f(g), f(b)];
+}
+const VARIANTS = [
+  { key:'black',  name:'オブシディアン ブラック', en:'Obsidian Black', body:0x2b2e33, frame:0x3b3f45, ring:0x8b8f96, wall:0x0b0f0a, tint:3 },
+  { key:'green',  name:'セージ グリーン',          en:'Sage Green',     body:0x8ea89a, frame:0xa2b6a9, ring:0xc9ced4, wall:0x0d1712, tint:0 },
+  { key:'ice',    name:'アイス ブルー',            en:'Ice Blue',       body:0xc9d7e3, frame:0xd8e2ea, ring:0xc9ced4, wall:0x0d1318, tint:1 },
+  { key:'pink',   name:'サクラ ピンク',            en:'Sakura Pink',    body:0xeedcdb, frame:0xf2e3e1, ring:0xc9ced4, wall:0x140e10, tint:2 },
+];
+const PAL = VARIANTS.map(v => ({
+  body: srgb2lin(v.body), frame: srgb2lin(v.frame), ring: srgb2lin(v.ring),
+  screen: srgb2lin(v.wall), tint: v.tint
+}));
+
+// ---------- phone dimensions (mm) ----------
+const DIM = { hx:35.75, hy:75.55, hz:4.05, rc:11.5, re:3.0 };
+const ISLAND = { hx:16.5, hy:16.5, rc:10.5, H:2.65, fillet:1.65, topR:0.6, cx:-11.5, cy:49.5 };
+const ISLAND_TOP_Z = -(DIM.hz + ISLAND.H);
+const LENS_OFF = 7.0;
+const LENS_R_OUT = 6.55;
+
+// ---------- meshes (built once) ----------
+function buildMeshes(){
+  const bodyRc = DIM.rc, re = DIM.re;
+  const body = buildBody(DIM.hx, DIM.hy, DIM.hz, bodyRc, re, 34);
+
+  const islandRaw = buildIsland(ISLAND.hx, ISLAND.hy, ISLAND.rc, -DIM.hz, ISLAND.H, ISLAND.fillet, ISLAND.topR,
+    [[-LENS_OFF,-LENS_OFF,6.2],[LENS_OFF,-LENS_OFF,6.2],[-LENS_OFF,LENS_OFF,6.2],[LENS_OFF,LENS_OFF,6.2]]);
+  const island = new MeshBuf().addMesh(islandRaw, M.translate(ISLAND.cx, ISLAND.cy, 0)).build();
+
+  // lens ring (revolve around Z, facing -Z)
+  const ringProf = [
+    [6.55, 0.02], [6.55,-0.55], [6.44,-0.95], [6.12,-1.14], [5.72,-1.12],
+    [5.62,-0.9], [5.62,-0.42], [5.45,-0.30]
+  ];
+  const ring = buildLathe(ringProf, 72).build();
+
+  // lens glass (shallow dome)
+  const glassProf = [[5.45,-0.30],[4.6,-0.42],[3.2,-0.62],[1.5,-0.74],[0.0,-0.78]];
+  const glass = buildLathe(glassProf, 64).build();
+
+  // inner barrel (thin dark ring under the glass edge)
+  const barrelProf = [[5.6,-0.05],[5.6,-0.30],[5.45,-0.30]];
+  const barrel = buildLathe(barrelProf, 56).build();
+
+  // buttons (rounded box, rotated so Z -> X)
+  const btn = buildBody(0.62, 0.62, 5.4, 0.5, 0.45, 12);   // will rotate
+  const buttonMesh = new MeshBuf().addMesh(btn, M.mul(M.translate(0,0,0), M.rotY(Math.PI/2))).build();
+
+  // flat dark shapes (built in XY, normal +Z), rotated to face -Y for the bottom
+  const portMesh = new MeshBuf().addMesh(buildBody(4.4, 1.45, 0.5, 1.3, 0.45, 10)).build();
+
+  // speaker hole
+  const hole = new MeshBuf().addMesh(buildLathe([[0.62,0.0],[0.62,-0.4],[0.0,-0.45]], 20)).build();
+
+  const floor = new MeshBuf().addMesh(buildPlane(700, 700, 1), M.mul(M.translate(0,0,0), M.rotX(-Math.PI/2))).build();
+
+  return { body, island, ring, glass, barrel, buttonMesh, portMesh, hole, floor };
+}
+let MESH = null;
+
+// ---------- layout (responsive) ----------
+const LAYOUT = { x:[-109.5,-36.5,36.5,109.5], yaw:[-0.12,-0.04,0.04,0.12], z:[0,0,0,0], w:290 };
+const PHONE_Y = DIM.hy;   // centre height so bottom touches the floor
+
+function setAspect(aspect){
+  const portrait = aspect < 1.0;
+  if (portrait){
+    const sp = 44;
+    LAYOUT.x = [-1.5*sp, -0.5*sp, 0.5*sp, 1.5*sp];
+    LAYOUT.yaw = [-0.30, -0.10, 0.10, 0.30];
+    LAYOUT.z = [12, 4, -4, -12];
+    LAYOUT.w = 71.5 + 3*sp;
+  } else {
+    const sp = 73.5;
+    LAYOUT.x = [-1.5*sp, -0.5*sp, 0.5*sp, 1.5*sp];
+    LAYOUT.yaw = [-0.12, -0.04, 0.04, 0.12];
+    LAYOUT.z = [0,0,0,0];
+    LAYOUT.w = 71.5 + 3*sp;
+  }
+  LAYOUT.portrait = portrait;
+}
+setAspect(1.5);
+
+function phoneXform(i, t){
+  const x0 = LAYOUT.x[i], yaw = LAYOUT.yaw[i], z0 = LAYOUT.z[i];
+  // slide-in for the outer phones
+  let p = 1;
+  if (i !== 1){
+    const t0 = i === 0 ? 16.4 : 16.9, t1 = t0 + 2.6;
+    p = smootherstep(clamp((t - t0)/(t1 - t0), 0, 1));
+  }
+  if (p < 0.001) return { pos:[x0 * 12, PHONE_Y, z0], yaw, vis:0 };
+  return { pos:[lerp(x0 * 12, x0, p), PHONE_Y, lerp(z0*0.2, z0, p)], yaw, vis:1 };
+}
+
+// world position of the camera island of phone i at time t
+function islandWorld(i, t, off){
+  const xf = phoneXform(i, t);
+  const local = [ISLAND.cx + (off?off[0]:0), ISLAND.cy + (off?off[1]:0), ISLAND_TOP_Z + (off?off[2]:0)];
+  const c = Math.cos(xf.yaw), s = Math.sin(xf.yaw);
+  const rx = c*local[0] + s*local[2];
+  const rz = -s*local[0] + c*local[2];
+  return [xf.pos[0] + rx, xf.pos[1] + local[1], xf.pos[2] + rz];
+}
+
+// ---------- cinematic shots ----------
+// anchors: ['island', i] / ['center', i] / ['world']  — p: camera offset, q: target offset
+const SHOTS = [
+  { // 01 0-5 マクロ：カメラバンプの曲面
+    t0:0, t1:5.0, hand:0.30, aI:['island',1], bI:['island',1],
+    a:{ p:[-46, 30, -60], q:[2,-3,0], fov:27 },
+    b:{ p:[-20, 17, -54], q:[1,-2,0], fov:27 }
+  },
+  { // 02 5-10 4眼アイランド＋側面ボタンの斜めクローズアップ
+    t0:5.0, t1:10.0, hand:0.45, aI:['island',1], bI:['island',1],
+    a:{ p:[62, -44, -46], q:[-3,-8,0], fov:33 },
+    b:{ p:[6, -26, -60], q:[0,-5,0], fov:31 }
+  },
+  { // 03a 10-12 底面フレーム・スピーカー穴
+    t0:10.0, t1:12.0, hand:0.5, aI:['center',1], bI:['center',1],
+    a:{ p:[30, -96, -70], q:[0,-66,-3], fov:31 },
+    b:{ p:[8, -104, -54], q:[0,-70,-2], fov:31 }
+  },
+  { // 03b 12-14.4 背面全体のリビール
+    t0:12.0, t1:14.4, hand:0.35, aI:['center',1], bI:['center',1],
+    a:{ p:[16, -44, -150], q:[0,-30,-4], fov:31 },
+    b:{ p:[-16, 6, -348], q:[0,-4,0], fov:30 }
+  },
+  { // 04a 14.4-17.6 正面ディスプレイの極細ベゼル
+    t0:14.4, t1:17.6, hand:0.4, aI:['center',1], bI:['center',1],
+    a:{ p:[0, 6, 322], q:[0,1,0], fov:30 },
+    b:{ p:[112, 26, 300], q:[0,0,0], fov:30 }
+  },
+  { // 04b 17.6-21 他カラー機との重なり・手持ち風
+    t0:17.6, t1:21.0, hand:0.5, aI:['center',1], bI:['center',1],
+    a:{ p:[112, 26, 300], q:[0,0,0], fov:30 },
+    b:{ p:[196, 54, 372], q:[6,-2,0], fov:31 }
+  },
+  { // 05 21-24.6 ピンク・ブラック・グリーンのカメラ部カット割り
+    t0:21.0, t1:22.2, hand:0.25, aI:['island',3], bI:['island',3],
+    a:{ p:[-17, 15, -50], q:[1,-2,0], fov:28 },
+    b:{ p:[-9, 9, -42], q:[0,-1,0], fov:28 }
+  },
+  { t0:22.2, t1:23.4, hand:0.25, aI:['island',0], bI:['island',0],
+    a:{ p:[20, 13, -48], q:[-1,-2,0], fov:28 },
+    b:{ p:[11, 8, -41], q:[0,-1,0], fov:28 }
+  },
+  { t0:23.4, t1:24.6, hand:0.25, aI:['island',1], bI:['island',1],
+    a:{ p:[-14, 16, -49], q:[1,-2,0], fov:28 },
+    b:{ p:[-6, 9, -42], q:[0,-1,0], fov:28 }
+  },
+  { // 06 24.6-27 4色整列
+    t0:24.6, t1:27.0, hand:0.3, lineup:1.00, lineupB:1.08
+  },
+  { // 07 27-33 タイトル
+    t0:27.0, t1:33.0, hand:0.25, lineup:1.05, lineupB:0.96
+  },
+];
+
+function lineupCam(mul){
+  const aspect = VIEW.aspect;
+  const portrait = aspect < 1.0;
+  const H = 151.5;
+  const wEff = portrait ? LAYOUT.w * 0.80 : LAYOUT.w;
+  const fov = portrait ? 27 : 24;
+  const tan = Math.tan(fov * Math.PI / 360);
+  const needH = Math.max(H * 1.42, (wEff * 1.06) / Math.max(aspect, 0.3));
+  const dist = (needH / 2) / tan * mul;
+  const az = portrait ? 0.30 : 0.02;
+  const tgt = [0, 74, 0];
+  const pos = [Math.sin(az)*dist, tgt[1] + needH*0.05, Math.cos(az)*dist];
+  return { pos, tgt, fov };
+}
+
+const LOOK = [
+  { t:0,   bgTop:0x9db3a8, bgBot:0x131e1a, exp:1.02, floor:0.0, key:1.0, amb:1.0, glow:0.55, vig:0.26 },
+  { t:5.0, bgTop:0xa6bcb0, bgBot:0x16211d, exp:1.02, floor:0.0, key:1.0, amb:1.0, glow:0.55, vig:0.26 },
+  { t:8.0, bgTop:0xb6c8be, bgBot:0x1a2722, exp:1.03, floor:0.0, key:1.0, amb:1.0, glow:0.5,  vig:0.24 },
+  { t:10.5, bgTop:0xdfe4e0, bgBot:0x8e9b95, exp:1.04, floor:0.0, key:1.0, amb:1.0, glow:0.4,  vig:0.18 },
+  { t:12.5, bgTop:0xeef1ef, bgBot:0xbfc9c3, exp:1.05, floor:0.55, key:1.0, amb:1.0, glow:0.35, vig:0.16 },
+  { t:14.4, bgTop:0xf3f4f3, bgBot:0xccd4d0, exp:1.05, floor:1.0, key:1.0, amb:1.0, glow:0.35, vig:0.15 },
+  { t:21.0, bgTop:0xf3f4f3, bgBot:0xcfd6d2, exp:1.05, floor:1.0, key:1.0, amb:1.0, glow:0.35, vig:0.15 },
+  { t:27.0, bgTop:0xf6f7f6, bgBot:0xdde2df, exp:1.06, floor:1.0, key:1.0, amb:1.0, glow:0.3,  vig:0.13 },
+  { t:33.0, bgTop:0xf7f8f7, bgBot:0xe1e5e2, exp:1.06, floor:1.0, key:1.0, amb:1.0, glow:0.3,  vig:0.13 },
+];
+
+function lookAt(t){
+  let i = 0;
+  for (let k=0;k<LOOK.length;k++) if (LOOK[k].t <= t) i = k;
+  const a = LOOK[Math.min(i, LOOK.length-1)], b = LOOK[Math.min(i+1, LOOK.length-1)];
+  const span = Math.max(b.t - a.t, 1e-3);
+  const u = smootherstep(clamp((t - a.t)/span, 0, 1));
+  const mixHex = (x,y) => { const c1 = srgb2lin(x), c2 = srgb2lin(y); return [lerp(c1[0],c2[0],u), lerp(c1[1],c2[1],u), lerp(c1[2],c2[2],u)]; };
+  return {
+    bgTop: mixHex(a.bgTop, b.bgTop),
+    bgBot: mixHex(a.bgBot, b.bgBot),
+    exp: lerp(a.exp,b.exp,u), floor: lerp(a.floor,b.floor,u),
+    key: lerp(a.key,b.key,u), amb: lerp(a.amb,b.amb,u),
+    glow: lerp(a.glow,b.glow,u), vig: lerp(a.vig,b.vig,u)
+  };
+}
+
+function shotAt(t){
+  let s = SHOTS[0];
+  for (const sh of SHOTS){ if (t >= sh.t0) s = sh; }
+  return s;
+}
+
+// base camera (before user orbit)
+function baseCamera(t){
+  const s = shotAt(t);
+  const u = smootherstep(clamp((t - s.t0)/Math.max(s.t1 - s.t0,1e-3), 0, 1));
+  const e = s.ease === 'lin' ? (t - s.t0)/Math.max(s.t1-s.t0,1e-3) : u;
+  let A, B;
+  if (s.lineup){
+    A = lineupCam(s.lineup); B = lineupCam(s.lineupB || s.lineup);
+  } else {
+    const anc = (spec) => {
+      if (spec[0] === 'island') return islandWorld(spec[1], t, [0,0,0]);
+      const xf = phoneXform(spec[1], t);
+      return [xf.pos[0], xf.pos[1], xf.pos[2]];
+    };
+    const a0 = anc(s.aI), b0 = anc(s.bI);
+    A = { pos: v3add(a0, s.a.p), tgt: v3add(a0, s.a.q), fov: s.a.fov };
+    B = { pos: v3add(b0, s.b.p), tgt: v3add(b0, s.b.q), fov: s.b.fov };
+  }
+  const pos = v3lerp(A.pos, B.pos, e);
+  const tgt = v3lerp(A.tgt, B.tgt, e);
+  const fov = lerp(A.fov, B.fov, e);
+  // handheld drift
+  const h = s.hand || 0;
+  const n1 = noise1(t*0.55), n2 = noise1(t*0.47+13.7), n3 = noise1(t*0.63+41.2);
+  const p2 = [pos[0] + n1*h*2.2, pos[1] + n2*h*1.9, pos[2] + n3*h*1.4];
+  const n4 = noise1(t*0.71+7.3), n5 = noise1(t*0.52+21.1);
+  const t2 = [tgt[0] + n4*h*1.4, tgt[1] + n5*h*1.2, tgt[2]];
+  return { pos: p2, tgt: t2, fov };
+}
+
+/* ===== renderer.js ===== */
+/* ---------- WebGPU renderer ---------- */
+const FRAME_FLOATS = 92;
+const DRAW_STRIDE = 256 / 4;   // in floats
+const CULL = 'back';
+
+class GPUViewer {
+  constructor(device, ctx, format, adapterInfo){
+    this.device = device; this.ctx = ctx; this.format = format;
+    this.info = adapterInfo || {};
+    this.frameData = new Float32Array(FRAME_FLOATS);
+    this.drawData = new Float32Array(DRAW_STRIDE * 64);
+    this.maxDraws = 64;
+    this.sampleCount = 4;
+  }
+
+  async init(){
+    const dev = this.device;
+    this.frameUB = dev.createBuffer({ size: FRAME_FLOATS*4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    this.drawUB = dev.createBuffer({ size: DRAW_STRIDE*4*this.maxDraws, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+
+    // --- meshes ---
+    MESH = buildMeshes();
+    this.meshes = {};
+    for (const [k, m] of Object.entries(MESH)){
+      const vb = dev.createBuffer({ size: m.pos.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+      dev.queue.writeBuffer(vb, 0, m.pos);
+      const nb = dev.createBuffer({ size: m.nrm.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+      dev.queue.writeBuffer(nb, 0, m.nrm);
+      const ib = dev.createBuffer({ size: m.idx.byteLength, usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST });
+      dev.queue.writeBuffer(ib, 0, m.idx);
+      this.meshes[k] = { vb, nb, ib, count: m.idx.length };
+      this.triCount = (this.triCount||0) + m.idx.length/3;
+    }
+
+    const bgl0 = dev.createBindGroupLayout({ entries: [{ binding:0, visibility: GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT, buffer:{ type:'uniform' } }] });
+    const bgl1 = dev.createBindGroupLayout({ entries: [{ binding:0, visibility: GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT, buffer:{ type:'uniform', hasDynamicOffset:true, minBindingSize: 192 } }] });
+    const layout = dev.createPipelineLayout({ bindGroupLayouts:[bgl0, bgl1] });
+    this.bg0 = dev.createBindGroup({ layout: bgl0, entries:[{ binding:0, resource:{ buffer: this.frameUB } }] });
+    this.bg1 = dev.createBindGroup({ layout: bgl1, entries:[{ binding:0, resource:{ buffer: this.drawUB, size: 192 } }] });
+    this.layout = layout;
+
+    const module = dev.createShaderModule({ code: WGSL });
+
+    const vbufLayout = [
+      { arrayStride: 12, attributes: [ { shaderLocation:0, offset:0, format:'float32x3' } ] },
+      { arrayStride: 12, attributes: [ { shaderLocation:1, offset:0, format:'float32x3' } ] }
+    ];
+    const depth = { format:'depth24plus', depthWriteEnabled:true, depthCompare:'less' };
+    this.scenePipeline = dev.createRenderPipeline({
+      layout,
+      vertex: { module, entryPoint:'vsMain', buffers: vbufLayout },
+      fragment: { module, entryPoint:'fsMain', targets:[{ format: this.format }] },
+      primitive: { topology:'triangle-list', cullMode: CULL, frontFace:'ccw' },
+      depthStencil: { ...depth, format:'depth24plus' },
+      multisample: { count: this.sampleCount }
+    });
+    this.bgPipeline = dev.createRenderPipeline({
+      layout,
+      vertex: { module, entryPoint:'vsBg' },
+      fragment: { module, entryPoint:'fsBg', targets:[{ format: this.format }] },
+      primitive: { topology:'triangle-list', cullMode:'none' },
+      depthStencil: { format:'depth24plus', depthWriteEnabled:false, depthCompare:'always' },
+      multisample: { count: this.sampleCount }
+    });
+
+    this.draws = [];
+    this.triTargets = null;
+  }
+
+  resize(w, h){
+    if (this.w === w && this.h === h) return;
+    this.w = w; this.h = h;
+    this.ctx.canvas.width = w; this.ctx.canvas.height = h;
+    const dev = this.device;
+    this.msaa = dev.createTexture({ size:[w,h], sampleCount:this.sampleCount, format:this.format, usage: GPUTextureUsage.RENDER_ATTACHMENT });
+    this.msaaView = this.msaa.createView();
+    this.depthTex = dev.createTexture({ size:[w,h], sampleCount:this.sampleCount, format:'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT });
+    this.depthView = this.depthTex.createView();
+  }
+
+  /* build draw list for the current moment */
+  buildDraws(t, floorAlpha){
+    const list = [];
+    const push = (mesh, model, base, pbr, extra) => {
+      list.push({ mesh, model, inv: M.invert(model), base, pbr, extra });
+    };
+    for (let i=0;i<4;i++){
+      const xf = phoneXform(i, t);
+      const P = PAL[i];
+      const phone = M.mul(M.translate(xf.pos[0], xf.pos[1], xf.pos[2]), M.rotY(xf.yaw));
+      const ao = xf.vis;
+      // chassis
+      push('body', phone, P.body, [0.3,0.0,0.0,0.85], [P.tint, 0,0, ao]);
+      // camera island
+      push('island', phone, [1.0, 0.0, 0.0], [0.3,0.0,1.0,0.9], [P.tint,0,0, ao]);
+      // lenses
+      for (let ly=0; ly<2; ly++) for (let lx=0; lx<2; lx++){
+        const ox = ISLAND.cx + (lx? LENS_OFF : -LENS_OFF);
+        const oy = ISLAND.cy + (ly? LENS_OFF : -LENS_OFF);
+        const lm = M.mul(phone, M.translate(ox, oy, ISLAND_TOP_Z));
+        push('barrel', lm, [0.02,0.02,0.025], [0.5,0,5,0], [0,0,0, ao]);
+        push('glass', lm, [0.010,0.012,0.020], [0.06,0,3,0], [0,0,0, ao]);
+        push('ring', lm, P.ring, [0.14,1,2,0.35], [0,0,0, ao]);
+      }
+      // buttons (right side)
+      const bx = DIM.hx - 0.02;
+      push('buttonMesh', M.mul(phone, M.translate(bx, -7.5, 0)), P.frame, [0.22,1,2,0.2], [0,0,0, ao]);
+      push('buttonMesh', M.mul(phone, M.translate(bx, 9.0, 0)), P.frame, [0.22,1,2,0.2], [0,0,0, ao]);
+      // bottom: usb-c + speaker
+      const bm = M.mul(phone, M.mul(M.translate(0, -DIM.hy + 0.06, 0), M.rotX(Math.PI/2)));
+      push('portMesh', bm, [0.01,0.01,0.012], [0.5,0,5,0], [0,0,0, ao]);
+      for (let s=0;s<4;s++){
+        const hx = 6.0 + s*1.35;
+        push('hole', M.mul(bm, M.translate(hx, -0.1, 0)), [0.01,0.01,0.012], [0.5,0,5,0], [0,0,0, ao]);
+        push('hole', M.mul(bm, M.translate(-hx, -0.1, 0)), [0.01,0.01,0.012], [0.5,0,5,0], [0,0,0, ao]);
+      }
+    }
+    if (floorAlpha > 0.02){
+      list.push({ mesh:'floor', model: M.translate(0, 0.0, 0), inv: M.ident(),
+        base:[0.78,0.79,0.775], pbr:[0.62,0,4,0], extra:[0,0,0,1] });
+    }
+    return list;
+  }
+
+  render(t, viewProj, invViewProj, camPos, look, phoneInfo, floorAlpha){
+    const dev = this.device;
+    const fd = this.frameData;
+    fd.set(viewProj, 0);
+    fd.set(invViewProj, 16);
+    fd[32]=camPos[0]; fd[33]=camPos[1]; fd[34]=camPos[2]; fd[35]=t;
+    fd[36]=this.w; fd[37]=this.h; fd[38]=look.exp; fd[39]=floorAlpha;
+    fd[40]=look.bgTop[0]; fd[41]=look.bgTop[1]; fd[42]=look.bgTop[2]; fd[43]=look.key;
+    fd[44]=look.bgBot[0]; fd[45]=look.bgBot[1]; fd[46]=look.bgBot[2]; fd[47]=look.amb;
+    // lights
+    const L = LIGHTS(t);
+    for (let i=0;i<3;i++){
+      const l = L[i];
+      fd[48+i*4+0]=l.dir[0]; fd[48+i*4+1]=l.dir[1]; fd[48+i*4+2]=l.dir[2]; fd[48+i*4+3]=l.au;
+      fd[52+i*4+0]=l.col[0]; fd[52+i*4+1]=l.col[1]; fd[52+i*4+2]=l.col[2]; fd[52+i*4+3]=l.av;
+    }
+    fd[72]=look.glow; fd[73]=look.vig; fd[74]=window.__dbg?1:0; fd[75]=0;
+    for (let i=0;i<4;i++){
+      fd[76+i*4+0]=phoneInfo[i][0]; fd[76+i*4+1]=phoneInfo[i][1]; fd[76+i*4+2]=phoneInfo[i][2]; fd[76+i*4+3]=phoneInfo[i][3];
+    }
+    dev.queue.writeBuffer(this.frameUB, 0, fd);
+
+    const draws = this.buildDraws(t, floorAlpha);
+    const dd = this.drawData;
+    const n = Math.min(draws.length, this.maxDraws);
+    for (let i=0;i<n;i++){
+      const o = i*DRAW_STRIDE;
+      const d = draws[i];
+      dd.set(d.model, o);
+      dd.set(d.inv, o+16);
+      dd[o+32]=d.base[0]; dd[o+33]=d.base[1]; dd[o+34]=d.base[2]; dd[o+35]=1;
+      dd[o+36]=d.pbr[0]; dd[o+37]=d.pbr[1]; dd[o+38]=d.pbr[2]; dd[o+39]=d.pbr[3];
+      dd[o+40]=d.extra[0]; dd[o+41]=d.extra[1]; dd[o+42]=d.extra[2]; dd[o+43]=d.extra[3];
+    }
+    dev.queue.writeBuffer(this.drawUB, 0, dd, 0, n*DRAW_STRIDE);
+
+    const enc = dev.createCommandEncoder();
+    const pass = enc.beginRenderPass({
+      colorAttachments: [{
+        view: this.msaaView, resolveTarget: this.ctx.getCurrentTexture().createView(),
+        clearValue: { r:0, g:0, b:0, a:1 }, loadOp:'clear', storeOp:'store'
+      }],
+      depthStencilAttachment: { view: this.depthView, depthClearValue: 1.0, depthLoadOp:'clear', depthStoreOp:'store' }
+    });
+    pass.setPipeline(this.bgPipeline);
+    pass.setBindGroup(0, this.bg0);
+    pass.setBindGroup(1, this.bg1, [0]);
+    pass.draw(3);
+    pass.setPipeline(this.scenePipeline);
+    pass.setBindGroup(0, this.bg0);
+    for (let i=0;i<n;i++){
+      const d = draws[i];
+      const m = this.meshes[d.mesh];
+      pass.setBindGroup(1, this.bg1, [i*DRAW_STRIDE*4]);
+      pass.setVertexBuffer(0, m.vb);
+      pass.setVertexBuffer(1, m.nb);
+      pass.setIndexBuffer(m.ib, 'uint32');
+      pass.drawIndexed(m.count);
+    }
+    pass.end();
+    dev.queue.submit([enc.finish()]);
+  }
+}
+
+/* studio light rig (world space): [dir, halfU, halfV, color] */
+function LIGHTS(t){
+  const sweep = Math.sin(t*0.22)*0.10;   // gentle drift so highlights travel
+  return [
+    { dir: v3norm([ 0.12+sweep, 0.66, -0.74]), au:0.62, av:0.17, col:[7.5,7.5,7.4] },
+    { dir: v3norm([-0.78, 0.34, -0.52]),       au:1.05, av:0.72, col:[1.35,1.45,1.6] },
+    { dir: v3norm([ 0.88, 0.06,  0.46]),       au:0.12, av:1.50, col:[4.5,4.4,4.2] },
+  ];
+}
+
+/* ===== webgl.js ===== */
+/* ---------- WebGL2 fallback viewer (used only when navigator.gpu is missing) ---------- */
+class WebGLViewer {
+  constructor(canvas, state){
+    const gl2 = canvas.getContext('webgl2', { antialias:true, alpha:false, powerPreference:'high-performance' });
+    if (!gl2) throw new Error('WebGL2 unavailable');
+    this.gl = gl2; this.canvas = canvas; this.state = state;
+    const dbg = gl2.getExtension('WEBGL_debug_renderer_info');
+    this.gpuName = dbg ? gl2.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : (gl2.getParameter(gl2.RENDERER)||'WebGL2');
+    this.initGL();
+  }
+
+  initGL(){
+    const gl = this.gl;
+    // ---- shaders (WebGL2, GLSL ES 3.00) : same studio PBR model ----
+    const vs = `#version 300 es
+    precision highp float;
+    layout(location=0) in vec3 aPos;
+    layout(location=1) in vec3 aNrm;
+    uniform mat4 uViewProj;
+    uniform mat4 uModel;
+    out vec3 vW; out vec3 vN; out vec3 vL;
+    void main(){
+      vec4 w = uModel * vec4(aPos,1.0);
+      vW = w.xyz;
+      vN = normalize(mat3(uModel) * aNrm);
+      vL = aPos;
+      gl_Position = uViewProj * w;
+    }`;
+    const fs = `#version 300 es
+    precision highp float;
+    in vec3 vW; in vec3 vN; in vec3 vL;
+    out vec4 oCol;
+    uniform vec3 uCam, uBase, uExtra, uBGTop, uBGBot, uL0c, uL1c, uL2c;
+    uniform vec3 uL0, uL1, uL2;
+    uniform vec4 uMisc;      // w, h, exposure, time
+    uniform vec4 uPBR;       // rough, metal, type, clearcoat
+    uniform vec4 uLC;        // keyGain, ambGain, glow, floor
+    uniform vec4 uPhones[4];
+    const float PI = 3.14159265;
+    const float BODYZ = 4.05;
+    const float DISPX = 31.55;
+    const float DISPY = 71.35;
+    const float DISPR = 7.6;
+    float ss(float a, float b, float x){ float t=clamp((x-a)/(b-a),0.0,1.0); return t*t*(3.0-2.0*t); }
+    vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
+    vec3 rectL(vec3 d, vec3 L, float au, float av, vec3 c, float rough){
+      float cw = dot(d,L); if (cw <= 0.02) return vec3(0.0);
+      vec3 up = abs(L.y) > 0.95 ? vec3(0,0,1) : vec3(0,1,0);
+      vec3 U = normalize(cross(up,L)); vec3 V = cross(L,U);
+      float u = dot(d,U)/cw, v = dot(d,V)/cw;
+      float soft = 0.055 + rough*1.5;
+      float ex = 1.0 - ss(au, au+soft, abs(u));
+      float ey = 1.0 - ss(av, av+soft, abs(v));
+      return c * ex * ey * cw / (1.0 + rough*5.0);
+    }
+    vec3 envSpec(vec3 d, float r){
+      vec3 c = mix(uBGBot, uBGTop, ss(-0.75,0.95,d.y)) * 0.62;
+      c += rectL(d, uL0, 1.30, 0.40, uL0c, r);
+      c += rectL(d, uL1, 0.60, 1.45, uL1c, r);
+      c += rectL(d, uL2, 0.16, 1.55, uL2c, r);
+      return c;
+    }
+    vec3 envDiff(vec3 n){
+      vec3 sky = mix(uBGBot,uBGTop,0.85), gnd = mix(uBGBot,uBGTop,0.10);
+      return mix(gnd,sky,n.y*0.5+0.5)*0.55
+        + max(dot(n,uL0),0.0)*uL0c*0.30 + max(dot(n,uL1),0.0)*uL1c*0.26 + max(dot(n,uL2),0.0)*uL2c*0.20;
+    }
+    float Dggx(float nh, float a){ float a2=a*a; float d=nh*nh*(a2-1.0)+1.0; return a2/max(PI*d*d,1e-6); }
+    float Vs(float nv, float nl, float a){ float a2=a*a; return 0.5/max(nl*sqrt(nv*nv*(1.0-a2)+a2)+nv*sqrt(nl*nl*(1.0-a2)+a2),1e-5); }
+    vec3 Fs(vec3 f0, float vh){ return f0 + (vec3(1.0)-f0)*pow(1.0-vh,5.0); }
+
+    vec3 pbr(vec3 N, vec3 V, vec3 base, float rough, float metal, float cc, float ccr, float ao){
+      vec3 f0 = mix(vec3(0.04), base, metal);
+      vec3 diff = base*(1.0-metal)/PI;
+      vec3 col = vec3(0.0);
+      vec3 Ls[3]; vec3 Cs[3];
+      Ls[0]=uL0; Cs[0]=uL0c; Ls[1]=uL1; Cs[1]=uL1c; Ls[2]=uL2; Cs[2]=uL2c;
+      for (int i=0;i<3;i++){
+        vec3 L = Ls[i]; float nl = dot(N,L);
+        if (nl <= 0.0) continue;
+        vec3 H = normalize(L+V);
+        float nh = max(dot(N,H),0.0), nv = max(dot(N,V),1e-4), vh = max(dot(V,H),0.0);
+        float a = max(rough*rough, 0.0008);
+        vec3 F = Fs(f0, vh);
+        col += ((vec3(1.0)-F)*diff + Dggx(nh,a)*Vs(nv,nl,a)*F) * Cs[i] * uLC.x * nl;
+      }
+      vec3 R = reflect(-V,N);
+      float nv = max(dot(N,V),1e-4);
+      col += envSpec(R,rough)*Fs(f0,nv)*ao;
+      col += envDiff(N)*diff*PI*(1.0-metal)*ao;
+      if (cc > 0.001){
+        col += envSpec(R, ccr)*vec3(0.042)*cc*ao;
+        col *= mix(1.0, 0.92, cc*0.6);
+      }
+      return col;
+    }
+    vec3 wallpaper(vec2 uv0, float tint){
+      float ang=0.30, c=cos(ang), s=sin(ang);
+      vec2 uv = vec2(c*uv0.x - s*uv0.y, s*uv0.x + c*uv0.y);
+      vec3 col = mix(vec3(0.010,0.055,0.048), vec3(0.028,0.20,0.145), ss(-1.15,1.25,uv.y));
+      col += vec3(0.01,0.06,0.05)*ss(0.2,1.2,uv.x);
+      for (int i=0;i<5;i++){
+        float fi = float(i);
+        float ph = fi*1.85 + uMisc.w*0.05;
+        float yc = sin(uv.x*(1.05+fi*0.42)+ph)*(0.62-fi*0.075) + (fi-2.0)*0.30;
+        float d = abs(uv.y - yc);
+        float w = 0.10 + 0.055*fi;
+        float band = 1.0 - ss(w, w+0.055, d);
+        float core = 1.0 - ss(0.0, w*1.4, d);
+        vec3 k = mix(vec3(0.16,0.86,0.58), vec3(0.55,1.0,0.85), fi/4.0);
+        col += k*band*0.42 + k*core*0.35;
+      }
+      float g = 1.0 - ss(0.0,1.5,length(uv-vec2(0.55,0.95)));
+      col += vec3(0.10,0.35,0.28)*g*0.55;
+      float vig = 1.0 - ss(0.35,1.65,length(uv0*vec2(0.75,0.85)));
+      col *= mix(0.55,1.0,vig);
+      return col;
+    }
+    vec3 screenCol(vec3 p, vec3 V, float tint){
+      vec2 uv = vec2(p.x/DISPX, p.y/DISPY);
+      float r = DISPR;
+      vec2 q = vec2(abs(p.x),abs(p.y)) - vec2(DISPX-r, DISPY-r);
+      float sd = length(max(q,vec2(0.0))) + min(max(q.x,q.y),0.0) - r;
+      vec3 col = vec3(0.008,0.009,0.011);
+      if (sd < 0.0){
+        col = wallpaper(uv, tint);
+        vec2 hp = vec2(p.x, p.y-(DISPY-3.3));
+        if (length(hp) < 2.0) col = vec3(0.004) + vec3(0.10,0.13,0.22)*(1.0-ss(0.0,1.4,length(hp-vec2(-0.6,0.7))));
+      }
+      vec3 R = reflect(-V, vec3(0,0,1));
+      col += envSpec(R,0.035)*Fs(vec3(0.045), clamp(dot(vec3(0,0,1),V),0.0,1.0))*0.9;
+      return col;
+    }
+
+    void main(){
+      vec3 N = normalize(vN);
+      if (!gl_FrontFacing) N = -N;
+      vec3 V = normalize(uCam - vW);
+      float type = uPBR.z;
+      float ao = 1.0;
+      vec3 col = vec3(0.0);
+      if (type < 0.5){
+        vec3 lp = vL;
+        bool isFront = (vN.z > 0.985 && lp.z > BODYZ-0.06);
+        bool isBack  = (vN.z < -0.985 && lp.z < -BODYZ+0.06);
+        if (isFront) col = screenCol(lp, V, uExtra.x);
+        else if (isBack){
+          col = pbr(N,V,uBase,0.30,0.0,0.85,0.13,1.0);
+          if (abs(abs(lp.y)-66.0) < 0.35) col *= 0.92;
+        } else {
+          col = pbr(N,V,uBase*1.05+0.02,0.18,1.0,0.25,0.12,1.0);
+          if (abs(abs(lp.y)-62.0) < 0.55 || abs(abs(lp.y)-8.0) < 0.55) col = mix(col, vec3(0.05), 0.9);
+        }
+      } else if (type < 1.5){
+        col = pbr(N,V,uBase,0.30,0.0,0.9,0.16,1.0);
+      } else if (type < 2.5){
+        col = pbr(N,V,uBase,uPBR.x,1.0,uPBR.w,0.10,1.0);
+      } else if (type < 3.5){
+        float nv = max(dot(N,V),0.0);
+        vec3 f0 = mix(vec3(0.030), vec3(0.075,0.085,0.12), nv);
+        vec3 R = reflect(-V,N);
+        float ph = pow(1.0-nv,2.0);
+        vec3 coat = vec3(0.16+0.55*ph, 0.30+0.42*ph*sin(ph*3.0+1.2), 0.55+0.45*ph);
+        col = envSpec(R,0.045)*Fs(f0,nv)*mix(vec3(1.0), coat*2.2, 0.75)*1.15;
+        col *= mix(0.35,1.0,ss(0.0,0.55,nv));
+      } else if (type < 4.5){
+        vec3 base = uBase;
+        float rad = 1.0 - ss(40.0,260.0,length(vW.xz));
+        col = pbr(N,V,base*mix(0.55,1.0,rad), uPBR.x, 0.0, 0.0, 0.0, 1.0);
+        float sh = 0.0;
+        for (int i=0;i<4;i++){
+          if (uPhones[i].w <= 0.001) continue;
+          vec2 d = vW.xz - uPhones[i].xz;
+          vec2 q = abs(d) - vec2(4.4,3.2);
+          float sd = length(max(q,vec2(0.0))) + min(max(q.x,q.y),0.0);
+          sh = max(sh, 1.0 - ss(-1.2,5.0,sd));
+          vec2 q2 = abs(d) - vec2(3.5,1.1);
+          float sd2 = length(max(q2,vec2(0.0))) + min(max(q2.x,q2.y),0.0);
+          sh = max(sh, 0.65*(1.0 - ss(-0.4,1.9,sd2)));
+        }
+        col *= mix(1.0, 0.16, sh);
+      } else {
+        col = pbr(N,V,vec3(0.008,0.009,0.010),0.42,0.0,0.35,0.2,1.0);
+      }
+      col *= uMisc.z;
+      col = aces(max(col, vec3(0.0)));
+      col = pow(col, vec3(1.0/2.2));
+      oCol = vec4(col, 1.0);
+    }`;
+    this.prog = this.compile(vs, fs);
+
+    const bgVS = `#version 300 es
+    precision highp float;
+    layout(location=0) in vec2 aPos; out vec2 vNdc;
+    void main(){ vNdc = aPos; gl_Position = vec4(aPos, 0.0, 1.0); }`;
+    const bgFS = `#version 300 es
+    precision highp float;
+    in vec2 vNdc; out vec4 oCol;
+    uniform vec3 uTop, uBot, uGlowC;
+    uniform float uExp, uVig, uGlowA;
+    vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
+    void main(){
+      float t = clamp((vNdc.y + 1.0) * 0.5, 0.0, 1.0);
+      vec3 c = mix(uBot, uTop, t*t*0.75 + t*0.25);
+      float g = 1.0 - clamp(length(vNdc - vec2(0.25, 0.55)) / 1.5, 0.0, 1.0);
+      c += uGlowC * g * g * uGlowA;
+      c *= 1.0 - uVig * dot(vNdc*vec2(0.62,0.72), vNdc*vec2(0.62,0.72));
+      c *= uExp * 0.85;
+      c = pow(aces(max(c, vec3(0.0))), vec3(1.0/2.2));
+      oCol = vec4(c, 1.0);
+    }`;
+    this.bgProg = this.compile(bgVS, bgFS);
+    this.bgu = {};
+    ['uTop','uBot','uGlowC','uExp','uVig','uGlowA'].forEach(n => this.bgu[n] = gl.getUniformLocation(this.bgProg, n));
+    this.u = {};
+    const prog = this.prog;
+    const names = ['uViewProj','uModel','uCam','uBase','uExtra','uBGTop','uBGBot','uL0','uL1','uL2','uL0c','uL1c','uL2c','uMisc','uPBR','uLC','uPhones'];
+    names.forEach(n => this.u[n] = gl.getUniformLocation(prog, n));
+
+    // meshes
+    MESH = buildMeshes();
+    this.bufs = {};
+    for (const [k,m] of Object.entries(MESH)){
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      const pb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferData(gl.ARRAY_BUFFER, m.pos, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+      const nb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, nb); gl.bufferData(gl.ARRAY_BUFFER, m.nrm, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+      const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.idx, gl.STATIC_DRAW);
+      gl.bindVertexArray(null);
+      this.bufs[k] = { vao, count: m.idx.length };
+    }
+    // background quad
+    this.bgVao = gl.createVertexArray();
+    gl.bindVertexArray(this.bgVao);
+    const bb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bb);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindVertexArray(null);
+    gl.enable(gl.DEPTH_TEST);
+    gl.clearColor(0.04,0.05,0.045,1);
+  }
+
+  compile(vsSrc, fsSrc){
+    const gl = this.gl;
+    const mk = (type, src) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      return s;
+    };
+    const p = gl.createProgram();
+    gl.attachShader(p, mk(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    return p;
+  }
+
+  setSize(w,h){ this.canvas.width = w; this.canvas.height = h; }
+
+  render(t, vp, inv, camPos, look, phones, floorAlpha){
+    const gl = this.gl;
+    gl.viewport(0,0,this.canvas.width,this.canvas.height);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    // background
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(this.bgProg);
+    gl.uniform3fv(this.bgu.uTop, look.bgTop);
+    gl.uniform3fv(this.bgu.uBot, look.bgBot);
+    gl.uniform3fv(this.bgu.uGlowC, LIGHTS(t)[0].col.map(v=>v*0.10));
+    gl.uniform1f(this.bgu.uExp, look.exp);
+    gl.uniform1f(this.bgu.uVig, look.vig);
+    gl.uniform1f(this.bgu.uGlowA, look.glow);
+    gl.bindVertexArray(this.bgVao);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.enable(gl.DEPTH_TEST);
+
+    gl.useProgram(this.prog);
+    gl.uniformMatrix4fv(this.u.uViewProj, false, vp);
+    gl.uniform3fv(this.u.uCam, camPos);
+    gl.uniform3fv(this.u.uBGTop, look.bgTop);
+    gl.uniform3fv(this.u.uBGBot, look.bgBot);
+    gl.uniform3fv(this.u.uL0, LIGHTS(t)[0].dir);
+    gl.uniform3fv(this.u.uL1, LIGHTS(t)[1].dir);
+    gl.uniform3fv(this.u.uL2, LIGHTS(t)[2].dir);
+    gl.uniform3fv(this.u.uL0c, LIGHTS(t)[0].col);
+    gl.uniform3fv(this.u.uL1c, LIGHTS(t)[1].col);
+    gl.uniform3fv(this.u.uL2c, LIGHTS(t)[2].col);
+    gl.uniform4f(this.u.uMisc, this.canvas.width, this.canvas.height, look.exp, t);
+    gl.uniform4f(this.u.uLC, look.key, look.amb, look.glow, look.floor);
+    gl.uniform4fv(this.u.uPhones, new Float32Array(phones.flat()));
+    // scene draws (reuse GPUViewer draw list builder)
+    const list = this.buildList(t, floorAlpha);
+    for (const d of list){
+      const b = this.bufs[d.mesh];
+      if (!b) continue;
+      gl.uniformMatrix4fv(this.u.uModel, false, d.model);
+      gl.uniform3fv(this.u.uBase, d.base);
+      gl.uniform3fv(this.u.uExtra, [d.extra[0], d.extra[1], d.extra[2]]);
+      gl.uniform4f(this.u.uPBR, d.pbr[0], d.pbr[1], d.pbr[2], d.pbr[3]);
+      gl.bindVertexArray(b.vao);
+      gl.drawElements(gl.TRIANGLES, b.count, gl.UNSIGNED_INT, 0);
+    }
+    gl.bindVertexArray(null);
+  }
+
+  buildList(t, floorAlpha){
+    const list = [];
+    const push = (mesh, model, base, pbr, extra) => list.push({ mesh, model, base, pbr, extra });
+    for (let i=0;i<4;i++){
+      const xf = phoneXform(i, t), P = PAL[i];
+      if (!xf.vis) continue;
+      const phone = M.mul(M.translate(xf.pos[0], xf.pos[1], xf.pos[2]), M.rotY(xf.yaw));
+      push('body', phone, P.body, [0.3,0,0,0.85], [P.tint,0,0,1]);
+      push('island', phone, [P.body[0]*0.96,P.body[1]*0.96,P.body[2]*0.96], [0.3,0,1,0.9], [P.tint,0,0,1]);
+      for (let ly=0; ly<2; ly++) for (let lx=0; lx<2; lx++){
+        const ox = ISLAND.cx + (lx? LENS_OFF : -LENS_OFF), oy = ISLAND.cy + (ly? LENS_OFF : -LENS_OFF);
+        const lm = M.mul(phone, M.translate(ox, oy, ISLAND_TOP_Z));
+        push('barrel', lm, [0.02,0.02,0.025], [0.5,0,5,0], [0,0,0,1]);
+        push('glass', lm, [0.010,0.012,0.020], [0.06,0,3,0], [0,0,0,1]);
+        push('ring', lm, P.ring, [0.14,1,2,0.35], [0,0,0,1]);
+      }
+      const bx = DIM.hx - 0.02;
+      push('buttonMesh', M.mul(phone, M.translate(bx,-7.5,0)), P.frame, [0.22,1,2,0.2], [0,0,0,1]);
+      push('buttonMesh', M.mul(phone, M.translate(bx, 9.0,0)), P.frame, [0.22,1,2,0.2], [0,0,0,1]);
+      const bm = M.mul(phone, M.mul(M.translate(0, -DIM.hy+0.06, 0), M.rotX(Math.PI/2)));
+      push('portMesh', bm, [0.01,0.01,0.012], [0.5,0,5,0], [0,0,0,1]);
+      for (let s=0;s<4;s++){
+        const hx = 6.0 + s*1.35;
+        push('hole', M.mul(bm, M.translate(hx,-0.1,0)), [0.01,0.01,0.012],[0.5,0,5,0],[0,0,0,1]);
+        push('hole', M.mul(bm, M.translate(-hx,-0.1,0)), [0.01,0.01,0.012],[0.5,0,5,0],[0,0,0,1]);
+      }
+    }
+    if (floorAlpha > 0.02) push('floor', M.ident(), [0.78,0.79,0.775], [0.62,0,4,0], [0,0,0,1]);
+    return list;
+  }
+}
+
+/* ===== main.js ===== */
+/* ---------- app ---------- */
+const DURATION = 33.0;
+const CHAPTERS = [
+  { t:0,    en:'Camera',   jp:'カメラバンプ' },
+  { t:5.0,  en:'Lenses',   jp:'4眼クローズアップ' },
+  { t:10.0, en:'Frame',    jp:'底面フレーム' },
+  { t:14.4, en:'Display',  jp:'極細ベゼル' },
+  { t:21.0, en:'Colours',  jp:'4色カット' },
+  { t:27.0, en:'Lineup',   jp:'ラインナップ' },
+];
+
+const state = {
+  t: 0, playing: true, focus: -1,
+  yaw: 0, pitch: 0, zoom: 1,
+  camPos: null, camTgt: null, camFov: 30, lastShot: -1,
+  quality: 1, backing: 1,
+};
+
+const $ = s => document.querySelector(s);
+
+function fmt(x){ return x.toFixed(1); }
+
+function buildUI(){
+  const chaps = $('#chaps');
+  CHAPTERS.forEach((c, i) => {
+    const el = document.createElement('div');
+    el.className = 'chap' + (i===0?' on':'');
+    el.innerHTML = '<span class="n">'+String(i+1).padStart(2,'0')+'</span>'+c.jp;
+    el.onclick = () => { seek(c.t + 0.001); state.focus = -1; setPlaying(true); };
+    chaps.appendChild(el);
+  });
+  // timeline ticks
+  const tl = $('#tl');
+  CHAPTERS.forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'tick'; d.style.left = (c.t/DURATION*100)+'%';
+    tl.querySelector('.track').appendChild(d);
+  });
+  // colour chips
+  const cols = $('#colors');
+  VARIANTS.forEach((v,i) => {
+    const el = document.createElement('div');
+    el.className = 'sw';
+    el.title = v.name;
+    el.style.background = '#' + v.body.toString(16).padStart(6,'0');
+    el.onclick = () => {
+      state.focus = i; setPlaying(false);
+      document.querySelectorAll('.sw').forEach((s,j)=> s.classList.toggle('on', j===i));
+      $('#cap').textContent = 'COLOR — ' + v.name;
+      $('#cap').classList.add('on');
+    };
+    cols.appendChild(el);
+  });
+
+  $('#pp').onclick = () => { setPlaying(!state.playing); };
+  $('#tl').addEventListener('pointerdown', e => { scrub(e); $('#tl').setPointerCapture(e.pointerId); $('#tl').dataset.drag='1'; });
+  $('#tl').addEventListener('pointermove', e => { if ($('#tl').dataset.drag) scrub(e); });
+  $('#tl').addEventListener('pointerup', e => { $('#tl').dataset.drag=''; });
+}
+
+function scrub(e){
+  const r = $('#tl').getBoundingClientRect();
+  seek(clamp((e.clientX - r.left)/r.width,0,1) * DURATION * 0.999);
+  state.focus = -1;
+  document.querySelectorAll('.sw').forEach(s=>s.classList.remove('on'));
+}
+
+function seek(t){
+  state.t = clamp(t, 0, DURATION-0.001);
+  state.lastShot = -1;   // force snap
+}
+function setPlaying(p){
+  state.playing = p;
+  if (p){ state.focus = -1; document.querySelectorAll('.sw').forEach(s=>s.classList.remove('on')); }
+  $('#ppIcon').innerHTML = p ? '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>' : '<path d="M7 4l13 8-13 8z"/>';
+}
+
+/* ---------- input ---------- */
+function bindInput(canvas){
+  const pts = new Map();
+  let lastX=0, lastY=0, pinchDist=0, moved=0, downT=0;
+
+  canvas.addEventListener('pointerdown', e => {
+    canvas.setPointerCapture(e.pointerId);
+    pts.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    lastX = e.clientX; lastY = e.clientY; moved = 0; downT = performance.now();
+    if (pts.size === 2){ pinchDist = dist2(); }
+    showDock();
+  });
+  const dist2 = () => { const a=[...pts.values()]; return Math.hypot(a[0].x-a[1].x, a[0].y-a[1].y); };
+
+  canvas.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    if (pts.size >= 2){
+      const d = dist2();
+      if (pinchDist > 4) state.zoom = clamp(state.zoom * (pinchDist/d), 0.28, 3.2);
+      pinchDist = d;
+      return;
+    }
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    moved += Math.abs(dx)+Math.abs(dy);
+    state.yaw -= dx * 0.0062;
+    state.pitch = clamp(state.pitch - dy * 0.0052, -1.15, 1.15);
+    showDock();
+  });
+  const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinchDist = 0; };
+  canvas.addEventListener('pointerup', up);
+  canvas.addEventListener('pointercancel', up);
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    state.zoom = clamp(state.zoom * Math.exp(-e.deltaY * 0.0014), 0.28, 3.2);
+    showDock();
+  }, { passive:false });
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space'){ e.preventDefault(); setPlaying(!state.playing); }
+    if (e.code === 'ArrowRight') seek(state.t + 2);
+    if (e.code === 'ArrowLeft') seek(state.t - 2);
+    if (e.code === 'Escape'){ state.focus = -1; document.querySelectorAll('.sw').forEach(s=>s.classList.remove('on')); }
+  });
+}
+
+let dockTimer = 0;
+function showDock(){
+  $('#dock').classList.remove('hide');
+  clearTimeout(dockTimer);
+  dockTimer = setTimeout(()=>{ if (state.playing) $('#dock').classList.add('hide'); }, 6500);
+}
+
+/* ---------- camera math ---------- */
+function resolveCamera(t, dt){
+  let cam;
+  const shotIdx = SHOTS.indexOf(shotAt(t));
+  if (state.focus >= 0){
+    const ip = islandWorld(state.focus, t, [0,0,0]);
+    const cp = islandWorld(state.focus, t, [-13.5, 11.5, -52]);
+    cam = { pos: cp, tgt: ip, fov: 28 };
+  } else {
+    cam = baseCamera(t);
+  }
+  // user orbit around the target
+  const d = v3sub(cam.pos, cam.tgt);
+  const len = v3len(d);
+  let az = Math.atan2(d[0], d[2]);
+  let el = Math.asin(clamp(d[1]/len, -1, 1));
+  az += state.yaw; el = clamp(el + state.pitch, -1.45, 1.45);
+  const r = len * state.zoom;
+  const pos = [cam.tgt[0] + Math.cos(el)*Math.sin(az)*r,
+               cam.tgt[1] + Math.sin(el)*r,
+               cam.tgt[2] + Math.cos(el)*Math.cos(az)*r];
+
+  // smoothing (hard cut when the shot changes)
+  const snap = (state.lastShot !== shotIdx && state.focus < 0) || !state.camPos;
+  state.lastShot = shotIdx;
+  if (snap){ state.camPos = pos; state.camTgt = cam.tgt.slice(); state.camFov = cam.fov; }
+  else {
+    const k = 1 - Math.exp(-(state.focus>=0 ? 5.5 : 14) * Math.min(dt, 0.05));
+    state.camPos = v3lerp(state.camPos, pos, k);
+    state.camTgt = v3lerp(state.camTgt, cam.tgt, k);
+    state.camFov = lerp(state.camFov, cam.fov, k);
+  }
+  return { pos: state.camPos, tgt: state.camTgt, fov: state.camFov };
+}
+
+/* ---------- boot ---------- */
+async function boot(){
+  const canvas = $('#gfx');
+  canvas.width = 2; canvas.height = 2;
+  const qs = new URLSearchParams(location.search);
+  if (qs.has('q')) state.quality = parseFloat(qs.get('q'));
+  if (qs.has('t')){ state.t = parseFloat(qs.get('t')); state.playing = false; setPlaying(false); }
+  const frozen = qs.has('frozen');
+
+  window.__dbg = qs.has('dbg');
+  buildUI();
+  bindInput(canvas);
+
+  let viewer = null, backend = '—', gpuName = '';
+  try {
+    if (!navigator.gpu) throw new Error('WebGPU not supported');
+    const adapter = await navigator.gpu.requestAdapter({ powerPreference:'high-performance' });
+    if (!adapter) throw new Error('no adapter');
+    const device = await adapter.requestDevice();
+    device.addEventListener && device.addEventListener('uncapturederror', ev => console.error('GPU:', ev.error.message));
+    const ctx = canvas.getContext('webgpu');
+    const format = navigator.gpu.getPreferredCanvasFormat();
+    ctx.configure({ device, format, alphaMode:'opaque' });
+    const info = adapter.info || {};
+    gpuName = [info.vendor, info.architecture, info.device, info.description].filter(Boolean).join(' · ') || 'GPU';
+    viewer = new GPUViewer(device, ctx, format, info);
+    await viewer.init();
+    backend = 'WebGPU';
+    window.__backend = 'webgpu';
+  } catch (e) {
+    console.warn('WebGPU init failed:', e && e.message);
+    viewer = null;
+  }
+
+  if (!viewer){
+    // WebGL2 fallback
+    try {
+      viewer = new WebGLViewer(canvas, state);
+      backend = 'WebGL2';
+      window.__backend = 'webgl2';
+      gpuName = viewer.gpuName || '';
+    } catch (e2) {
+      $('#err').style.display = 'flex';
+      $('#errMsg').textContent = 'お使いのブラウザはWebGPUにもWebGL2にも対応していません。最新のChrome（Android）またはSafari 18以降でお試しください。';
+      $('#load').classList.add('gone');
+      window.__backend = 'none';
+      return;
+    }
+  }
+
+  const badge = $('#badge');
+  badge.classList.toggle('warn', backend !== 'WebGPU');
+  $('#badgeTxt').innerHTML = '<b>' + backend + '</b>' + (gpuName ? ' · ' + gpuName.slice(0,42) : '') ;
+  window.__gpuInfo = gpuName;
+  window.__ready = false;
+
+  function resize(){
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(2, Math.round(canvas.clientWidth * dpr * state.quality));
+    const h = Math.max(2, Math.round(canvas.clientHeight * dpr * state.quality));
+    VIEW.aspect = w / h;
+    setAspect(VIEW.aspect);
+    if (viewer.resize) viewer.resize(w, h);
+    else viewer.setSize(w, h);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let last = performance.now(), acc = 0, frames = 0, slow = 0;
+  const loop = (now) => {
+    const dt = Math.min((now - last)/1000, 0.1); last = now;
+    if (state.playing && !frozen) { state.t += dt; if (state.t >= DURATION) state.t -= DURATION; }
+    const t = state.t;
+
+    const cam = resolveCamera(t, dt);
+    const aspect = canvas.width / canvas.height;
+    const view = M.lookAt(cam.pos, cam.tgt, [0,1,0]);
+    const proj = M.perspective(cam.fov*Math.PI/180, aspect, 1.0, 5000);
+    const vp = M.mul(proj, view);
+    const look = lookAt(t);
+    const phones = [];
+    for (let i=0;i<4;i++){ const xf = phoneXform(i,t); phones.push([xf.pos[0], 0.02, xf.pos[2], xf.vis]); }
+    const floorA = look.floor > 0.02 ? 1 : 0;
+
+    viewer.render(t, vp, M.invert(vp), cam.pos, look, phones, floorA, dt);
+
+    // ---- UI sync ----
+    const pct = (t/DURATION)*100;
+    $('#fill').style.width = pct+'%';
+    $('#tldot').style.left = pct+'%';
+    $('#time').textContent = fmt(t) + ' / 33.0';
+    let ci = 0; for (let i=0;i<CHAPTERS.length;i++) if (CHAPTERS[i].t <= t+0.001) ci = i;
+    document.querySelectorAll('.chap').forEach((el,j)=> el.classList.toggle('on', j===ci));
+    const capEl = $('#cap');
+    if (state.focus < 0){
+      capEl.textContent = String(ci+1).padStart(2,'0') + ' — ' + CHAPTERS[ci].en + ' / ' + CHAPTERS[ci].jp;
+      capEl.classList.add('on');
+      $('#title').classList.toggle('on', t > 27.6);
+    } else {
+      $('#title').classList.remove('on');
+    }
+
+    // adaptive resolution
+    frames++; acc += dt; 
+    if (acc > 1.2){
+      const avg = acc/frames;
+      if (avg > 0.028 && state.quality > 0.55){ state.quality = Math.max(0.55, state.quality*0.86); resize(); }
+      else if (avg < 0.014 && state.quality < 1.0 && slow++ > 6){ state.quality = Math.min(1.0, state.quality*1.08); resize(); }
+      frames = 0; acc = 0;
+    }
+    window.__frames = (window.__frames||0)+1;
+    window.__ready = true;
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+
+  setTimeout(()=> $('#load').classList.add('gone'), 260);
+  showDock();
+}
+
+window.addEventListener('DOMContentLoaded', boot);
+
+</script>
+</body>
+</html>
