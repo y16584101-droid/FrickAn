@@ -41,7 +41,14 @@ header{padding:calc(8px + env(safe-area-inset-top)) 14px 4px;flex:0 0 auto}
 .search svg{position:absolute;left:11px;width:16px;height:16px;stroke:#7c848d;fill:none;stroke-width:2}
 #clr{position:absolute;right:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(255,255,255,.06);
   color:#98a0a8;font-size:15px;line-height:1;cursor:pointer}
-#chips{display:flex;gap:6px;overflow-x:auto;padding:7px 0 1px;scrollbar-width:none}
+#chips{display:flex;gap:6px;overflow-x:auto;padding:7px 0 1px;scrollbar-width:none;align-items:center}
+#evtoggle{flex:0 0 auto;height:27px;padding:0 11px 0 9px;border-radius:999px;border:1px solid rgba(61,220,245,.30);
+  background:rgba(61,220,245,.06);color:#a9e9f5;font-size:11.5px;font-weight:800;letter-spacing:.02em;
+  cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:5px}
+#evtoggle i{width:6px;height:6px;border-radius:50%;background:#2a6b78;display:block;transition:background .2s,box-shadow .2s}
+#evtoggle.on{background:rgba(61,220,245,.20);border-color:var(--cyan);color:#eafdff;box-shadow:0 0 16px -4px rgba(61,220,245,.8)}
+#evtoggle.on i{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+#chips .sep{flex:0 0 1px;width:1px;height:18px;background:rgba(255,255,255,.12);margin:0 1px}
 #chips::-webkit-scrollbar{display:none}
 .chip{flex:0 0 auto;height:27px;padding:0 12px;border-radius:999px;border:1px solid var(--line);
   background:transparent;color:#a7aeb6;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;letter-spacing:.02em}
@@ -97,6 +104,7 @@ header{padding:calc(8px + env(safe-area-inset-top)) 14px 4px;flex:0 0 auto}
 .card .k{font-size:8.5px;letter-spacing:.14em;color:#6c747d;font-weight:700}
 .card.on .k{color:var(--cyan)}
 .card .n{font-size:11.5px;font-weight:700;line-height:1.22;letter-spacing:.01em}
+.card .m{font-size:8.5px;color:#8fa0ad;margin-top:1px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card .e{font-size:8px;letter-spacing:.10em;color:#6c747d;margin-top:auto;padding-top:4px}
 #strip .empty{display:none;font-size:12px;color:#7d858e;padding:22px 4px;width:100%;text-align:center}
 
@@ -166,8 +174,9 @@ header{padding:calc(8px + env(safe-area-inset-top)) 14px 4px;flex:0 0 auto}
     <div class="tags"></div>
     <div class="how"></div>
     <div class="facts">
+      <div class="fact"><b>メーカー</b><span class="maker"></span></div>
       <div class="fact"><b>採用例</b><span class="adopt"></span></div>
-      <div class="fact"><b>ひとこと</b><span class="note"></span></div>
+      <div class="fact"><b>ひとこと</b><span class="tagline"></span></div>
     </div>
   </div>
 </div>
@@ -255,7 +264,9 @@ const M = {
 /* rotation that takes +Y onto dir */
 function rotFromUp(d){
   const y = v3norm(d);
-  const up = Math.abs(y[1]) > 0.999 ? [0,0,1] : [0,1,0];
+  if (y[1] > 0.9999) return M.ident();
+  if (y[1] < -0.9999) return M.rotAxis([1,0,0], Math.PI);
+  const up = [0,1,0];
   const ax = v3norm(v3cross(up, y));
   const ang = Math.acos(clamp(v3dot(up, y), -1, 1));
   return M.rotAxis(ax, ang);
@@ -498,6 +509,7 @@ struct Frame {
   l0 : vec4f, l0c : vec4f,
   l1 : vec4f, l1c : vec4f,
   l2 : vec4f, l2c : vec4f,
+  l3 : vec4f, l3c : vec4f,
   gate : vec4f,        // halfwidth, bevel, depth, enabled
   gate2 : vec4f,       // lever x, lever z, glow, -
   env : vec4f,         // glow, vignette, -, -
@@ -509,8 +521,8 @@ struct Draw {
   invModel : mat4x4f,
   base : vec4f,    // rgb, labelMode
   pbr : vec4f,     // rough, metal, type, clearcoat
-  extra : vec4f,   // emissive rgb, strength
-  extra2 : vec4f,  // halfX, halfZ, topY (local), -
+  extra : vec4f,   // ink rgb, strength
+  extra2 : vec4f,  // halfX, halfZ, topY (local), clipBelow
 };
 @group(1) @binding(0) var<uniform> dr : Draw;
 
@@ -526,15 +538,27 @@ fn sstep(e0 : f32, e1 : f32, x : f32) -> f32 {
   let t = clamp((x - e0) / (e1 - e0), 0.0, 1.0);
   return t * t * (3.0 - 2.0 * t);
 }
+fn hash21(p : vec2f) -> f32 {
+  var p3 = fract(vec3f(p.xyx) * 0.1031);
+  p3 = p3 + dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+fn vnoise(p : vec2f) -> f32 {
+  let i = floor(p);
+  let f = fract(p);
+  let u = f * f * (3.0 - 2.0 * f);
+  let a = hash21(i);
+  let b = hash21(i + vec2f(1.0, 0.0));
+  let c = hash21(i + vec2f(0.0, 1.0));
+  let d = hash21(i + vec2f(1.0, 1.0));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
 fn acesFilm(x : vec3f) -> vec3f {
   let a = 2.51; let b = 0.03; let c = 2.43; let d = 0.59; let e = 0.14;
   return clamp((x * (a * x + b)) / (x * (c * x + d) + e), vec3f(0.0), vec3f(1.0));
 }
-fn hash2(p : vec2f) -> f32 {
-  return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453);
-}
 fn dither(c : vec3f, p : vec2f) -> vec3f {
-  return c + (hash2(p) - 0.5) / 255.0;
+  return c + (hash21(p) - 0.5) / 255.0;
 }
 fn D_GGX(nh : f32, a : f32) -> f32 {
   let a2 = a * a;
@@ -560,20 +584,24 @@ fn rectLight(dir : vec3f, Ld : vec3f, au : f32, av : f32, col : vec3f, rough : f
   let V = cross(Ld, U);
   let u = dot(dir, U) / cw;
   let v = dot(dir, V) / cw;
-  let soft = 0.03 + rough * 1.15;
+  let soft = 0.02 + rough * 1.10;
   let ex = 1.0 - sstep(au, au + soft, abs(u));
   let ey = 1.0 - sstep(av, av + soft, abs(v));
-  let fall = 1.0 / (1.0 + rough * 2.4);
+  let fall = 1.0 / (1.0 + rough * 2.2);
   return col * ex * ey * cw * fall;
 }
 
 fn envSpec(dir : vec3f, rough : f32) -> vec3f {
-  var col = mix(fr.bgBot.rgb * 1.6 + vec3f(0.020), fr.bgTop.rgb * 1.1, sstep(-0.65, 0.95, dir.y));
+  var col = mix(fr.bgBot.rgb * 1.5 + vec3f(0.014), fr.bgTop.rgb * 1.15, sstep(-0.65, 0.95, dir.y));
   let nf = sstep(0.62, 0.05, abs(dir.x + 0.55)) * sstep(-0.6, 0.3, dir.y);
-  col *= 1.0 - 0.40 * nf;
+  col *= 1.0 - 0.42 * nf;
+  // a faint horizon band gives long products their beltline reflection
+  let band = 1.0 - sstep(0.02, 0.10, abs(dir.y + 0.02));
+  col += vec3f(0.06, 0.075, 0.10) * band * 0.5;
   col += rectLight(dir, fr.l0.xyz, fr.l0.w, fr.l0c.w, fr.l0c.rgb, rough);
   col += rectLight(dir, fr.l1.xyz, fr.l1.w, fr.l1c.w, fr.l1c.rgb, rough);
   col += rectLight(dir, fr.l2.xyz, fr.l2.w, fr.l2c.w, fr.l2c.rgb, rough);
+  col += rectLight(dir, fr.l3.xyz, fr.l3.w, fr.l3c.w, fr.l3c.rgb, rough);
   return col;
 }
 
@@ -582,7 +610,8 @@ fn envDiffuse(n : vec3f) -> vec3f {
   let d0 = max(dot(n, fr.l0.xyz), 0.0) * fr.l0c.rgb * min(4.0 * fr.l0.w * fr.l0c.w, 2.4);
   let d1 = max(dot(n, fr.l1.xyz), 0.0) * fr.l1c.rgb * min(4.0 * fr.l1.w * fr.l1c.w, 2.4);
   let d2 = max(dot(n, fr.l2.xyz), 0.0) * fr.l2c.rgb * min(4.0 * fr.l2.w * fr.l2c.w, 2.4);
-  return hemi + (d0 + d1 + d2) * 0.15;
+  let d3 = max(dot(n, fr.l3.xyz), 0.0) * fr.l3c.rgb * min(4.0 * fr.l3.w * fr.l3c.w, 2.4);
+  return hemi + (d0 + d1 + d2 + d3) * 0.13;
 }
 
 fn shadePBR(N : vec3f, V : vec3f, base : vec3f, rough : f32, metal : f32, cc : f32, ccR : f32, ao : f32) -> vec3f {
@@ -594,20 +623,51 @@ fn shadePBR(N : vec3f, V : vec3f, base : vec3f, rough : f32, metal : f32, cc : f
   let om0 = min(4.0 * fr.l0.w * fr.l0c.w, 2.4);
   let om1 = min(4.0 * fr.l1.w * fr.l1c.w, 2.4);
   let om2 = min(4.0 * fr.l2.w * fr.l2c.w, 2.4);
+  let om3 = min(4.0 * fr.l3.w * fr.l3c.w, 2.4);
   var col = vec3f(0.0);
   col += alb / PI * om0 * fr.l0c.rgb * max(dot(N, fr.l0.xyz), 0.0);
   col += alb / PI * om1 * fr.l1c.rgb * max(dot(N, fr.l1.xyz), 0.0);
   col += alb / PI * om2 * fr.l2c.rgb * max(dot(N, fr.l2.xyz), 0.0);
+  col += alb / PI * om3 * fr.l3c.rgb * max(dot(N, fr.l3.xyz), 0.0);
   col += envDiffuse(N) * alb / PI;
 
   let Fenv = F_Schlick(f0, nv);
   col += envSpec(R, rough) * Fenv * ao;
 
   if (cc > 0.001) {
-    let Fc = F_Schlick(vec3f(0.04), nv);
+    let Fc = F_Schlick(vec3f(0.042), nv);
     col += envSpec(R, ccR) * Fc * cc * ao;
   }
   return col;
+}
+
+/* ---------- procedural micro-surface ---------- */
+fn microSurface(lp : vec3f, ln : vec3f, N : vec3f, mtype : f32, roughIn : f32) -> vec4f {
+  // returns (normal.xyz, roughness)
+  var N2 = N;
+  var rough = roughIn;
+  let T = normalize(cross(N, vec3f(0.0, 1.0, 0.0)) + vec3f(1e-5, 0.0, 0.0));
+  let B = cross(N, T);
+  if (mtype > 4.5 && mtype < 5.5) {
+    // brushed / hairline aluminium: long streaks along local x
+    let s1 = vnoise(vec2f(lp.x * 26.0, lp.z * 1400.0)) - 0.5;
+    let s2 = vnoise(vec2f(lp.x * 8.0, lp.z * 420.0)) - 0.5;
+    N2 = normalize(N + B * (s1 * 0.20 + s2 * 0.10));
+    rough = clamp(rough + s1 * 0.06 + 0.02, 0.06, 1.0);
+  } else if (mtype > 5.5 && mtype < 6.5) {
+    // soft-touch resin: fine grain
+    let g = vnoise(vec2f(lp.x, lp.z) * 2600.0);
+    let g2 = vnoise(vec2f(lp.x, lp.z) * 520.0);
+    rough = clamp(rough + (g - 0.5) * 0.22 + (g2 - 0.5) * 0.10, 0.10, 1.0);
+    N2 = normalize(N + (T * (g - 0.5) + B * (g2 - 0.5)) * 0.05);
+  } else if (mtype > 6.5 && mtype < 7.5) {
+    // leather: soft folds
+    let w1 = vnoise(vec2f(lp.x, lp.z) * 34.0 + vec2f(3.0, 1.0)) - 0.5;
+    let w2 = vnoise(vec2f(lp.x, lp.z) * 95.0 + vec2f(11.0, 7.0)) - 0.5;
+    N2 = normalize(N + (T * w1 + B * w2) * 0.10);
+    rough = clamp(rough + w2 * 0.06, 0.34, 1.0);
+  }
+  return vec4f(N2, rough);
 }
 
 /* ---------- main pass ---------- */
@@ -634,11 +694,13 @@ struct VOut {
   return o;
 }
 
-fn plateGroove(lp : vec3f, N : vec3f, V : vec3f, useGroove : bool) -> vec3f {
+fn plateSurface(lp : vec3f, N : vec3f, V : vec3f, useGroove : bool) -> vec3f {
   let e2 = dr.extra2;
   let uv = vec2f((lp.x + e2.x) / (2.0 * e2.x), (lp.z + e2.y) / (2.0 * e2.y));
   let gs = textureSampleLevel(gateTex, gateSmp, uv, 0.0);
-  let lab = textureSampleLevel(labelTex, labelSmp, uv, 0.0).r;
+  let labtex = textureSampleLevel(labelTex, labelSmp, uv, 0.0);
+  let lab = labtex.r;
+  let seam = labtex.g;
 
   let d = gs.r * MAXD;
   let dv = vec2f(gs.g * 2.0 - 1.0, gs.b * 2.0 - 1.0);
@@ -652,36 +714,41 @@ fn plateGroove(lp : vec3f, N : vec3f, V : vec3f, useGroove : bool) -> vec3f {
 
   var slope = 0.0;
   var cav = 0.0;
+  var rim = 0.0;
   if (fr.gate.w > 0.5 && useGroove) {
     let t = clamp((d - hw) / max(bw, 1e-5), 0.0, 1.0);
     slope = sin(t * PI) * (dep / max(bw, 1e-5)) * 0.85;
     cav = 1.0 - sstep(hw * 0.55, hw + bw * 0.30, d);
+    rim = exp(-pow((d - hw - bw * 0.08) / (bw * 0.55), 2.0));
   }
   let Np = normalize(vec3f(-dirn.x * slope, 1.0, -dirn.y * slope));
 
-  // contact shading around the lever boot
-  let lpz = lp.xz - fr.gate2.xy;
-  let ldist = length(lpz);
-  let levAO = mix(0.42, 1.0, sstep(0.0025, 0.030, ldist));
-  let nearGlow = exp(-ldist * ldist / 0.00032);
+  let ldist = length(lp.xz - fr.gate2.xy);
+  let levAO = mix(0.40, 1.0, sstep(0.0025, 0.032, ldist));
+  let nearGlow = exp(-ldist * ldist / 0.00035);
 
-  var rough = dr.pbr.x;
-  // faint machining grain on the plate
-  rough = clamp(rough + sin(lp.x * 700.0 + lp.z * 120.0) * 0.030, 0.03, 1.0);
-  var col = shadePBR(Np, V, dr.base.rgb, rough, dr.pbr.y, dr.pbr.w, 0.07, levAO * mix(1.0, 0.35, cav));
+  var ms = microSurface(lp, vec3f(0.0, 1.0, 0.0), Np, dr.extra.w, dr.pbr.x);
+  var col = shadePBR(ms.xyz, V, dr.base.rgb, ms.w, dr.pbr.y, dr.pbr.w, 0.06, levAO * mix(1.0, 0.32, cav));
 
-  // the slot itself: dark cavity, floor catches a little rim light
-  col *= mix(1.0, 0.085, cav);
-  let floorLit = shadePBR(vec3f(0.0, 1.0, 0.0), V, dr.base.rgb * 0.5, 0.55, 0.0, 0.0, 0.0, 1.0);
+  // slot cavity
+  col *= mix(1.0, 0.075, cav);
+  let floorLit = shadePBR(vec3f(0.0, 1.0, 0.0), V, dr.base.rgb * 0.45, 0.6, 0.0, 0.0, 0.0, 1.0);
   col += floorLit * cav * 0.10;
-  // cyan light bleeding out of the slot near the lever
-  col += vec3f(0.10, 0.62, 0.95) * cav * nearGlow * 0.14;
+  col += vec3f(0.10, 0.62, 0.95) * cav * nearGlow * 0.13;
+  // chamfered rim catching the key light
+  col += dr.extra.rgb * rim * 0.14;
 
-  // engraved labels
+  // panel seam / parting line
+  col = mix(col, col * 0.22 + vec3f(0.018, 0.021, 0.026), seam);
+
+  // engraved label with a soft inner shadow on the light side
   if (dr.base.w > 0.5) {
-    let inkCol = shadePBR(Np, V, dr.extra.rgb, 0.68, 0.0, 0.0, 0.0, 1.0);
-    col = mix(col, inkCol, lab * 0.90);
-    col *= 1.0 - lab * 0.10;
+    let off = vec2f(-0.0035, 0.0035);
+    let lab2 = textureSampleLevel(labelTex, labelSmp, uv + off, 0.0).r;
+    let edge = clamp(lab - lab2, 0.0, 1.0);
+    let inkCol = shadePBR(Np, V, dr.extra.rgb, 0.66, 0.0, 0.0, 0.0, 1.0);
+    col = mix(col, inkCol * 0.92, lab * 0.94);
+    col *= 1.0 - edge * 0.55;
   }
   return col;
 }
@@ -692,31 +759,39 @@ fn plateGroove(lp : vec3f, N : vec3f, V : vec3f, useGroove : bool) -> vec3f {
   if (!ff) { N = -N; }
   let mtype = dr.pbr.z;
   if (dr.extra2.w > 0.5 && i.wpos.y < -0.0005) { discard; }
+
+  var ms = microSurface(i.lpos, i.lnrm, N, mtype, dr.pbr.x);
   var col = vec3f(0.0);
 
-  if (mtype < 0.5) {
-    col = shadePBR(N, V, dr.base.rgb, dr.pbr.x, dr.pbr.y, dr.pbr.w, 0.08, 1.0);
+  if (mtype < 0.5 || (mtype > 3.5 && mtype < 4.5) || (mtype > 4.5 && mtype < 7.5)) {
+    col = shadePBR(ms.xyz, V, dr.base.rgb, ms.w, dr.pbr.y, dr.pbr.w, 0.055, 1.0);
   } else if (mtype < 1.5) {
-    // plate: groove on the up-facing top surface only
     if (i.lnrm.y > 0.9 && i.lpos.y > dr.extra2.z - 0.0008) {
-      col = plateGroove(i.lpos, N, V, dr.base.w < 1.5);
+      col = plateSurface(i.lpos, N, V, dr.base.w < 1.5);
     } else {
-      col = shadePBR(N, V, dr.base.rgb, dr.pbr.x * 1.15, dr.pbr.y, dr.pbr.w * 0.4, 0.10, 0.92);
+      var lab = 0.0;
+      if (dr.base.w > 0.5) {
+        let uv = vec2f((i.lpos.x + dr.extra2.x) / (2.0 * dr.extra2.x), (i.lpos.z + dr.extra2.y) / (2.0 * dr.extra2.y));
+        lab = textureSampleLevel(labelTex, labelSmp, uv, 0.0).r;
+      }
+      col = shadePBR(N, V, dr.base.rgb, dr.pbr.x, dr.pbr.y, dr.pbr.w * 0.4, 0.10, 0.9);
+      if (dr.base.w > 0.5) {
+        let inkC = shadePBR(N, V, dr.extra.rgb, 0.66, 0.0, 0.0, 0.0, 1.0);
+        col = mix(col, inkC, lab * 0.9);
+      }
     }
   } else if (mtype < 2.5) {
-    // knurled / ribbed metal
     let ang = atan2(i.lpos.x, i.lpos.z);
     let rib = sin(ang * 46.0) * 0.42 + sin(ang * 92.0) * 0.12;
     let tang = normalize(cross(N, vec3f(0.0, 1.0, 0.0)) + vec3f(1e-5, 0.0, 0.0));
-    var Nk = normalize(N + tang * rib);
+    let Nk = normalize(N + tang * rib);
     col = shadePBR(Nk, V, dr.base.rgb, dr.pbr.x, dr.pbr.y, dr.pbr.w, 0.09, 1.0);
-  } else {
-    // emissive
+  } else if (mtype < 3.5) {
     let e = dr.extra.rgb * dr.extra.w;
     col = shadePBR(N, V, dr.base.rgb, 0.25, 0.0, 1.0, 0.05, 1.0) * 0.35 + e;
   }
 
-  // atmosphere: a whisper of the backdrop tint on the shadow side
+  // contact occlusion from the backdrop
   col += fr.bgTop.rgb * 0.02;
 
   col *= fr.res.z;
@@ -751,8 +826,8 @@ struct BgOut {
 
   var col = mix(fr.bgBot.rgb, fr.bgTop.rgb, sstep(-0.75, 0.85, dir.y));
   let gd = max(dot(dir, fr.l0.xyz), 0.0);
-  col += fr.l0c.rgb * pow(gd, 16.0) * 0.16 * fr.env.x;
-  col += fr.l2c.rgb * pow(max(dot(dir, fr.l2.xyz), 0.0), 10.0) * 0.10;
+  col += fr.l0c.rgb * pow(gd, 16.0) * 0.13 * fr.env.x;
+  col += fr.l2c.rgb * pow(max(dot(dir, fr.l2.xyz), 0.0), 10.0) * 0.09;
   col *= mix(0.80, 1.0, sstep(-1.0, 0.5, dir.y));
   let vg = 1.0 - fr.env.y * dot(uv * vec2f(0.62, 0.74), uv * vec2f(0.62, 0.74));
   col *= vg;
@@ -763,14 +838,37 @@ struct BgOut {
   outc = dither(outc, i.clip.xy);
   return vec4f(clamp(outc, vec3f(0.0), vec3f(1.0)), 1.0);
 }
+
+/* ---------- soft contact shadow ---------- */
+struct ShOut {
+  @builtin(position) clip : vec4f,
+  @location(0) lp : vec2f,
+};
+
+@vertex fn vsShadow(@builtin(vertex_index) vi : u32, @builtin(instance_index) ii : u32) -> ShOut {
+  var quad = array<vec2f, 6>(vec2f(-1.0,-1.0), vec2f(1.0,-1.0), vec2f(1.0,1.0),
+                             vec2f(-1.0,-1.0), vec2f(1.0,1.0), vec2f(-1.0,1.0));
+  let q = quad[vi];
+  var o : ShOut;
+  let wp = dr.model * vec4f(q.x, 0.0, q.y, 1.0);
+  o.clip = fr.viewProj * wp;
+  o.lp = q;
+  return o;
+}
+
+@fragment fn fsShadow(i : ShOut) -> @location(0) vec4f {
+  let r = length(i.lp);
+  let a = (1.0 - sstep(0.35, 1.0, r)) * 0.62 + (1.0 - sstep(0.0, 0.55, r)) * 0.30;
+  return vec4f(0.0, 0.0, 0.0, clamp(a, 0.0, 0.92));
+}
 `;
 
 /* ===== renderer.js ===== */
 /* ---------- WebGPU renderer ---------- */
-const FRAME_FLOATS = 84;
+const FRAME_FLOATS = 92;
 const DRAW_STRIDE = 64; // floats (256 bytes, dynamic-offset aligned)
 const SAMPLE_COUNT = 4;
-const MAX_DRAWS = 48;
+const MAX_DRAWS = 64;
 
 class GPUViewer {
   constructor(device, ctx, format, adapterInfo){
@@ -798,6 +896,7 @@ class GPUViewer {
 
     this.layout = dev.createPipelineLayout({ bindGroupLayouts:[bgl0, bgl1, bgl2] });
     this.layoutBg = dev.createPipelineLayout({ bindGroupLayouts:[bgl0] });
+    this.layoutShadow = dev.createPipelineLayout({ bindGroupLayouts:[bgl0, bgl1] });
 
     const module = dev.createShaderModule({ code: WGSL });
     const vbufLayout = [
@@ -816,6 +915,18 @@ class GPUViewer {
       layout: this.layoutBg,
       vertex: { module, entryPoint:'vsBg' },
       fragment: { module, entryPoint:'fsBg', targets:[{ format: this.format }] },
+      primitive: { topology:'triangle-list', cullMode:'none' },
+      depthStencil: { format:'depth24plus', depthWriteEnabled:false, depthCompare:'always' },
+      multisample: { count: SAMPLE_COUNT }
+    });
+    this.shadowPipeline = dev.createRenderPipeline({
+      layout: this.layoutShadow,
+      vertex: { module, entryPoint:'vsShadow' },
+      fragment: { module, entryPoint:'fsShadow', targets:[{
+        format: this.format,
+        blend: { color:{ srcFactor:'src-alpha', dstFactor:'one-minus-src-alpha', operation:'add' },
+                 alpha:{ srcFactor:'zero', dstFactor:'one', operation:'add' } }
+      }] },
       primitive: { topology:'triangle-list', cullMode:'none' },
       depthStencil: { format:'depth24plus', depthWriteEnabled:false, depthCompare:'always' },
       multisample: { count: SAMPLE_COUNT }
@@ -890,33 +1001,39 @@ class GPUViewer {
     fd[40]=fs.bgTop[0]; fd[41]=fs.bgTop[1]; fd[42]=fs.bgTop[2]; fd[43]=1.0;
     fd[44]=fs.bgBot[0]; fd[45]=fs.bgBot[1]; fd[46]=fs.bgBot[2]; fd[47]=1.0;
     const L = fs.lights;
-    for (let i=0;i<3;i++){
+    for (let i=0;i<4;i++){
       const o = 48 + i*8;
       fd[o+0]=L[i].dir[0]; fd[o+1]=L[i].dir[1]; fd[o+2]=L[i].dir[2]; fd[o+3]=L[i].au;
       fd[o+4]=L[i].col[0]; fd[o+5]=L[i].col[1]; fd[o+6]=L[i].col[2]; fd[o+7]=L[i].av;
     }
-    fd[72]=fs.gate[0]; fd[73]=fs.gate[1]; fd[74]=fs.gate[2]; fd[75]=fs.gate[3];
-    fd[76]=fs.gate2[0]; fd[77]=fs.gate2[1]; fd[78]=fs.gate2[2]; fd[79]=0;
-    fd[80]=fs.glow; fd[81]=fs.vignette; fd[82]=0; fd[83]=0;
+    fd[80]=fs.gate[0]; fd[81]=fs.gate[1]; fd[82]=fs.gate[2]; fd[83]=fs.gate[3];
+    fd[84]=fs.gate2[0]; fd[85]=fs.gate2[1]; fd[86]=fs.gate2[2]; fd[87]=0;
+    fd[88]=fs.glow; fd[89]=fs.vignette; fd[90]=0; fd[91]=0;
     dev.queue.writeBuffer(this.frameUB, 0, fd);
 
     const draws = fs.draws;
-    const n = Math.min(draws.length, MAX_DRAWS);
+    const shadows = fs.shadows || [];
+    const n = Math.min(draws.length, MAX_DRAWS - 4);
+    const m = Math.min(shadows.length, 4);
     const dd = this.drawData;
     for (let i=0;i<n;i++){
       const o = i*DRAW_STRIDE;
       const d = draws[i];
       dd.set(d.model, o);
       dd.set(M.invert(d.model), o+16);
-      const m = d.mat;
-      dd[o+32]=m.base[0]; dd[o+33]=m.base[1]; dd[o+34]=m.base[2]; dd[o+35]=d.labelMode||0;
-      dd[o+36]=m.rough; dd[o+37]=m.metal; dd[o+38]=m.type; dd[o+39]=m.cc||0;
-      const e = m.extra || [0,0,0,0];
+      const mm = d.mat;
+      dd[o+32]=mm.base[0]; dd[o+33]=mm.base[1]; dd[o+34]=mm.base[2]; dd[o+35]=d.labelMode||0;
+      dd[o+36]=mm.rough; dd[o+37]=mm.metal; dd[o+38]=mm.type; dd[o+39]=mm.cc||0;
+      const e = mm.extra || [0,0,0,0];
       dd[o+40]=e[0]; dd[o+41]=e[1]; dd[o+42]=e[2]; dd[o+43]=e[3];
       const e2 = d.extra2 || [0,0,0,0];
       dd[o+44]=e2[0]; dd[o+45]=e2[1]; dd[o+46]=e2[2]; dd[o+47]=e2[3];
     }
-    dev.queue.writeBuffer(this.drawUB, 0, dd, 0, n*DRAW_STRIDE);
+    for (let i=0;i<m;i++){
+      const o = (n+i)*DRAW_STRIDE;
+      dd.set(shadows[i], o);
+    }
+    dev.queue.writeBuffer(this.drawUB, 0, dd, 0, (n+m)*DRAW_STRIDE);
 
     const enc = dev.createCommandEncoder();
     const pass = enc.beginRenderPass({
@@ -929,6 +1046,14 @@ class GPUViewer {
     pass.setPipeline(this.bgPipeline);
     pass.setBindGroup(0, this.bg0);
     pass.draw(3);
+    if (m){
+      pass.setPipeline(this.shadowPipeline);
+      pass.setBindGroup(0, this.bg0);
+      for (let i=0;i<m;i++){
+        pass.setBindGroup(1, this.bg1, [(n+i)*256]);
+        pass.draw(6);
+      }
+    }
     pass.setPipeline(this.scenePipeline);
     pass.setBindGroup(0, this.bg0);
     pass.setBindGroup(2, this.bg2);
@@ -986,6 +1111,7 @@ uniform vec3 uBgBot;
 uniform vec4 uL0; uniform vec4 uL0c;
 uniform vec4 uL1; uniform vec4 uL1c;
 uniform vec4 uL2; uniform vec4 uL2c;
+uniform vec4 uL3; uniform vec4 uL3c;
 uniform vec4 uGate;
 uniform vec4 uGate2;
 uniform float uGlow;
@@ -1046,6 +1172,7 @@ vec3 envSpec(vec3 dir, float rough){
   col += rectLight(dir, uL0.xyz, uL0.w, uL0c.w, uL0c.rgb, rough);
   col += rectLight(dir, uL1.xyz, uL1.w, uL1c.w, uL1c.rgb, rough);
   col += rectLight(dir, uL2.xyz, uL2.w, uL2c.w, uL2c.rgb, rough);
+  col += rectLight(dir, uL3.xyz, uL3.w, uL3c.w, uL3c.rgb, rough);
   return col;
 }
 vec3 envDiffuse(vec3 n){
@@ -1053,7 +1180,8 @@ vec3 envDiffuse(vec3 n){
   float d0 = max(dot(n, uL0.xyz), 0.0) * min(4.0 * uL0.w * uL0c.w, 2.4);
   float d1 = max(dot(n, uL1.xyz), 0.0) * min(4.0 * uL1.w * uL1c.w, 2.4);
   float d2 = max(dot(n, uL2.xyz), 0.0) * min(4.0 * uL2.w * uL2c.w, 2.4);
-  return hemi + (uL0c.rgb * d0 + uL1c.rgb * d1 + uL2c.rgb * d2) * 0.15;
+  float d3 = max(dot(n, uL3.xyz), 0.0) * min(4.0 * uL3.w * uL3c.w, 2.4);
+  return hemi + (uL0c.rgb * d0 + uL1c.rgb * d1 + uL2c.rgb * d2 + uL3c.rgb * d3) * 0.13;
 }
 vec3 shadePBR(vec3 N, vec3 V, vec3 base, float rough, float metal, float cc, float ccR, float ao){
   vec3 f0 = mix(vec3(0.04), base, metal);
@@ -1063,10 +1191,12 @@ vec3 shadePBR(vec3 N, vec3 V, vec3 base, float rough, float metal, float cc, flo
   float om0 = min(4.0 * uL0.w * uL0c.w, 2.4);
   float om1 = min(4.0 * uL1.w * uL1c.w, 2.4);
   float om2 = min(4.0 * uL2.w * uL2c.w, 2.4);
+  float om3 = min(4.0 * uL3.w * uL3c.w, 2.4);
   vec3 col = vec3(0.0);
   col += alb / PI * om0 * uL0c.rgb * max(dot(N, uL0.xyz), 0.0);
   col += alb / PI * om1 * uL1c.rgb * max(dot(N, uL1.xyz), 0.0);
   col += alb / PI * om2 * uL2c.rgb * max(dot(N, uL2.xyz), 0.0);
+  col += alb / PI * om3 * uL3c.rgb * max(dot(N, uL3.xyz), 0.0);
   col += envDiffuse(N) * alb / PI;
   vec3 Fenv = F_Schlick(f0, nv);
   col += envSpec(R, rough) * Fenv * ao;
@@ -1076,6 +1206,30 @@ vec3 shadePBR(vec3 N, vec3 V, vec3 base, float rough, float metal, float cc, flo
   }
   return col;
 }
+float hash21(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+
+vec3 microSurf(vec3 lp, vec3 N, float mtype, inout float rough){
+  vec3 N2 = N;
+  vec3 T = normalize(cross(N, vec3(0.0,1.0,0.0)) + vec3(1e-5,0.0,0.0));
+  vec3 B = cross(N, T);
+  if (mtype > 4.5 && mtype < 5.5){
+    float s1 = hash21(vec2(lp.x*26.0, lp.z*1400.0)) - 0.5;
+    float s2 = hash21(vec2(lp.x*8.0, lp.z*420.0)) - 0.5;
+    N2 = normalize(N + B * (s1*0.20 + s2*0.10));
+    rough = clamp(rough + s1*0.06 + 0.02, 0.06, 1.0);
+  } else if (mtype > 5.5 && mtype < 6.5){
+    float g = hash21(floor(vec2(lp.x,lp.z)*2600.0));
+    float g2 = hash21(floor(vec2(lp.x,lp.z)*520.0));
+    rough = clamp(rough + (g-0.5)*0.22 + (g2-0.5)*0.10, 0.10, 1.0);
+  } else if (mtype > 6.5 && mtype < 7.5){
+    float w1 = hash21(floor(vec2(lp.x,lp.z)*150.0)) - 0.5;
+    float w2 = hash21(floor(vec2(lp.x,lp.z)*380.0)) - 0.5;
+    N2 = normalize(N + (T*w1 + B*w2) * 0.55);
+    rough = clamp(rough + w2*0.16, 0.30, 1.0);
+  }
+  return N2;
+}
+
 vec3 plateGroove(vec3 lp, vec3 N, vec3 V){
   vec2 uv = vec2((lp.x + uExtra2.x) / (2.0 * uExtra2.x), (lp.z + uExtra2.y) / (2.0 * uExtra2.y));
   vec4 gs = texture(uGateTex, uv);
@@ -1095,8 +1249,9 @@ vec3 plateGroove(vec3 lp, vec3 N, vec3 V){
   float ldist = length(lp.xz - uGate2.xy);
   float levAO = mix(0.42, 1.0, sstep(0.0025, 0.030, ldist));
   float nearGlow = exp(-ldist * ldist / 0.00032);
-  float rough = clamp(uPbr.x + sin(lp.x * 700.0 + lp.z * 120.0) * 0.030, 0.03, 1.0);
-  vec3 col = shadePBR(Np, V, uBase.rgb, rough, uPbr.y, uPbr.w, 0.07, levAO * mix(1.0, 0.35, cav));
+  float rough = uPbr.x;
+  vec3 Nq = microSurf(lp, Np, uExtra.w, rough);
+  vec3 col = shadePBR(Nq, V, uBase.rgb, rough, uPbr.y, uPbr.w, 0.06, levAO * mix(1.0, 0.32, cav));
   col *= mix(1.0, 0.085, cav);
   vec3 floorLit = shadePBR(vec3(0.0, 1.0, 0.0), V, uBase.rgb * 0.5, 0.55, 0.0, 0.0, 0.0, 1.0);
   col += floorLit * cav * 0.10;
@@ -1178,6 +1333,7 @@ uniform vec3 uBgTop;
 uniform vec3 uBgBot;
 uniform vec4 uL0; uniform vec4 uL0c;
 uniform vec4 uL2; uniform vec4 uL2c;
+uniform vec4 uL3; uniform vec4 uL3c;
 uniform float uExposure;
 uniform float uGlow;
 uniform float uVignette;
@@ -1236,7 +1392,7 @@ class GLViewer {
     this.meshes = {};
     this.loc = {};
     const sc = this.sceneProg;
-    const names = ['uViewProj','uModel','uCamPos','uTime','uRes','uExposure','uBgTop','uBgBot','uL0','uL0c','uL1','uL1c','uL2','uL2c','uGate','uGate2','uGlow','uVignette','uBase','uPbr','uExtra','uExtra2','uGateTex','uLabelTex'];
+    const names = ['uViewProj','uModel','uCamPos','uTime','uRes','uExposure','uBgTop','uBgBot','uL0','uL0c','uL1','uL1c','uL2','uL2c','uL3','uL3c','uGate','uGate2','uGlow','uVignette','uBase','uPbr','uExtra','uExtra2','uGateTex','uLabelTex'];
     this.sc = {};
     for (const n of names) this.sc[n] = gl.getUniformLocation(sc, n);
     const bgNames = ['uInvViewProj','uCamPos','uBgTop','uBgBot','uL0','uL0c','uL2','uL2c','uExposure','uGlow','uVignette'];
@@ -1347,7 +1503,7 @@ class GLViewer {
     gl.uniform1f(S.uExposure, fs.exposure);
     gl.uniform3fv(S.uBgTop, fs.bgTop);
     gl.uniform3fv(S.uBgBot, fs.bgBot);
-    for (let i=0;i<3;i++){
+    for (let i=0;i<4;i++){
       const L = fs.lights[i];
       gl.uniform4fv(S['uL'+i], [...L.dir, L.au]);
       gl.uniform4fv(S['uL'+i+'c'], [...L.col, L.av]);
@@ -1390,17 +1546,20 @@ class GLViewer {
 /* ===== shifters.js ===== */
 /* ================= shifter catalogue ================= */
 const MAT = {
-  plate:   { base:[0.070,0.074,0.080], rough:0.44, metal:0.0, type:1, cc:0.45 },
-  metalPl: { base:[0.430,0.440,0.455], rough:0.30, metal:1.0, type:1, cc:0.10 },
-  leather: { base:[0.021,0.021,0.023], rough:0.66, metal:0.0, type:0, cc:0.0 },
-  softpl:  { base:[0.030,0.031,0.034], rough:0.52, metal:0.0, type:0, cc:0.12 },
+  plate:   { base:[0.012,0.013,0.015], rough:0.13, metal:0.0, type:1, cc:0.8 },
+  plateS:  { base:[0.030,0.032,0.035], rough:0.55, metal:0.0, type:1, cc:0.15 },
+  metalPl: { base:[0.320,0.328,0.340], rough:0.34, metal:1.0, type:1, cc:0.10 },
+  leather: { base:[0.024,0.024,0.026], rough:0.70, metal:0.0, type:7, cc:0.05 },
+  softpl:  { base:[0.028,0.029,0.032], rough:0.52, metal:0.0, type:6, cc:0.12 },
   chrome:  { base:[0.560,0.580,0.600], rough:0.13, metal:1.0, type:0, cc:0.0 },
+  piano:   { base:[0.011,0.012,0.014], rough:0.10, metal:0.0, type:4, cc:0.9 },
   darkchr: { base:[0.180,0.185,0.195], rough:0.22, metal:1.0, type:0, cc:0.0 },
   rubber:  { base:[0.014,0.014,0.015], rough:0.82, metal:0.0, type:0, cc:0.0 },
   shaft:   { base:[0.400,0.415,0.430], rough:0.18, metal:1.0, type:0, cc:0.0 },
   knobL:   { base:[0.040,0.041,0.044], rough:0.55, metal:0.0, type:0, cc:0.55 },
   knobM:   { base:[0.430,0.445,0.455], rough:0.22, metal:1.0, type:0, cc:0.0 },
   ring:    { base:[0.350,0.360,0.370], rough:0.25, metal:1.0, type:2, cc:0.0 },
+  wheel:   { base:[0.032,0.032,0.034], rough:0.74, metal:0.0, type:0, cc:0.30 },
   led:     { base:[0.02,0.02,0.02], rough:0.3, metal:0, type:3, cc:0, extra:[0.15,0.85,1.0,1.4] },
   ledOff:  { base:[0.02,0.02,0.02], rough:0.3, metal:0, type:3, cc:0, extra:[0.02,0.05,0.06,1.0] },
   button:  { base:[0.045,0.047,0.050], rough:0.38, metal:0.0, type:1, cc:0.6 },
@@ -1443,16 +1602,24 @@ function knobProfileGrip(r, h){
 }
 
 /* draw a lever between pivot and tip (knob centre at tip) */
-function leverDraws(meshes, pivot, tip, matShaft, matKnob, knobMeshName){
+function leverDraws(meshes, pivot, tip, matShaft, matKnob, knobMeshName, bootName){
   const d = v3sub(tip, pivot);
   const L = v3len(d);
   const dir = v3norm(d);
   const Rm = rotFromUp(dir);
   const model = M.mul(M.translate(pivot[0],pivot[1],pivot[2]), Rm);
-  return [
+  const out = [
     dsh('shaft', model, matShaft, { extra2:[0,0,0,1] }),
     dsh(knobMeshName || 'knob', M.mul(model, M.translate(0, L - 0.016, 0)), matKnob, { extra2:[0,0,0,1] }),
   ];
+  if (bootName && meshes[bootName]){
+    const tilt = v3norm(v3add(v3mul(dir, 0.5), [0, 0.5, 0]));
+    out.push(dsh(bootName, M.mul(M.translate(tip[0], 0, tip[2]), rotFromUp(tilt)), MAT.leather));
+  }
+  return out;
+}
+function bootMeshFor(){
+  return buildLatheY([[0.040,0],[0.036,0.005],[0.028,0.014],[0.019,0.026],[0.014,0.034],[0.0125,0.038]], 40);
 }
 
 /* ---- gate path helpers ---- */
@@ -1503,14 +1670,16 @@ const SHIFTERS = [];
       'Pから出すときはノブ横のロックボタンを押す（この体験ではタップ）。'
     ],
     adopt:'国産ATで長く主流だった方式',
+    maker:'トヨタ・日産ほか国産AT', tagline:'一直線のゲートで、位置が手の感触で分かる',
     note:'見ずに操作すると、1つ行き過ぎて N と D を間違えやすい。',
     plate:{hx,hz}, gate:{hw:0.0060, bevel:0.0040, depth:0.0055, enabled:1},
     runs, stops, home:{x:0,z:0.062}, behavior:'stay', mode:'gate',
-    cam:{ target:[0,0.020,0.000], dir:[0.0,0.60,0.80], fit:[0.145,0.115] },
+    interactY:0.075, cam:{ target:[0,0.020,0.000], dir:[0.0,0.66,0.75], fit:[0.145,0.115] },
     build(){
-      const { meshes, parts } = makePlate(hx, hz, hy, 0.016, MAT.plate, labels);
+      const { meshes, parts } = makePlate(hx, hz, hy, 0.016, MAT.plate, labels, 0);
       meshes.knob = knobMesh(knobProfileGrip(0.0190, 0.046), 40);
       meshes.shaft = leverMesh(0.278, 0.0075, 0.0062, 0.013);
+      meshes.boot = bootMeshFor();
       meshes.lock = buildLatheY([[0,0],[0.0062,0],[0.0062,0.004],[0.0048,0.0062],[0,0.0068]], 20);
       // a soft leather skirt around the gate
       return { meshes, parts, labels,
@@ -1566,14 +1735,16 @@ const SHIFTERS = [];
       'レバーは各ポジションで固定される（ロックボタンは不要）。'
     ],
     adopt:'メルセデス・ベンツ系（特許切れ後に他社にも広がった）',
+    maker:'メルセデス・ベンツ系', tagline:'ジグザグの段差で誤操作を防ぐ',
     note:'横の動き1回で、ブラインド操作の確実さが変わる。',
     plate:{hx,hz}, gate:{hw:0.0060, bevel:0.0042, depth:0.0055, enabled:1},
     runs, stops, home:{x:0,z:0.064}, behavior:'stay', mode:'gate',
-    cam:{ target:[0,0.020,0.000], dir:[0.0,0.60,0.80], fit:[0.145,0.115] },
+    interactY:0.075, cam:{ target:[0,0.020,0.000], dir:[0.0,0.66,0.75], fit:[0.145,0.115] },
     build(){
-      const { meshes, parts } = makePlate(hx, hz, hy, 0.016, MAT.plate, labels);
+      const { meshes, parts } = makePlate(hx, hz, hy, 0.016, MAT.plate, labels, 0);
       meshes.knob = knobMesh(knobProfileGrip(0.0185, 0.044), 40);
       meshes.shaft = leverMesh(0.278, 0.0075, 0.0062, 0);
+      meshes.boot = bootMeshFor();
       meshes.collar = buildLatheY([[0.0085,0],[0.0105,0.002],[0.0105,0.0045],[0.0085,0.0055]], 24);
       return { meshes, parts, labels,
         dynamic:(st)=>{
@@ -1621,12 +1792,13 @@ const SHIFTERS = [];
       'P はレバーではなく、横にあるボタンで入れる。'
     ],
     adopt:'トヨタのハイブリッド（2003年の2代目プリウスでトヨタ車初）',
+    maker:'トヨタ（2代目プリウス 2003年がトヨタ車初）', tagline:'操作後にバネでホームへ戻る小型レバー',
     note:'レバーが戻るので、今どのポジションかは表示で確認する方式。',
     plate:{hx,hz}, gate:{hw:0.0045, bevel:0.0030, depth:0.0040, enabled:1},
     runs, stops, home, behavior:'return', mode:'gate', interactY:0.0235,
     cam:{ target:[0.004,0.030,0.002], dir:[0.0,0.58,0.81], fit:[0.10,0.085] },
     build(){
-      const { meshes, parts } = makePlate(hx, hz, hy, 0.014, MAT.softpl, labels);
+      const { meshes, parts } = makePlate(hx, hz, hy, 0.014, MAT.plateS, labels, 6);
       // raised pod around the lever (meshes bake their world offset so the gate texture lines up)
       const podM = new MeshBuf();
       podM.addMesh(buildSlab(0.055, 0.042, 0.012, 0.016, 0.003, 14), M.translate(0.004, 0.004, 0));
@@ -1635,7 +1807,7 @@ const SHIFTERS = [];
       const podTopM = new MeshBuf();
       podTopM.addMesh(buildSlab(0.053, 0.040, 0.0026, 0.015, 0.0012, 14), M.translate(0.004, 0.018, 0));
       meshes.podTop = podTopM.build();
-      parts.push(dsh('podTop', M.ident(), MAT.plate, { extra:[0.66,0.71,0.76,1], extra2:[hx,hz,0.0206,0], labelMode:1 }));
+      parts.push(dsh('podTop', M.ident(), MAT.plate, { extra:[0.82,0.87,0.92,0], extra2:[hx,hz,0.0206,0], labelMode:1 }));
       const podBotM = new MeshBuf();
       podBotM.addMesh(buildSlab(0.0535, 0.0405, 0.0022, 0.015, 0.0010, 14), M.translate(0.004, 0.0150, 0));
       meshes.podBot = podBotM.build();
@@ -1644,7 +1816,7 @@ const SHIFTERS = [];
       const pbtnM = new MeshBuf();
       pbtnM.addMesh(buildLatheY([[0,0],[0.0115,0],[0.0125,0.0015],[0.0125,0.005],[0.0108,0.0068],[0,0.0074]], 32), M.translate(-0.044, 0.0, -0.032));
       meshes.pbtn = pbtnM.build();
-      parts.push(dsh('pbtn', M.translate(0, 0.0206, 0), MAT.button, { extra:[0.85,0.89,0.93,1], extra2:[hx,hz,0.0074,0], labelMode:2 }));
+      parts.push(dsh('pbtn', M.translate(0, 0.0206, 0), MAT.button, { extra:[0.85,0.89,0.93,0], extra2:[hx,hz,0.0074,0], labelMode:2 }));
       const prngM = new MeshBuf();
       prngM.addMesh(buildLatheY([[0.0130,0],[0.0146,0.0008],[0.0146,0.0030],[0.0130,0.0038]], 32), M.translate(-0.044, 0.0, -0.032));
       meshes.prng = prngM.build();
@@ -1676,39 +1848,47 @@ const SHIFTERS = [];
       'P はレバー先端のボタンで入れる。'
     ],
     adopt:'メルセデス・ベンツ（現在の主流）、テスラも同方式',
+    maker:'メルセデス・ベンツ（テスラも同方式）', tagline:'ハンドルから手を離さず上下でR/N/D',
     note:'ハンドルから手を離さずに操作できるのが最大の利点。',
     plate:null, gate:{hw:0.005, bevel:0.003, depth:0.004, enabled:0},
     runs:null, stops:[{id:'P'},{id:'R'},{id:'N'},{id:'D'}], behavior:'return', mode:'screen', axis:'y',
-    cam:{ target:[0.010,0.070,0.020], dir:[0.18,0.30,0.94], fit:[0.145,0.135],
-          frameBox:[[-0.045,0.020,-0.075],[0.135,0.150,0.105]] },
+    cam:{ target:[0.055,0.070,0.010], dir:[0.26,0.30,0.92],
+          frameBox:[[-0.058,0.008,-0.075],[0.148,0.150,0.100]] },
     build(){
       const meshes = {}, parts = [];
-      // column shroud
-      meshes.col = buildSlab(0.042, 0.040, 0.038, 0.012, 0.008, 16);
-      const colM = M.mul(M.translate(0.0, 0.035, -0.070), M.rotX(-0.30));
-      parts.push(dsh('col', colM, MAT.softpl));
-      meshes.colCollar = buildLatheY([[0.040,0.0],[0.045,0.004],[0.045,0.016],[0.040,0.020]], 32);
-      parts.push(dsh('colCollar', M.mul(M.mul(M.translate(0.0,0.035,-0.070), M.rotX(-0.30)), M.translate(0,0.030,0)), MAT.darkchr));
-      // wheel
-      meshes.rim = buildTorus(0.165, 0.0125, -Math.PI*0.92, Math.PI*0.20, 64, 14);
-      const wheelM = M.mul(M.translate(0.0, 0.105, 0.020), M.rotX(1.16));
-      parts.push(dsh('rim', wheelM, MAT.leather));
-      meshes.spoke = buildSlab(0.070, 0.012, 0.008, 0.006, 0.003, 10);
-      parts.push(dsh('spoke', M.mul(M.mul(M.translate(0,0.105,0.020), M.rotX(1.16)), M.mul(M.translate(-0.072,-0.030,0.0), M.rotZ(0.55))), MAT.darkchr));
-      parts.push(dsh('spoke', M.mul(M.mul(M.translate(0,0.105,0.020), M.rotX(1.16)), M.mul(M.translate( 0.072,-0.030,0.0), M.rotZ(-0.55))), MAT.darkchr));
-      meshes.hub = buildSlab(0.036, 0.032, 0.012, 0.014, 0.006, 12);
-      parts.push(dsh('hub', M.mul(M.translate(0,0.105,0.020), M.rotX(1.16)), MAT.softpl));
-      // lever
-      meshes.stalk = buildCylinderY(0.0072, 0.0082, 0.0, 0.086, 20);
-      meshes.tipbtn = buildLatheY([[0,0],[0.0088,0],[0.0095,0.0012],[0.0095,0.0060],[0.0082,0.0076],[0,0.0082]], 24);
-      meshes.tipring = buildLatheY([[0.0096,0],[0.0106,0.0008],[0.0106,0.0026],[0.0096,0.0034]], 24);
-      const base = [0.022, 0.081, 0.012];
+      const hubP = [0, 0.074, 0.020];
+      const wN = v3norm([0, 0.42, 0.91]);            // wheel face normal (towards the driver)
+      const wR = rotFromUp(wN);
+      const wM = M.mul(M.translate(hubP[0],hubP[1],hubP[2]), wR);
+      const axle0 = v3sub(hubP, v3mul(wN, 0.205));   // shroud root, down behind the dash
+      const axleM = M.mul(M.translate(axle0[0],axle0[1],axle0[2]), wR);
+
+      // steering column shroud
+      meshes.shroud = buildCylinderY(0.031, 0.037, 0.0, 0.200, 32);
+      parts.push(dsh('shroud', axleM, MAT.softpl));
+      meshes.collar = buildLatheY([[0.037,0],[0.041,0.004],[0.041,0.018],[0.037,0.022]], 36);
+      parts.push(dsh('collar', M.mul(axleM, M.translate(0,0.198,0)), MAT.darkchr));
+
+      // wheel hub + rim + spokes
+      meshes.hub = buildCylinderY(0.042, 0.038, -0.012, 0.014, 36);
+      parts.push(dsh('hub', wM, MAT.softpl));
+      meshes.rim = buildTorus(0.152, 0.0125, -0.26*Math.PI, 1.26*Math.PI, 72, 14);
+      parts.push(dsh('rim', wM, MAT.wheel));
+      meshes.spoke = buildSlab(0.062, 0.011, 0.006, 0.006, 0.003, 10);
+      parts.push(dsh('spoke', M.mul(wM, M.mul(M.translate(0.068,0,0.012), M.rotY(0.10))), MAT.darkchr));
+      parts.push(dsh('spoke', M.mul(wM, M.mul(M.translate(-0.068,0,0.012), M.rotY(-0.10))), MAT.darkchr));
+
+      // shifter stalk on the right of the column, tip = P button
+      meshes.stalk = buildCylinderY(0.0070, 0.0082, 0.0, 0.084, 20);
+      meshes.tipbtn = buildLatheY([[0,0],[0.0092,0],[0.0100,0.0014],[0.0100,0.0058],[0.0084,0.0076],[0,0.0084]], 26);
+      meshes.tipring = buildLatheY([[0.0100,0],[0.0112,0.0010],[0.0112,0.0030],[0.0100,0.0040]], 26);
+      const base = [0.030, 0.070, 0.016];
+      const dirOf = (t)=> v3norm([0.60, 0.34 - t*0.70, 0.72]);
       return { meshes, parts, labels:[],
         dynamic:(st)=>{
-          const t = st.t; // -1 R .. +1 D
-          const dir = v3norm([0.58, 0.34 - t*0.66, 0.74]);
+          const t = st.t;
+          const dir = dirOf(t);
           const L = 0.086;
-          const tip = [base[0]+dir[0]*L, base[1]+dir[1]*L, base[2]+dir[2]*L];
           const Rm = rotFromUp(dir);
           const model = M.mul(M.translate(base[0],base[1],base[2]), Rm);
           return [
@@ -1718,8 +1898,7 @@ const SHIFTERS = [];
           ];
         },
         hits:(st)=>{
-          const t = st.t;
-          const dir = v3norm([0.58, 0.34 - t*0.66, 0.74]);
+          const dir = dirOf(st.t);
           const L = 0.086;
           return [{ id:'P', p:[base[0]+dir[0]*L, base[1]+dir[1]*L+0.004, base[2]+dir[2]*L], r:0.024 }];
         }
@@ -1755,12 +1934,13 @@ const SHIFTERS = [];
       'エンジンをかけるとダイヤルがコンソールからせり上がってくる。'
     ],
     adopt:'ジャガー／ランドローバー系（2008年のジャガーXFが初搭載）',
+    maker:'ジャガー／ランドローバー（2008年XFが初）', tagline:'回して選ぶ、押し込んでS',
     note:'レバーがないぶん、コンソールを広く使える。',
     plate:{hx,hz}, gate:{hw:0.0035, bevel:0.0025, depth:0.0035, enabled:1},
     runs:null, stops, home:null, behavior:'stay', mode:'rotate',
     cam:{ target:[0,0.028,0.000], dir:[0.0,0.66,0.75], fit:[0.115,0.10] },
     build(){
-      const { meshes, parts } = makePlate(hx, hz, hy, 0.016, MAT.plate, labels);
+      const { meshes, parts } = makePlate(hx, hz, hy, 0.016, MAT.plate, labels, 0);
       meshes.dial = buildLatheY([
         [0.034,0.000],[0.038,0.0006],[0.040,0.004],[0.040,0.013],
         [0.037,0.017],[0.030,0.0185],[0.0,0.019]], 64);
@@ -1807,12 +1987,13 @@ const SHIFTERS = [];
       'P は駐車専用の独立したスイッチという位置づけ。'
     ],
     adopt:'ホンダ（エレクトリックギアセレクター、2015年の5代目レジェンドで初採用）',
+    maker:'ホンダ（2015年5代目レジェンドが初）', tagline:'押すだけ、Rだけ下へスライド',
     note:'押すだけなので迷わない。ただし目で見て押す必要がある。',
     plate:{hx,hz}, gate:{hw:0.003, bevel:0.002, depth:0.003, enabled:0},
     runs:null, stops:defs.map(d=>({id:d.id, x:0, z:d.z})), home:null, behavior:'buttons', mode:'buttons',
-    cam:{ target:[0,0.024,0.008], dir:[0.0,0.62,0.78], fit:[0.10,0.13] },
+    cam:{ target:[0,0.024,0.008], dir:[0.0,0.68,0.73], fit:[0.10,0.13] },
     build(){
-      const { meshes, parts } = makePlate(hx, hz, hy, 0.016, MAT.plate, labels);
+      const { meshes, parts } = makePlate(hx, hz, hy, 0.016, MAT.plateS, labels, 6);
       meshes.btnShape = buildLatheY([[0,0],[0.0155,0],[0.0165,0.0016],[0.0165,0.0060],[0.0150,0.0082],[0.0100,0.0090],[0,0.0092]], 40);
       meshes.btnRing = buildLatheY([[0.0172,0],[0.0192,0.0010],[0.0192,0.0032],[0.0172,0.0042]], 40);
       meshes.slot = buildSlab(0.006, 0.030, 0.0012, 0.003, 0.0006, 10);
@@ -1832,7 +2013,7 @@ const SHIFTERS = [];
             const pressed = (st.posId === dd.id) || (st.pressedKey === dd.id);
             const y = pressed ? 0.0030 : 0.0052;
             out.push(dsh('btn'+dd.id, M.translate(0, y, 0), pressed ? matWith(MAT.button,{base:[0.070,0.075,0.080]}) : MAT.button,
-              { extra:[0.88,0.92,0.96,1], extra2:[hx,hz,0.0092,0], labelMode:2 }));
+              { extra:[0.88,0.92,0.96,0], extra2:[hx,hz,0.0092,0], labelMode:2 }));
           }
           return out;
         },
@@ -1847,26 +2028,25 @@ const SHIFTERS = [];
   const hx=0.118, hz=0.096, hy=0.020;
   const cols = [-0.045, 0, 0.045];
   const stops = [
-    {id:'1', x:-0.045, z:-0.046},{id:'2', x:-0.045, z:0.046},
-    {id:'3', x: 0.000, z:-0.046},{id:'4', x: 0.000, z:0.046},
-    {id:'5', x: 0.045, z:-0.046},{id:'6', x: 0.045, z:0.046},
-    {id:'R', x:-0.090, z:-0.046},
+    {id:'1', x:-0.045, z:-0.042},{id:'2', x:-0.045, z:0.042},
+    {id:'3', x: 0.000, z:-0.042},{id:'4', x: 0.000, z:0.042},
+    {id:'5', x: 0.045, z:-0.042},{id:'6', x: 0.045, z:0.042},
+    {id:'R', x:-0.090, z:-0.042},
     {id:'N', x: 0.000, z:0.000},
   ];
   const runs = [
-    [[-0.045,-0.064],[-0.045,0.064]],
-    [[ 0.000,-0.064],[ 0.000,0.064]],
-    [[ 0.045,-0.064],[ 0.045,0.064]],
+    [[-0.045,-0.050],[-0.045,0.050]],
+    [[ 0.000,-0.050],[ 0.000,0.050]],
+    [[ 0.045,-0.050],[ 0.045,0.050]],
     [[-0.045,0.000],[0.045,0.000]],
-    [[-0.090,-0.046],[-0.045,-0.046]],
+    [[-0.090,-0.042],[-0.045,-0.042]],
   ];
   const labels = [
-    {t:'1', x:-0.045, z:-0.072, s:0.014},{t:'2', x:-0.045, z: 0.074, s:0.014},
-    {t:'3', x: 0.000, z:-0.072, s:0.014},{t:'4', x: 0.000, z: 0.074, s:0.014},
-    {t:'5', x: 0.045, z:-0.072, s:0.014},{t:'6', x: 0.045, z: 0.074, s:0.014},
-    {t:'R', x:-0.090, z:-0.072, s:0.014},
-    {t:'N', x: 0.062, z: 0.004, s:0.010, c:[150,160,168]},
-    {t:'6MT', x:0.090, z:-0.072, s:0.007, c:[150,160,168]},
+    {t:'1', x:-0.045, z:-0.068, s:0.012},{t:'2', x:-0.045, z: 0.070, s:0.012},
+    {t:'3', x: 0.000, z:-0.068, s:0.012},{t:'4', x: 0.000, z: 0.070, s:0.012},
+    {t:'5', x: 0.045, z:-0.068, s:0.012},{t:'6', x: 0.045, z: 0.070, s:0.012},
+    {t:'R', x:-0.090, z:-0.068, s:0.012},
+    {t:'N', x: 0.066, z: 0.004, s:0.009, c:[150,160,168]},
   ];
   SHIFTERS.push({
     id:'mt6', name:'MT 6速 Hパターン', en:'H-PATTERN 6MT', tags:['MT'],
@@ -1877,14 +2057,16 @@ const SHIFTERS = [];
       'この体験ではクラッチペダルは扱わず、レバーの動きだけを見る。'
     ],
     adopt:'MT車の標準（6速）',
+    maker:'MT車の標準', tagline:'H字の溝が全ギアをつなぐ',
     note:'溝が全部つながっているので、狙ったギアへ一発で入る。',
     plate:{hx,hz}, gate:{hw:0.0055, bevel:0.0042, depth:0.0050, enabled:1},
     runs, stops, home:{x:0,z:0}, behavior:'stay', mode:'gate',
-    cam:{ target:[0,0.022,0.000], dir:[0.0,0.62,0.78], fit:[0.155,0.12] },
+    interactY:0.078, cam:{ target:[0,0.022,0.000], dir:[0.0,0.68,0.73], fit:[0.155,0.12] },
     build(){
-      const { meshes, parts } = makePlate(hx, hz, hy, 0.016, MAT.plate, labels);
+      const { meshes, parts } = makePlate(hx, hz, hy, 0.016, MAT.plateS, labels, 6);
       meshes.knob = knobMesh(knobProfileBall(0.0205), 40);
       meshes.shaft = leverMesh(0.284, 0.0080, 0.0068, 0.014);
+      meshes.boot = bootMeshFor();
       meshes.collar = buildLatheY([[0.014,0],[0.017,0.002],[0.017,0.005],[0.014,0.0062]], 28);
       return { meshes, parts, labels,
         dynamic:(st)=>{
@@ -1906,21 +2088,21 @@ const SHIFTERS = [];
 (function(){
   const hx=0.104, hz=0.082, hy=0.006;
   const stops = [
-    {id:'1', x:-0.042, z:-0.050},{id:'2', x:-0.042, z:0.050},
-    {id:'3', x: 0.000, z:-0.050},{id:'4', x: 0.000, z:0.050},
-    {id:'5', x: 0.042, z:-0.050},{id:'R', x: 0.042, z:0.050},
+    {id:'1', x:-0.042, z:-0.044},{id:'2', x:-0.042, z:0.044},
+    {id:'3', x: 0.000, z:-0.044},{id:'4', x: 0.000, z:0.044},
+    {id:'5', x: 0.042, z:-0.044},{id:'R', x: 0.042, z:0.044},
     {id:'N', x: 0.000, z:0.000},
   ];
   const runs = [
-    [[-0.042,-0.062],[-0.042,0.062]],
-    [[ 0.000,-0.062],[ 0.000,0.062]],
-    [[ 0.042,-0.062],[ 0.042,0.062]],
+    [[-0.042,-0.050],[-0.042,0.050]],
+    [[ 0.000,-0.050],[ 0.000,0.050]],
+    [[ 0.042,-0.050],[ 0.042,0.050]],
     [[-0.042,0.000],[0.042,0.000]],
   ];
   const labels = [
-    {t:'1', x:-0.042, z:-0.070, s:0.013},{t:'2', x:-0.042, z: 0.070, s:0.013},
-    {t:'3', x: 0.000, z:-0.070, s:0.013},{t:'4', x: 0.000, z: 0.070, s:0.013},
-    {t:'5', x: 0.042, z:-0.070, s:0.013},{t:'R', x: 0.042, z: 0.070, s:0.013},
+    {t:'1', x:-0.042, z:-0.066, s:0.011},{t:'2', x:-0.042, z: 0.066, s:0.011},
+    {t:'3', x: 0.000, z:-0.066, s:0.011},{t:'4', x: 0.000, z: 0.066, s:0.011},
+    {t:'5', x: 0.042, z:-0.066, s:0.011},{t:'R', x: 0.042, z: 0.066, s:0.011},
   ];
   SHIFTERS.push({
     id:'metal', name:'金属ゲートMT', en:'OPEN GATE', tags:['MT','輸入車'],
@@ -1931,10 +2113,11 @@ const SHIFTERS = [];
       '金属どうしが当たる、硬いクリック音がする。'
     ],
     adopt:'フェラーリ／ランボルギーニなどのスーパーカーの代表例（開放式ゲート）',
+    maker:'フェラーリ／ランボルギーニ系', tagline:'金属板を切り抜いた開放式ゲート',
     note:'見た目も操作音も機構の一部。ガラス越しに見える部品だった。',
     plate:{hx,hz}, gate:{hw:0.0046, bevel:0.0016, depth:0.0060, enabled:1},
     runs, stops, home:{x:0,z:0}, behavior:'stay', mode:'gate', metal:true,
-    cam:{ target:[0,0.030,0.000], dir:[0.0,0.60,0.80], fit:[0.145,0.11] },
+    interactY:0.082, cam:{ target:[0,0.030,0.000], dir:[0.0,0.66,0.75], fit:[0.145,0.11] },
     build(){
       const meshes = {}, parts = [];
       // leather console under the metal gate plate
@@ -1942,7 +2125,7 @@ const SHIFTERS = [];
       parts.push(dsh('base', M.translate(0,-0.020,0), MAT.leather));
       // the metal plate itself
       meshes.plate = buildSlab(hx, hz, hy, 0.010, 0.0025, 20);
-      parts.push(dsh('plate', M.translate(0, -hy, 0), matWith(MAT.metalPl,{type:1}), { extra:[0.30,0.30,0.32,1], extra2:[hx,hz,hy,0], labelMode:1 }));
+      parts.push(dsh('plate', M.translate(0, -hy, 0), matWith(MAT.metalPl,{type:1}), { extra:[0.035,0.035,0.040,5], extra2:[hx,hz,hy,0], labelMode:1 }));
       // raised lip around the plate
       meshes.lip = buildSlab(hx+0.004, hz+0.004, 0.0035, 0.012, 0.0015, 20);
       parts.push(dsh('lip', M.translate(0,-0.0075,0), MAT.darkchr));
@@ -1979,12 +2162,13 @@ const SHIFTERS = [];
       '前へ倒すとダウン、手前へ引くとアップ（この体験での割り当て）。'
     ],
     adopt:'レーシングカー、バイクのシフト（シーケンシャルミッション）',
+    maker:'レーシングカー／バイク', tagline:'前後1回で1速ずつ',
     note:'失敗しない代わりに、飛ばして選ぶことはできない。',
     plate:{hx,hz}, gate:{hw:0.0055, bevel:0.0035, depth:0.0060, enabled:1},
     runs, stops:[], home:{x:0,z:0}, behavior:'sequential', mode:'gate',
-    cam:{ target:[0,0.026,0.000], dir:[0.0,0.60,0.80], fit:[0.10,0.115] },
+    interactY:0.07, cam:{ target:[0,0.026,0.000], dir:[0.0,0.66,0.75], fit:[0.10,0.115] },
     build(){
-      const { meshes, parts } = makePlate(hx, hz, hy, 0.016, MAT.plate, labels);
+      const { meshes, parts } = makePlate(hx, hz, hy, 0.016, MAT.plateS, labels, 6);
       meshes.knob = ribbedGrip(0.0165, 0.0, 0.050, 8);
       meshes.shaft = leverMesh(0.266, 0.0075, 0.0065, 0.014);
       return { meshes, parts, labels,
@@ -2012,6 +2196,7 @@ const SHIFTERS = [];
       'R はハンドル中央のスイッチ。'
     ],
     adopt:'DCT／スポーツATの代表例',
+    maker:'レクサスLFAなどスーパーカー系（代表例）', tagline:'パドルでD、Rは専用スイッチ',
     note:'両手で操作でき、ハンドル操作と同時にギアを変えられる。',
     plate:null, gate:{hw:0.004, bevel:0.003, depth:0.004, enabled:0},
     runs:null, stops:[], home:null, behavior:'paddle', mode:'paddle',
@@ -2021,14 +2206,15 @@ const SHIFTERS = [];
       const meshes = {}, parts = [];
       meshes.rim = buildTorus(0.150, 0.0135, -Math.PI*0.95, Math.PI*0.22, 64, 14);
       const wheelM = M.mul(M.translate(0, 0.080, 0.005), M.rotX(1.20));
-      parts.push(dsh('rim', wheelM, MAT.leather));
-      meshes.hub = buildSlab(0.040, 0.030, 0.016, 0.014, 0.006, 12);
+      parts.push(dsh('rim', wheelM, MAT.wheel));
+      meshes.hub = buildCylinderY(0.040, 0.034, -0.012, 0.014, 36);
       parts.push(dsh('hub', M.mul(M.translate(0,0.080,0.005), M.rotX(1.20)), MAT.softpl));
-      meshes.spoke = buildSlab(0.070, 0.012, 0.009, 0.006, 0.004, 10);
-      parts.push(dsh('spoke', M.mul(M.mul(M.translate(0,0.080,0.005), M.rotX(1.20)), M.mul(M.translate(-0.065,0.045,0), M.rotZ(1.05))), MAT.darkchr));
-      parts.push(dsh('spoke', M.mul(M.mul(M.translate(0,0.080,0.005), M.rotX(1.20)), M.mul(M.translate( 0.065,0.045,0), M.rotZ(-1.05))), MAT.darkchr));
+      meshes.spoke = buildSlab(0.062, 0.012, 0.007, 0.006, 0.003, 10);
+      parts.push(dsh('spoke', M.mul(M.mul(M.translate(0,0.080,0.005), M.rotX(1.20)), M.translate(-0.075,0,0)), MAT.darkchr));
+      parts.push(dsh('spoke', M.mul(M.mul(M.translate(0,0.080,0.005), M.rotX(1.20)), M.translate( 0.075,0,0)), MAT.darkchr));
+      parts.push(dsh('spoke', M.mul(M.mul(M.translate(0,0.080,0.005), M.rotX(1.20)), M.mul(M.translate(0,-0.070,0), M.rotZ(Math.PI/2))), MAT.darkchr));
       meshes.paddle = buildSlab(0.016, 0.030, 0.0055, 0.008, 0.003, 10);
-      meshes.rbtn = buildLatheY([[0,0],[0.0085,0],[0.0092,0.0012],[0.0092,0.0040],[0,0.0046]], 24);
+      meshes.rbtn = buildLatheY([[0,0],[0.0105,0],[0.0115,0.0014],[0.0115,0.0046],[0,0.0054]], 26);
       // paddles sit behind the rim at 3 and 9 o'clock
       const wm = M.mul(M.translate(0,0.080,0.005), M.rotX(1.20));
       const pmL = M.mul(wm, M.mul(M.mul(M.translate(-0.112, 0.004, -0.026), M.rotZ(0.22)), M.rotX(0.18)));
@@ -2055,10 +2241,128 @@ const SHIFTERS = [];
   });
 })();
 
+/* ---------- 11. Mazda electric shift (逆L字) ---------- */
+(function(){
+  const hx=0.096, hz=0.086, hy=0.021;
+  const stops = [
+    {id:'R', x:0.000, z:-0.040},
+    {id:'N', x:0.000, z: 0.000},
+    {id:'D', x:0.000, z: 0.034},
+    {id:'P', x:0.062, z: 0.034},
+  ];
+  const runs = [
+    [[0.000,-0.050],[0.000,0.044]],
+    [[0.000,0.034],[0.070,0.034]],
+  ];
+  const labels = [
+    {t:'R', x:-0.030, z:-0.040, s:0.015},
+    {t:'N', x:-0.030, z: 0.000, s:0.013},
+    {t:'D', x:-0.030, z: 0.034, s:0.015},
+    {t:'P', x: 0.076, z: 0.050, s:0.015},
+    {t:'PUSH', x:0.044, z: 0.012, s:0.0055, c:[150,160,168]},
+  ];
+  SHIFTERS.push({
+    id:'mazda', name:'マツダ エレキシフト', en:'MAZDA E-SHIFT', tags:['AT','電子制御'],
+    keys:'まつだ マツダ えれきしふと エレキシフト mx30 cx60 逆L字 ぎゃくえるじ 横スライド 電子制御 電制',
+    how:[
+      'R と D は前後に動かして選ぶ。レバーはその位置に残る。',
+      'P に入れるときは、レバーを横へスライドさせる。走行用と駐車で操作の向きを変えている。',
+      '押しボタンではなく大きなレバーのまま、中身は電気信号（シフトバイワイヤ）。'
+    ],
+    adopt:'マツダ「エレキシフト」（MX-30で初採用、CX-60などにも展開）',
+    maker:'マツダ',
+    tagline:'逆L字。Pだけ横スライドで誤操作を防ぐ',
+    note:'走行ポジションとPで操作の向きを変えるのが特徴。',
+    plate:{hx,hz}, gate:{hw:0.0060, bevel:0.0040, depth:0.0056, enabled:1},
+    runs, stops, home:{x:0,z:0.034}, behavior:'stay', mode:'gate',
+    interactY:0.072, cam:{ target:[0,0.030,0.000], dir:[0.0,0.66,0.75], fit:[0.14,0.11] },
+    build(){
+      const { meshes, parts } = makePlate(hx, hz, hy, 0.018, MAT.plate, labels, 0);
+      meshes.knob = knobMesh(knobProfileGrip(0.0235, 0.052), 44);
+      meshes.shaft = leverMesh(0.272, 0.0090, 0.0072, 0.016);
+      meshes.boot = bootMeshFor();
+      meshes.collar = buildLatheY([[0.017,0],[0.020,0.002],[0.020,0.005],[0.017,0.0062]], 30);
+      return { meshes, parts, labels,
+        dynamic:(st)=>{
+          const pivot=[0,-0.200,0];
+          const tip=[st.cur.x,0,st.cur.z];
+          const dir=v3norm(v3sub(tip,pivot));
+          const L=0.272;
+          const out = leverDraws(meshes, pivot, [pivot[0]+dir[0]*L, pivot[1]+dir[1]*L, pivot[2]+dir[2]*L], MAT.shaft, MAT.knobL, 'knob');
+          out.push(dsh('collar', M.translate(st.cur.x,0.0005,st.cur.z), MAT.darkchr));
+          return out;
+        },
+        hits:()=>[]
+      };
+    }
+  });
+})();
+
+/* ---------- 12. Nissan joystick ---------- */
+(function(){
+  const hx=0.074, hz=0.064, hy=0.020;
+  const stops = [
+    {id:'R', x:0, z:-0.026},
+    {id:'N', x:0, z: 0.000},
+    {id:'D', x:0, z: 0.026},
+  ];
+  const runs = [[[0,-0.034],[0,0.034]]];
+  const labels = [
+    {t:'R', x:-0.028, z:-0.026, s:0.012},
+    {t:'N', x:-0.028, z: 0.000, s:0.012},
+    {t:'D', x:-0.028, z: 0.026, s:0.012},
+    {t:'P', x: 0.030, z:-0.040, s:0.010},
+  ];
+  SHIFTERS.push({
+    id:'nissan', name:'日産 ジョイスティック式', en:'NISSAN JOYSTICK', tags:['AT','電子制御'],
+    keys:'にっさん 日産 じょいすてぃっく ジョイスティック のーと ノート e-POWER ありあ アリア ふぇありでぃーZ 箱型 電子制御',
+    how:[
+      '箱型のノブを前後に動かす。奥へR、手前へD。手を離せば中央（N）に戻る。',
+      'P はノブの上面にあるボタン。レバーの動きとは別の操作にして誤操作を防いでいる。',
+      'レバーは小さな箱で、操作後に位置が残らない。表示で確認するタイプ。'
+    ],
+    adopt:'日産（ノート e-POWER／アリア／フェアレディZ など）',
+    maker:'日産',
+    tagline:'箱型ノブを前後。Pはノブ上面のボタン',
+    note:'レバーが小さいので、指先だけで操作できる。',
+    plate:{hx,hz}, gate:{hw:0.0050, bevel:0.0035, depth:0.0045, enabled:1},
+    runs, stops, home:{x:0,z:0}, behavior:'return', mode:'gate',
+    interactY:0.09, cam:{ target:[0,0.040,0.000], dir:[0.0,0.64,0.77], fit:[0.10,0.10] },
+    build(){
+      const { meshes, parts } = makePlate(hx, hz, hy, 0.014, MAT.plateS, labels, 6);
+      meshes.pod = buildSlab(0.048, 0.042, 0.008, 0.014, 0.002, 16);
+      parts.push(dsh('pod', M.translate(0,0.002,0), MAT.leather));
+      meshes.knob = buildSlab(0.026, 0.020, 0.014, 0.010, 0.004, 14);
+      meshes.shaft = buildCylinderY(0.0090, 0.0080, 0.0, 0.044, 22);
+      meshes.pbtn = buildLatheY([[0,0],[0.0070,0],[0.0078,0.0012],[0.0078,0.0032],[0,0.0038]], 26);
+      const dirOf = (st)=> v3norm([st.cur.x, 0.062, st.cur.z]);
+      return { meshes, parts, labels,
+        dynamic:(st)=>{
+          const pivot=[0,-0.020,0];
+          const top=[st.cur.x*0.55, 0.062, st.cur.z*0.55];
+          const dir=v3norm(v3sub(top,pivot));
+          const Rm=rotFromUp(dir);
+          const model=M.mul(M.translate(pivot[0],pivot[1],pivot[2]), Rm);
+          const L=0.082;
+          return [
+            dsh('shaft', model, MAT.darkchr, { extra2:[0,0,0,1] }),
+            dsh('knob', M.mul(model, M.translate(0, L-0.020, 0)), MAT.piano, { extra2:[0,0,0,1] }),
+            dsh('pbtn', M.mul(model, M.translate(0, L-0.005, 0)), st.posId==='P' ? MAT.led : MAT.darkchr),
+          ];
+        },
+        hits:(st)=>{
+          const top=[st.cur.x*0.55, 0.096, st.cur.z*0.55];
+          return [{ id:'P', p:top, r:0.022 }];
+        }
+      };
+    }
+  });
+})();
+
 /* ===== app.js ===== */
 /* ================= app ================= */
 const $ = s => document.querySelector(s);
-const FOV = 30 * Math.PI/180;
+const FOV = 23.6 * Math.PI/180;   // ≈58mm on full frame
 
 let viewer = null;
 let curDef = null;
@@ -2162,10 +2466,30 @@ function bakeLabels(def){
     ctx.fillText(l.t, px, py);
   }
   const img = ctx.getImageData(0,0,W,H);
+  // panel parting line, inset from the plate edge (green channel)
+  const cv2 = document.createElement('canvas');
+  cv2.width = W; cv2.height = H;
+  const c2 = cv2.getContext('2d');
+  c2.fillStyle = '#000'; c2.fillRect(0,0,W,H);
+  const inset = Math.round(0.0028 * ppm);
+  c2.strokeStyle = '#fff';
+  c2.lineWidth = Math.max(1.2, 0.00045*ppm);
+  const r = Math.min(inset*1.6, H*0.14);
+  const x0 = inset, y0 = inset, w0 = W-inset*2, h0 = H-inset*2;
+  c2.beginPath();
+  c2.moveTo(x0+r, y0);
+  c2.arcTo(x0+w0, y0, x0+w0, y0+h0, r);
+  c2.arcTo(x0+w0, y0+h0, x0, y0+h0, r);
+  c2.arcTo(x0, y0+h0, x0, y0, r);
+  c2.arcTo(x0, y0, x0+w0, y0, r);
+  c2.closePath();
+  c2.stroke();
+  const img2 = c2.getImageData(0,0,W,H);
   const data = new Uint8Array(W*H*4);
   for (let i=0;i<W*H;i++){
-    const v = img.data[i*4];
-    data[i*4] = v; data[i*4+1] = v; data[i*4+2] = v; data[i*4+3] = 255;
+    data[i*4] = img.data[i*4];
+    data[i*4+1] = img2.data[i*4];
+    data[i*4+2] = 0; data[i*4+3] = 255;
   }
   return { w:W, h:H, data };
 }
@@ -2313,7 +2637,8 @@ function onDown(ev){
   ev.preventDefault();
   const st = stateFor(curDef);
   const hit = hitTest(ev.clientX, ev.clientY);
-  if (hit && hit.id !== 'dialCenter'){ handleButton(hit.id, ev); return; }
+  const TAPPABLE = { dialCenter:1, P:1, lock:1 };
+  if (hit && !TAPPABLE[hit.id]){ handleButton(hit.id, ev); return; }
   drag = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, moved: 0, maybeTap: hit ? hit.id : null,
            startT: st.t, startAngle: st.dialAngle, startPos: st.posId };
   st.dragging = true;
@@ -2352,8 +2677,8 @@ function onUp(ev){
   drag = null;
   st.dragging = false;
   if (st.pressedKey){ st.pressedKey = null; }
-  if (d.maybeTap === 'dialCenter' && d.moved < 9){
-    handleButton('dialCenter', ev);
+  if (d.maybeTap && d.moved < 9){
+    handleButton(d.maybeTap, ev);
     return;
   }
   if (curDef.mode === 'gate'){
@@ -2554,13 +2879,23 @@ function renderInfo(def){
   how.innerHTML = '';
   for (const h of def.how){ const li = document.createElement('p'); li.textContent = h; how.appendChild(li); }
   $('#info .adopt').textContent = def.adopt;
-  $('#info .note').textContent = def.note;
+  $('#info .maker').textContent = def.maker || '—';
+  $('#info .tagline').textContent = def.tagline || '';
+  $('#info .tagline').textContent = def.tagline || def.note;
   $('#info').scrollTop = 0;
 }
 
+let curEv = false;
 function buildChips(){
   const wrap = $('#chips');
   wrap.innerHTML = '';
+  const tg = document.createElement('button');
+  tg.id = 'evtoggle';
+  tg.className = curEv ? 'on' : '';
+  tg.innerHTML = '<i></i>電子制御だけ';
+  tg.onclick = ()=>{ curEv = !curEv; buildChips(); applyFilter(); sfx('tap'); };
+  wrap.appendChild(tg);
+  const sep = document.createElement('span'); sep.className = 'sep'; wrap.appendChild(sep);
   for (const c of ['すべて','AT','MT','電子制御','輸入車','レーシング']){
     const b = document.createElement('button');
     b.className = 'chip' + (c === curChip ? ' on' : '');
@@ -2577,6 +2912,7 @@ function normalize(s){ return (s||'').toLowerCase().replace(/[ぁ-ん]/g, ch => 
 function applyFilter(){
   const q = normalize(curQuery);
   const list = SHIFTERS.filter(d=>{
+    if (curEv && !d.tags.includes('電子制御')) return false;
     if (curChip !== 'すべて' && !d.tags.includes(curChip)) return false;
     if (!q) return true;
     const hay = normalize([d.name, d.en, d.keys, d.adopt, d.note, d.how.join(' ')].join(' '));
@@ -2601,7 +2937,9 @@ function renderStrip(list){
     const el = document.createElement('button');
     el.className = 'card' + (curDef && d.id === curDef.id ? ' on' : '') + (d.tags.includes('MT') ? ' mt' : '');
     el.dataset.id = d.id;
-    el.innerHTML = `<span class="k">${String(i+1).padStart(2,'0')}</span><span class="n">${d.name}</span><span class="e">${d.en}</span>`;
+    el.innerHTML = `<span class="k">${String(i+1).padStart(2,'0')}</span><span class="n">${d.name}</span>`
+      + (d.maker ? `<span class="m">${d.maker}</span>` : '')
+      + `<span class="e">${d.en}</span>`;
     el.onclick = ()=>{ select(d.id); el.scrollIntoView({inline:'center', block:'nearest', behavior:'smooth'}); };
     strip.appendChild(el);
   });
@@ -2634,6 +2972,8 @@ function hintText(def){
     case 'metal': return '金属ゲートの溝に沿ってドラッグ';
     case 'seq': return '前後にドラッグ　<span>1回で1速ずつ</span>';
     case 'paddle': return '左右のパドルをタップ';
+    case 'mazda': return '前後でR/D　<span>Pは右へ横スライド</span>';
+    case 'nissan': return 'ノブを前後にドラッグ　<span>Pはノブ上面のボタン</span>';
   }
   return 'ドラッグしてレバーを動かす';
 }
@@ -2722,6 +3062,11 @@ function frame(ts){
   const rect = $('#gl').getBoundingClientRect();
   const aspect = Math.max(rect.width, 1) / Math.max(rect.height, 1);
   const cam = cameraFor(curDef, aspect);
+  // handheld drift (very small, so the product stays put)
+  const sh = 0.0016;
+  cam.eye = [ cam.eye[0] + Math.sin(timeAcc*0.61)*sh + Math.sin(timeAcc*1.43)*sh*0.4,
+              cam.eye[1] + Math.sin(timeAcc*0.47+1.7)*sh*0.8,
+              cam.eye[2] + Math.sin(timeAcc*0.53+0.4)*sh*0.6 ];
   curCam = cam;
   const proj = M.perspective(FOV, aspect, 0.02, 6);
   const view = M.lookAt(cam.eye, cam.target, [0,1,0]);
@@ -2741,14 +3086,18 @@ function frame(ts){
     glow: 1.0, vignette: 0.42,
     draws,
   };
+  const b = curScene.__bounds;
+  fs.shadows = [ M.mul(M.mul(M.translate((b.min[0]+b.max[0])/2, b.min[1]-0.006, (b.min[2]+b.max[2])/2),
+                              M.scale((b.max[0]-b.min[0])*0.62, 1, (b.max[2]-b.min[2])*0.66)), M.ident()) ];
   viewer.render(fs);
 }
 
 /* studio rig: [dir, halfU, halfV, color] */
 const LIGHTS_RIG = [
-  { dir:[ 0.42, 0.74, 0.52], au:0.42, av:0.30, col:[3.10,3.05,2.95] },
-  { dir:[-0.72, 0.42, 0.28], au:1.10, av:0.85, col:[0.55,0.62,0.72] },
-  { dir:[ 0.10, 0.26,-0.96], au:0.36, av:0.95, col:[1.10,1.35,1.55] },
+  { dir:[ 0.42, 0.74, 0.52], au:0.42, av:0.30, col:[3.30,3.24,3.12] },
+  { dir:[-0.72, 0.42, 0.28], au:1.10, av:0.85, col:[0.52,0.60,0.70] },
+  { dir:[ 0.10, 0.26,-0.96], au:0.36, av:0.95, col:[1.05,1.30,1.50] },
+  { dir:[ 0.16, 0.86,-0.48], au:0.040, av:0.62, col:[2.60,2.55,2.45] },  // long ceiling strip (behind)
 ];
 for (const l of LIGHTS_RIG) l.dir = v3norm(l.dir);
 
@@ -2784,7 +3133,7 @@ async function boot(){
     } catch(e){ err = e; console.warn('WebGPU failed:', e); viewer = null; }
   }
   if (!viewer){
-    const gl = canvas.getContext('webgl2', { antialias:false, alpha:false, powerPreference:'high-performance' });
+    const gl = canvas.getContext('webgl2', { antialias:false, alpha:true, premultipliedAlpha:false, powerPreference:'high-performance' });
     if (!gl){ $('#loading').textContent = 'この端末のブラウザは WebGPU / WebGL2 に対応していません。'; return; }
     const v = new GLViewer(gl);
     v.init();
