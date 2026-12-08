@@ -1617,7 +1617,7 @@ const MAT = {
   knobL:   { base:[0.040,0.041,0.044], rough:0.55, metal:0.0, type:0, cc:0.55 },
   knobM:   { base:[0.430,0.445,0.455], rough:0.22, metal:1.0, type:0, cc:0.0 },
   ring:    { base:[0.350,0.360,0.370], rough:0.25, metal:1.0, type:2, cc:0.0 },
-  wheel:   { base:[0.032,0.032,0.034], rough:0.74, metal:0.0, type:0, cc:0.30 },
+  wheel:   { base:[0.026,0.026,0.028], rough:0.86, metal:0.0, type:0, cc:0.10 },
   led:     { base:[0.02,0.02,0.02], rough:0.3, metal:0, type:3, cc:0, extra:[0.15,0.85,1.0,1.4] },
   ledOff:  { base:[0.02,0.02,0.02], rough:0.3, metal:0, type:3, cc:0, extra:[0.02,0.05,0.06,1.0] },
   button:  { base:[0.045,0.047,0.050], rough:0.38, metal:0.0, type:1, cc:0.6 },
@@ -1780,7 +1780,7 @@ const SHIFTERS = [];
   const labels = [
     {t:'P', x:-0.054, z:-0.062, s:0.016},
     {t:'R', x:-0.054, z:-0.024, s:0.016},
-    {t:'N', x: 0.022, z:-0.036, s:0.016},
+    {t:'N', x: 0.036, z:-0.026, s:0.015},
     {t:'D', x: 0.022, z: 0.064, s:0.016},
     {t:'GATED', x:-0.054, z: 0.074, s:0.007, c:[150,160,168]},
   ];
@@ -1836,10 +1836,11 @@ const SHIFTERS = [];
     [[-0.004,0],[-0.030,0.026]],
   ];
   const labels = [
-    {t:'R', x:0.038, z:-0.026, s:0.012},
-    {t:'N', x:0.038, z: 0.000, s:0.012},
-    {t:'D', x:0.038, z: 0.026, s:0.012},
-    {t:'B', x:-0.030, z:0.038, s:0.010},
+    {t:'R', x:0.046, z:-0.024, s:0.0125},
+    {t:'N', x:0.047, z: 0.000, s:0.0125},
+    {t:'D', x:0.046, z: 0.024, s:0.0125},
+    {t:'B', x:-0.030, z:0.030, s:0.0105},
+    {t:'P', x:-0.044, z:-0.032, s:0.011},
   ];
   SHIFTERS.push({
     id:'esm', name:'エレクトロシフトマチック', en:'ELECTRO SHIFTMATIC', tags:['AT','電子制御'],
@@ -1859,15 +1860,15 @@ const SHIFTERS = [];
       const { meshes, parts } = makePlate(hx, hz, hy, 0.014, MAT.plateS, labels, 6);
       // raised pod around the lever (meshes bake their world offset so the gate texture lines up)
       const podM = new MeshBuf();
-      podM.addMesh(buildSlab(0.055, 0.042, 0.012, 0.016, 0.003, 14), M.translate(0.004, 0.004, 0));
+      podM.addMesh(buildSlab(0.062, 0.042, 0.012, 0.016, 0.003, 14), M.translate(0.002, 0.004, 0));
       meshes.pod = podM.build();
       parts.push(dsh('pod', M.ident(), MAT.leather));
       const podTopM = new MeshBuf();
-      podTopM.addMesh(buildSlab(0.053, 0.040, 0.0026, 0.015, 0.0012, 14), M.translate(0.004, 0.018, 0));
+      podTopM.addMesh(buildSlab(0.060, 0.040, 0.0026, 0.015, 0.0012, 14), M.translate(0.002, 0.018, 0));
       meshes.podTop = podTopM.build();
       parts.push(dsh('podTop', M.ident(), MAT.plate, { extra:[0.82,0.87,0.92,0], extra2:[hx,hz,0.0206,0], labelMode:1 }));
       const podBotM = new MeshBuf();
-      podBotM.addMesh(buildSlab(0.0535, 0.0405, 0.0022, 0.015, 0.0010, 14), M.translate(0.004, 0.0150, 0));
+      podBotM.addMesh(buildSlab(0.0605, 0.0405, 0.0022, 0.015, 0.0010, 14), M.translate(0.002, 0.0150, 0));
       meshes.podBot = podBotM.build();
       parts.push(dsh('podBot', M.ident(), MAT.darkchr));
       // P button
@@ -1910,8 +1911,8 @@ const SHIFTERS = [];
     note:'ハンドルから手を離さずに操作できるのが最大の利点。',
     plate:null, gate:{hw:0.005, bevel:0.003, depth:0.004, enabled:0},
     runs:null, stops:[{id:'P'},{id:'R'},{id:'N'},{id:'D'}], behavior:'return', mode:'screen', axis:'y',
-    cam:{ target:[0.055,0.070,0.010], dir:[0.26,0.30,0.92],
-          frameBox:[[-0.058,0.008,-0.075],[0.148,0.150,0.100]] },
+    cam:{ target:[0.056,0.085,0.047], dir:[0.30,0.30,0.90],
+          frameBox:[[-0.022,0.023,-0.013],[0.134,0.147,0.107]] },
     build(){
       const meshes = {}, parts = [];
       const hubP = [0, 0.074, 0.020];
@@ -1928,7 +1929,7 @@ const SHIFTERS = [];
       parts.push(dsh('collar', M.mul(axleM, M.translate(0,0.198,0)), MAT.darkchr));
 
       // wheel hub + rim + spokes
-      meshes.hub = buildCylinderY(0.042, 0.038, -0.012, 0.014, 36);
+      meshes.hub = buildCylinderY(0.032, 0.029, -0.010, 0.012, 36);
       parts.push(dsh('hub', wM, MAT.softpl));
       meshes.rim = buildTorus(0.152, 0.0125, -0.26*Math.PI, 1.26*Math.PI, 72, 14);
       parts.push(dsh('rim', wM, MAT.wheel));
@@ -1937,7 +1938,7 @@ const SHIFTERS = [];
       parts.push(dsh('spoke', M.mul(wM, M.mul(M.translate(-0.068,0,0.012), M.rotY(-0.10))), MAT.darkchr));
 
       // shifter stalk on the right of the column, tip = P button
-      meshes.stalk = buildCylinderY(0.0070, 0.0082, 0.0, 0.084, 20);
+      meshes.stalk = buildCylinderY(0.0062, 0.0074, 0.0, 0.098, 20);
       meshes.tipbtn = buildLatheY([[0,0],[0.0092,0],[0.0100,0.0014],[0.0100,0.0058],[0.0084,0.0076],[0,0.0084]], 26);
       meshes.tipring = buildLatheY([[0.0100,0],[0.0112,0.0010],[0.0112,0.0030],[0.0100,0.0040]], 26);
       const base = [0.030, 0.070, 0.016];
@@ -1946,7 +1947,7 @@ const SHIFTERS = [];
         dynamic:(st)=>{
           const t = st.t;
           const dir = dirOf(t);
-          const L = 0.086;
+          const L = 0.098;
           const Rm = rotFromUp(dir);
           const model = M.mul(M.translate(base[0],base[1],base[2]), Rm);
           return [
@@ -1957,7 +1958,7 @@ const SHIFTERS = [];
         },
         hits:(st)=>{
           const dir = dirOf(st.t);
-          const L = 0.086;
+          const L = 0.098;
           return [{ id:'P', p:[base[0]+dir[0]*L, base[1]+dir[1]*L+0.004, base[2]+dir[2]*L], r:0.024 }];
         }
       };
@@ -2022,20 +2023,15 @@ const SHIFTERS = [];
 
 /* ---------- 6. push buttons (Honda) ---------- */
 (function(){
-  const hx=0.076, hz=0.105, hy=0.020;
+  const hx=0.072, hz=0.066, hy=0.020;
   const defs = [
-    {id:'P', z:-0.060},
-    {id:'R', z:-0.020},
-    {id:'N', z: 0.020},
-    {id:'D', z: 0.060},
+    {id:'P', x:-0.031, z:-0.030},
+    {id:'R', x: 0.031, z:-0.030},
+    {id:'N', x:-0.031, z: 0.030},
+    {id:'D', x: 0.031, z: 0.030},
   ];
-  const labels = [
-    {t:'P', x:0, z:-0.060, s:0.013},
-    {t:'R', x:0, z:-0.020, s:0.013},
-    {t:'N', x:0, z: 0.020, s:0.013},
-    {t:'D', x:0, z: 0.060, s:0.013},
-    {t:'PUSH  /  R: SLIDE', x:0, z:0.088, s:0.0055, c:[140,150,160]},
-  ];
+  const labels = defs.map(d=>({t:d.id, x:d.x, z:d.z, s:0.014}))
+    .concat([{t:'PUSH / R: SLIDE', x:0, z:0.058, s:0.006, c:[150,160,168]}]);
   SHIFTERS.push({
     id:'buttons', name:'ボタン式', en:'PUSH BUTTON', tags:['AT','電子制御'],
     keys:'ぼたん ボタン ぷっしゅ push ホンダ honda エレクトリックギアセレクター スライド 押す',
@@ -2045,23 +2041,30 @@ const SHIFTERS = [];
       'P は駐車専用の独立したスイッチという位置づけ。'
     ],
     adopt:'ホンダ（エレクトリックギアセレクター、2015年の5代目レジェンドで初採用）',
-    maker:'ホンダ（2015年5代目レジェンドが初）', tagline:'押すだけ、Rだけ下へスライド',
+    maker:'ホンダ',
+    tagline:'押すだけ、Rだけ下へスライド',
     note:'押すだけなので迷わない。ただし目で見て押す必要がある。',
     plate:{hx,hz}, gate:{hw:0.003, bevel:0.002, depth:0.003, enabled:0},
-    runs:null, stops:defs.map(d=>({id:d.id, x:0, z:d.z})), home:null, behavior:'buttons', mode:'buttons',
+    runs:null, stops:defs.map(d=>({id:d.id, x:d.x, z:d.z})), home:null, behavior:'buttons', mode:'buttons',
     cam:{ target:[0,0.024,0.008], dir:[0.0,0.68,0.73], fit:[0.10,0.13] },
     build(){
       const { meshes, parts } = makePlate(hx, hz, hy, 0.016, MAT.plateS, labels, 6);
-      meshes.btnShape = buildLatheY([[0,0],[0.0155,0],[0.0165,0.0016],[0.0165,0.0060],[0.0150,0.0082],[0.0100,0.0090],[0,0.0092]], 40);
-      meshes.btnRing = buildLatheY([[0.0172,0],[0.0192,0.0010],[0.0192,0.0032],[0.0172,0.0042]], 40);
-      meshes.slot = buildSlab(0.006, 0.030, 0.0012, 0.003, 0.0006, 10);
+      meshes.btnShape = buildLatheY([[0,0],[0.0195,0],[0.0208,0.0018],[0.0208,0.0064],[0.0190,0.0088],[0.0126,0.0097],[0,0.0100]], 44);
+      meshes.btnRing = buildLatheY([[0.0216,0],[0.0240,0.0012],[0.0240,0.0036],[0.0216,0.0048]], 44);
+      meshes.slot = buildSlab(0.008, 0.034, 0.0012, 0.004, 0.0006, 10);
       for (const dd of defs){
         const bm = new MeshBuf();
-        bm.addMesh(meshes.btnShape, M.translate(0, 0, dd.z));
+        bm.addMesh(meshes.btnShape, M.translate(dd.x, 0, dd.z));
         meshes['btn'+dd.id] = bm.build();
-        parts.push(dsh('btnRing', M.translate(0,0.0006,dd.z), MAT.darkchr));
+        const rm = new MeshBuf();
+        rm.addMesh(meshes.btnRing, M.translate(dd.x, 0, dd.z));
+        meshes['rng'+dd.id] = rm.build();
+        parts.push(dsh('rng'+dd.id, M.translate(0,0.0006,0), MAT.darkchr));
         if (dd.id === 'R'){
-          parts.push(dsh('slot', M.translate(0,0.0004,dd.z), MAT.rubber));
+          const sm = new MeshBuf();
+          sm.addMesh(meshes.slot, M.translate(dd.x, 0, dd.z));
+          meshes['slotR'] = sm.build();
+          parts.push(dsh('slotR', M.translate(0,0.0004,0), MAT.rubber));
         }
       }
       return { meshes, parts, labels,
@@ -2071,11 +2074,11 @@ const SHIFTERS = [];
             const pressed = (st.posId === dd.id) || (st.pressedKey === dd.id);
             const y = pressed ? 0.0030 : 0.0052;
             out.push(dsh('btn'+dd.id, M.translate(0, y, 0), pressed ? matWith(MAT.button,{base:[0.070,0.075,0.080]}) : MAT.button,
-              { extra:[0.88,0.92,0.96,0], extra2:[hx,hz,0.0092,0], labelMode:2 }));
+              { extra:[0.88,0.92,0.96,0], extra2:[hx,hz,0.0100,0], labelMode:2 }));
           }
           return out;
         },
-        hits:()=>defs.map(dd=>({ id:dd.id, p:[0,0.016,dd.z], r:0.026 }))
+        hits:()=>defs.map(dd=>({ id:dd.id, p:[dd.x,0.018,dd.z], r:0.030 }))
       };
     }
   });
@@ -2100,9 +2103,9 @@ const SHIFTERS = [];
     [[-0.090,-0.042],[-0.045,-0.042]],
   ];
   const labels = [
-    {t:'1', x:-0.045, z:-0.068, s:0.012},{t:'2', x:-0.045, z: 0.070, s:0.012},
-    {t:'3', x: 0.000, z:-0.068, s:0.012},{t:'4', x: 0.000, z: 0.070, s:0.012},
-    {t:'5', x: 0.045, z:-0.068, s:0.012},{t:'6', x: 0.045, z: 0.070, s:0.012},
+    {t:'1', x:-0.045, z:-0.070, s:0.012},{t:'2', x:-0.045, z: 0.072, s:0.012},
+    {t:'3', x: 0.000, z:-0.070, s:0.012},{t:'4', x: 0.000, z: 0.072, s:0.012},
+    {t:'5', x: 0.045, z:-0.070, s:0.012},{t:'6', x: 0.045, z: 0.072, s:0.012},
     {t:'R', x:-0.090, z:-0.068, s:0.012},
     {t:'N', x: 0.066, z: 0.004, s:0.009, c:[150,160,168]},
   ];
@@ -2158,9 +2161,9 @@ const SHIFTERS = [];
     [[-0.042,0.000],[0.042,0.000]],
   ];
   const labels = [
-    {t:'1', x:-0.042, z:-0.066, s:0.011},{t:'2', x:-0.042, z: 0.066, s:0.011},
-    {t:'3', x: 0.000, z:-0.066, s:0.011},{t:'4', x: 0.000, z: 0.066, s:0.011},
-    {t:'5', x: 0.042, z:-0.066, s:0.011},{t:'R', x: 0.042, z: 0.066, s:0.011},
+    {t:'1', x:-0.042, z:-0.068, s:0.011},{t:'2', x:-0.042, z: 0.068, s:0.011},
+    {t:'3', x: 0.000, z:-0.068, s:0.011},{t:'4', x: 0.000, z: 0.068, s:0.011},
+    {t:'5', x: 0.042, z:-0.068, s:0.011},{t:'R', x: 0.042, z: 0.068, s:0.011},
   ];
   SHIFTERS.push({
     id:'metal', name:'金属ゲートMT', en:'OPEN GATE', tags:['MT','輸入車'],
@@ -2208,8 +2211,8 @@ const SHIFTERS = [];
   const hx=0.060, hz=0.098, hy=0.020;
   const runs = [[[0,-0.040],[0,0.040]]];
   const labels = [
-    {t:'UP', x:0.030, z:-0.036, s:0.006, c:[150,160,168]},
-    {t:'DOWN', x:0.030, z: 0.036, s:0.006, c:[150,160,168]},
+    {t:'UP', x:0.032, z:-0.048, s:0.0105, c:[160,170,180]},
+    {t:'DOWN', x:0.032, z: 0.048, s:0.0105, c:[160,170,180]},
   ];
   SHIFTERS.push({
     id:'seq', name:'シーケンシャル', en:'SEQUENTIAL', tags:['MT','レーシング'],
@@ -2301,30 +2304,30 @@ const SHIFTERS = [];
 
 /* ---------- 11. Mazda electric shift (逆L字) ---------- */
 (function(){
-  const hx=0.096, hz=0.086, hy=0.021;
+  const hx=0.098, hz=0.086, hy=0.021;
   const stops = [
-    {id:'R', x:0.000, z:-0.040},
-    {id:'N', x:0.000, z: 0.000},
-    {id:'D', x:0.000, z: 0.034},
-    {id:'P', x:0.062, z: 0.034},
+    {id:'R', x:0.000, z:-0.042},
+    {id:'N', x:0.000, z:-0.004},
+    {id:'D', x:0.000, z: 0.030},
+    {id:'P', x:0.048, z: 0.030},
   ];
+  // one continuous conductor: R - N - D down the rail, then right to P
   const runs = [
-    [[0.000,-0.050],[0.000,0.044]],
-    [[0.000,0.034],[0.070,0.034]],
+    [[0.000,-0.052],[0.000,0.038]],
+    [[0.000,0.030],[0.056,0.030]],
   ];
   const labels = [
-    {t:'R', x:-0.030, z:-0.040, s:0.015},
-    {t:'N', x:-0.030, z: 0.000, s:0.013},
-    {t:'D', x:-0.030, z: 0.034, s:0.015},
-    {t:'P', x: 0.076, z: 0.050, s:0.015},
-    {t:'PUSH', x:0.044, z: 0.012, s:0.0055, c:[150,160,168]},
+    {t:'R', x:-0.042, z:-0.042, s:0.015},
+    {t:'N', x:-0.042, z:-0.004, s:0.013},
+    {t:'D', x:-0.042, z: 0.030, s:0.015},
+    {t:'P', x: 0.048, z: 0.062, s:0.014},
   ];
   SHIFTERS.push({
     id:'mazda', name:'マツダ エレキシフト', en:'MAZDA E-SHIFT', tags:['AT','電子制御'],
     keys:'まつだ マツダ えれきしふと エレキシフト mx30 cx60 逆L字 ぎゃくえるじ 横スライド 電子制御 電制',
     how:[
       'R と D は前後に動かして選ぶ。レバーはその位置に残る。',
-      'P に入れるときは、レバーを横へスライドさせる。走行用と駐車で操作の向きを変えている。',
+      'P に入れるときは、D の位置からレバーを右へスライドさせる。走行用と駐車で操作の向きを変えている。',
       '押しボタンではなく大きなレバーのまま、中身は電気信号（シフトバイワイヤ）。'
     ],
     adopt:'マツダ「エレキシフト」（MX-30で初採用、CX-60などにも展開）',
@@ -2332,13 +2335,13 @@ const SHIFTERS = [];
     tagline:'逆L字。Pだけ横スライドで誤操作を防ぐ',
     note:'走行ポジションとPで操作の向きを変えるのが特徴。',
     plate:{hx,hz}, gate:{hw:0.0060, bevel:0.0040, depth:0.0056, enabled:1},
-    runs, stops, home:{x:0,z:0.034}, behavior:'stay', mode:'gate',
-    interactY:0.072, cam:{ target:[0,0.030,0.000], dir:[0.0,0.66,0.75], fit:[0.14,0.11] },
+    runs, stops, home:{x:0,z:0.030}, behavior:'stay', mode:'gate',
+    interactY:0.072,
+    cam:{ target:[0,0.030,0.000], dir:[0.0,0.66,0.75], fit:[0.14,0.11] },
     build(){
       const { meshes, parts } = makePlate(hx, hz, hy, 0.018, MAT.plate, labels, 0);
       meshes.knob = knobMesh(knobProfileGrip(0.0235, 0.052), 44);
       meshes.shaft = leverMesh(0.272, 0.0090, 0.0072, 0.016);
-      meshes.boot = bootMeshFor();
       meshes.collar = buildLatheY([[0.017,0],[0.020,0.002],[0.020,0.005],[0.017,0.0062]], 30);
       return { meshes, parts, labels,
         dynamic:(st)=>{
@@ -2366,10 +2369,9 @@ const SHIFTERS = [];
   ];
   const runs = [[[0,-0.034],[0,0.034]]];
   const labels = [
-    {t:'R', x:-0.028, z:-0.026, s:0.012},
-    {t:'N', x:-0.028, z: 0.000, s:0.012},
-    {t:'D', x:-0.028, z: 0.026, s:0.012},
-    {t:'P', x: 0.030, z:-0.040, s:0.010},
+    {t:'R', x:-0.050, z:-0.030, s:0.0135},
+    {t:'N', x:-0.050, z: 0.000, s:0.0135},
+    {t:'D', x:-0.050, z: 0.030, s:0.0135},
   ];
   SHIFTERS.push({
     id:'nissan', name:'日産 ジョイスティック式', en:'NISSAN JOYSTICK', tags:['AT','電子制御'],
@@ -2388,7 +2390,7 @@ const SHIFTERS = [];
     interactY:0.09, cam:{ target:[0,0.040,0.000], dir:[0.0,0.64,0.77], fit:[0.10,0.10] },
     build(){
       const { meshes, parts } = makePlate(hx, hz, hy, 0.014, MAT.plateS, labels, 6);
-      meshes.pod = buildSlab(0.048, 0.042, 0.008, 0.014, 0.002, 16);
+      meshes.pod = buildSlab(0.040, 0.040, 0.008, 0.014, 0.002, 16);
       parts.push(dsh('pod', M.translate(0,0.002,0), MAT.leather));
       meshes.knob = buildSlab(0.026, 0.020, 0.014, 0.010, 0.004, 14);
       meshes.shaft = buildCylinderY(0.0090, 0.0080, 0.0, 0.044, 22);
@@ -2616,35 +2618,56 @@ function sceneBounds(scene, def, st){
   }
   return { min, max };
 }
-function fitDistance(b, target, dir, aspect){
-  const corners=[];
-  for (let i=0;i<8;i++) corners.push([i&1?b.max[0]:b.min[0], i&2?b.max[1]:b.min[1], i&4?b.max[2]:b.min[2]]);
-  let lo=0.12, hi=4.0;
-  for (let it=0; it<24; it++){
-    const d=(lo+hi)/2;
-    const eye=[target[0]+dir[0]*d, target[1]+dir[1]*d, target[2]+dir[2]*d];
-    const vp=M.mul(M.perspective(FOV,aspect,0.01,10), M.lookAt(eye,target,[0,1,0]));
-    let ok=true;
-    for (const c of corners){
-      const q=mul4(vp,[c[0],c[1],c[2],1]);
-      if (q[3]<=0.001){ ok=false; break; }
-      if (Math.abs(q[0]/q[3])>0.965 || Math.abs(q[1]/q[3])>0.965){ ok=false; break; }
-    }
-    if (ok) hi=d; else lo=d;
+function projectCorners(b, eye, target, aspect){
+  const vp = M.mul(M.perspective(FOV, aspect, 0.01, 10), M.lookAt(eye, target, [0,1,0]));
+  let mnx=1e9, mxx=-1e9, mny=1e9, mxy=-1e9, ok=true;
+  for (let i=0;i<8;i++){
+    const c=[i&1?b.max[0]:b.min[0], i&2?b.max[1]:b.min[1], i&4?b.max[2]:b.min[2]];
+    const q = mul4(vp, [c[0],c[1],c[2],1]);
+    if (q[3] <= 0.001) { ok = false; continue; }
+    const x = q[0]/q[3], y = q[1]/q[3];
+    if (x < mnx) mnx = x; if (x > mxx) mxx = x;
+    if (y < mny) mny = y; if (y > mxy) mxy = y;
   }
-  return hi;
+  return { mnx, mxx, mny, mxy, ok };
 }
+
+/* fits the bounding box to a target fraction of the viewport and centres it */
+function fitCamera(b, dir, aspect){
+  const HF = 0.70, WF = 0.90;
+  let target = [ (b.min[0]+b.max[0])/2, (b.min[1]+b.max[1])/2, (b.min[2]+b.max[2])/2 ];
+  let dist = 0.45;
+  let eye = [target[0]+dir[0]*dist, target[1]+dir[1]*dist, target[2]+dir[2]*dist];
+  for (let it=0; it<6; it++){
+    const pr = projectCorners(b, eye, target, aspect);
+    if (!pr.ok) { dist *= 1.35; eye = [target[0]+dir[0]*dist, target[1]+dir[1]*dist, target[2]+dir[2]*dist]; continue; }
+    const h = Math.max((pr.mxy-pr.mny)/2, 1e-4);
+    const w = Math.max((pr.mxx-pr.mnx)/2, 1e-4);
+    const s = Math.max(h/HF, w/WF);
+    dist *= s;
+    const cx = (pr.mnx+pr.mxx)/2, cy = (pr.mny+pr.mxy)/2;
+    const f = v3norm(v3sub(target, eye));
+    const right = v3norm(v3cross(f, [0,1,0]));
+    const upC = v3cross(right, f);
+    const halfH = Math.tan(FOV/2)*dist;
+    const halfW = halfH*aspect;
+    target = [ target[0] + right[0]*cx*halfW + upC[0]*cy*halfH,
+               target[1] + right[1]*cx*halfW + upC[1]*cy*halfH,
+               target[2] + right[2]*cx*halfW + upC[2]*cy*halfH ];
+    eye = [target[0]+dir[0]*dist, target[1]+dir[1]*dist, target[2]+dir[2]*dist];
+  }
+  return { eye, target };
+}
+
 function cameraFor(def, aspect){
   const b = curScene.__bounds;
-  const target = [ (b.min[0]+b.max[0])/2, b.min[1]+(b.max[1]-b.min[1])*0.46, (b.min[2]+b.max[2])/2 ];
   const dir = v3norm(def.cam.dir);
   const key = def.id + '_' + aspect.toFixed(2);
   if (camCache.key !== key){
     camCache.key = key;
-    camCache.dist = fitDistance(b, target, dir, aspect);
+    camCache.cam = fitCamera(b, dir, aspect);
   }
-  const d = camCache.dist;
-  return { eye:[target[0]+dir[0]*d, target[1]+dir[1]*d, target[2]+dir[2]*d], target };
+  return { eye: camCache.cam.eye.slice(), target: camCache.cam.target.slice() };
 }
 
 /* ---------- pointer ---------- */
