@@ -318,6 +318,8 @@ function sweepOutline(outline, profile){
     const l = Math.hypot(doo,dz)||1;
     pn.push([dz/l, -doo/l]);
   }
+  const desc = P[P.length-1][1] < P[0][1];
+  if (desc) { for (let j=0;j<pn.length;j++){ pn[j] = [-pn[j][0], -pn[j][1]]; } }
   const rows = [];
   for (let i=0;i<outline.length;i++){
     const [x,y,nx,ny] = outline[i];
@@ -331,7 +333,7 @@ function sweepOutline(outline, profile){
     }
     rows.push(row);
   }
-  const flip = P[P.length-1][1] < P[0][1];
+  const flip = desc;
   for (let i=0;i<rows.length;i++){
     const i2 = (i+1)%rows.length;
     for (let j=0;j<P.length-1;j++){
@@ -377,51 +379,45 @@ function buildBody(hx, hy, hz, rc, re, segs=26){
   return m.build();
 }
 
-/* camera island: rounded-square plateau rising from the back plane (z = zBack, facing -z) */
+/* camera island: rounded-square plateau rising from the back plane (z = zBack, faces -z) */
 function buildIsland(hx, hy, rc, zBack, H, fillet, topR, holes){
-  const outline = roundedRectOutline(hx, hy, rc, 0.9, 40);
-  const prof = [];
-  const A=9;
-  for (let i=0;i<=A;i++){ const ph=(Math.PI/2)*(1-i/A); prof.push([fillet*(1-Math.cos(ph)), zBack - fillet + fillet*Math.sin(ph)]); }
-  prof.push([0, zBack - (H - topR)]);
-  for (let i=0;i<=A;i++){ const ph=(Math.PI/2)*(i/A); prof.push([-topR + topR*Math.cos(ph), zBack - (H - topR) - topR*Math.sin(ph)]); }
-  const m = sweepOutline(outline, prof);
-  // top cap grid with lens holes
-  const N = 84;
-  const topZ = zBack - H;
-  const ax = Math.max(hx - topR, 0.001), ay = Math.max(hy - topR, 0.001);
-  const grid = [];
-  const vAt = (x,y)=>{
-    // project outside points onto inset rounded rect
-    let px=x, py=y;
-    const d = roundedRectSDF(x,y,ax,ay,Math.max(rc-topR,0.01));
-    if (d > 0){
-      const e = 0.01;
-      const gx = roundedRectSDF(x+e,y,ax,ay,Math.max(rc-topR,0.01)) - d;
-      const gy = roundedRectSDF(x,y+e,ax,ay,Math.max(rc-topR,0.01)) - d;
-      const l = Math.hypot(gx,gy)||1;
-      px = x - (gx/l)*d; py = y - (gy/l)*d;
-    }
-    return [px,py];
+  const m = new MeshBuf();
+  const N = 150;
+  const ax = Math.max(hx - topR, 0.001), ay = Math.max(hy - topR, 0.001), rr = Math.max(rc - topR, 0.001);
+  const hAt = (x,y) => {
+    const d = roundedRectSDF(x, y, ax, ay, rr);
+    if (d > 0) return 0;
+    const t = clamp(-d / fillet, 0, 1);
+    return H * (t*t*(3-2*t));
   };
-  for (let j=0;j<=N;j++){
-    const row=[];
-    for (let i=0;i<=N;i++){
-      const x = -hx + (2*hx)*i/N, y = -hy + (2*hy)*j/N;
-      const [px,py] = vAt(x,y);
-      row.push(m.v([px,py,topZ],[0,0,-1]));
-    }
-    grid.push(row);
-  }
-  const inHole = (x,y)=>{
+  const inHole = (x,y) => {
     for (const h of holes){ if (Math.hypot(x-h[0], y-h[1]) < h[2]) return true; }
     return false;
   };
+  const vAt = (x,y) => {
+    const e = 0.05;
+    const h = hAt(x,y);
+    const hx1 = hAt(x+e,y), hy1 = hAt(x,y+e);
+    // z = zBack - h  =>  n = normalize(dh/dx, dh/dy, 1) flipped to -z  =>  (hx1-h, hy1-h, -1)
+    const nx = (hx1-h)/e, ny = (hy1-h)/e;
+    const l = Math.hypot(nx,ny,1) || 1;
+    return m.v([x, y, zBack - h], [nx/l, ny/l, -1/l]);
+  };
+  const grid = [];
+  for (let j=0;j<=N;j++){
+    const row = [];
+    for (let i=0;i<=N;i++){
+      const x = -hx + (2*hx)*i/N, y = -hy + (2*hy)*j/N;
+      const d = roundedRectSDF(x, y, ax, ay, rr);
+      row.push(vAt(x, y));
+    }
+    grid.push(row);
+  }
   for (let j=0;j<N;j++) for (let i=0;i<N;i++){
     const x = -hx + (2*hx)*(i+0.5)/N, y = -hy + (2*hy)*(j+0.5)/N;
-    if (inHole(x,y)) continue;
+    if (roundedRectSDF(x, y, ax, ay, rr) > -0.06) continue;
     const a=grid[j][i], b=grid[j][i+1], c=grid[j+1][i+1], d=grid[j+1][i];
-    m.quad(a,b,c,d);
+    m.quad(a, d, c, b);
   }
   return m.build();
 }
@@ -440,7 +436,7 @@ function buildLathe(profile, segs=96, capInner=true){
     const a = P[Math.max(0,j-1)], b = P[Math.min(P.length-1,j+1)];
     let dr = b[0]-a[0], dz = b[1]-a[1];
     const l = Math.hypot(dr,dz)||1;
-    pn.push([dz/l, -dr/l]); // normal points outward for profiles ordered bottom->top outside
+    pn.push([-dz/l, dr/l]); // outward normal for profiles ordered bottom->top on the outside
   }
   const rows = [];
   for (let i=0;i<=segs;i++){
@@ -454,7 +450,7 @@ function buildLathe(profile, segs=96, capInner=true){
     rows.push(row);
   }
   for (let i=0;i<segs;i++) for (let j=0;j<P.length-1;j++){
-    m.quad(rows[i][j], rows[i+1][j], rows[i+1][j+1], rows[i][j+1]);
+    m.quad(rows[i][j], rows[i][j+1], rows[i+1][j+1], rows[i+1][j]);
   }
   return m;
 }
@@ -502,10 +498,10 @@ const BODYX : f32 = 35.75;
 const BODYY : f32 = 75.55;
 const BODYZ : f32 = 4.05;
 const EDGE : f32 = 3.0;
-const BEZEL : f32 = 1.15;
-const DISPX : f32 = 31.55;
-const DISPY : f32 = 71.35;
-const DISPR : f32 = 7.6;
+const BEZEL : f32 = 1.85;
+const DISPX : f32 = 30.90;
+const DISPY : f32 = 70.70;
+const DISPR : f32 = 8.3;
 
 /* ---------- helpers ---------- */
 fn sstep(e0: f32, e1: f32, x: f32) -> f32 {
@@ -559,7 +555,10 @@ fn rectLight(dir: vec3f, L: vec3f, au: f32, av: f32, col: vec3f, rough: f32) -> 
 }
 
 fn envSpec(dir: vec3f, rough: f32) -> vec3f {
-  var col = mix(fr.bgBot.rgb, fr.bgTop.rgb, sstep(-0.85, 0.95, dir.y)) * 0.85;
+  var col = mix(fr.bgBot.rgb * 1.9 + vec3f(0.035), fr.bgTop.rgb * 0.95, sstep(-0.78, 0.92, dir.y));
+  // negative fill: a broad dark flag behind-left keeps metal edges crisp
+  let nf = sstep(0.55, 0.05, abs(dir.x + 0.45)) * sstep(-0.55, 0.25, dir.y);
+  col *= 1.0 - 0.38 * nf;
   col += rectLight(dir, fr.L0.xyz, fr.L0.w, fr.L0c.w, fr.L0c.rgb, rough);
   col += rectLight(dir, fr.L1.xyz, fr.L1.w, fr.L1c.w, fr.L1c.rgb, rough);
   col += rectLight(dir, fr.L2.xyz, fr.L2.w, fr.L2c.w, fr.L2c.rgb, rough);
@@ -567,13 +566,13 @@ fn envSpec(dir: vec3f, rough: f32) -> vec3f {
 }
 
 fn envDiffuse(n: vec3f) -> vec3f {
-  let sky = mix(fr.bgBot.rgb, fr.bgTop.rgb, 0.85);
-  let gnd = mix(fr.bgBot.rgb, fr.bgTop.rgb, 0.10);
-  let hemi = mix(gnd, sky, n.y * 0.5 + 0.5);
-  let d0 = max(dot(n, fr.L0.xyz), 0.0) * fr.L0c.rgb * 0.30;
-  let d1 = max(dot(n, fr.L1.xyz), 0.0) * fr.L1c.rgb * 0.26;
-  let d2 = max(dot(n, fr.L2.xyz), 0.0) * fr.L2c.rgb * 0.20;
-  return hemi * 0.55 + d0 + d1 + d2;
+  let sky = mix(fr.bgBot.rgb, fr.bgTop.rgb, 0.92);
+  let gnd = mix(fr.bgBot.rgb, fr.bgTop.rgb, 0.06);
+  let hemi = mix(gnd, sky, n.y * 0.5 + 0.5) * PI * 0.30;
+  let d0 = max(dot(n, fr.L0.xyz), 0.0) * fr.L0c.rgb * min(4.0 * fr.L0.w * fr.L0c.w, 2.6);
+  let d1 = max(dot(n, fr.L1.xyz), 0.0) * fr.L1c.rgb * min(4.0 * fr.L1.w * fr.L1c.w, 2.6);
+  let d2 = max(dot(n, fr.L2.xyz), 0.0) * fr.L2c.rgb * min(4.0 * fr.L2.w * fr.L2c.w, 2.6);
+  return hemi + (d0 + d1 + d2) * 0.16;
 }
 
 /* ---------- pbr ---------- */
@@ -598,76 +597,65 @@ fn brdf(N: vec3f, V: vec3f, L: vec3f, s: Surf, radiance: vec3f, omega: f32) -> v
 
 fn shadePBR(N: vec3f, V: vec3f, base: vec3f, rough: f32, metal: f32, clearcoat: f32, ccRough: f32, ao: f32) -> vec3f {
   let f0 = mix(vec3f(0.04), base, metal);
-  var s : Surf;
-  s.albedo = base * (1.0 - metal);
-  s.rough = rough; s.metal = metal; s.f0 = f0;
-
-  // direct lights (soft studio keys)
-  var col = vec3f(0.0);
-  col += brdf(N, V, fr.L0.xyz, s, fr.L0c.rgb * fr.bgTop.w, min(4.0 * fr.L0.w * fr.L0c.w, 2.6));
-  col += brdf(N, V, fr.L1.xyz, s, fr.L1c.rgb * fr.bgTop.w, min(4.0 * fr.L1.w * fr.L1c.w, 2.6));
-  col += brdf(N, V, fr.L2.xyz, s, fr.L2c.rgb * fr.bgTop.w, min(4.0 * fr.L2.w * fr.L2c.w, 2.6));
-
-  // ambient / IBL
-  let R = reflect(-V, N);
   let nv = max(dot(N, V), 1e-4);
-  let Fenv = F_Schlick(f0, nv) * (1.0 - pow(1.0 - nv, 5.0) * 0.35);
+  let R = reflect(-V, N);
+
+  // ---------- diffuse from the three soft boxes (area lights) ----------
+  var col = vec3f(0.0);
+  let om0 = min(4.0 * fr.L0.w * fr.L0c.w, 2.6);
+  let om1 = min(4.0 * fr.L1.w * fr.L1c.w, 2.6);
+  let om2 = min(4.0 * fr.L2.w * fr.L2c.w, 2.6);
+  let alb = base * (1.0 - metal);
+  col += alb / PI * om0 * fr.L0c.rgb * max(dot(N, fr.L0.xyz), 0.0) * fr.bgTop.w;
+  col += alb / PI * om1 * fr.L1c.rgb * max(dot(N, fr.L1.xyz), 0.0) * fr.bgTop.w;
+  col += alb / PI * om2 * fr.L2c.rgb * max(dot(N, fr.L2.xyz), 0.0) * fr.bgTop.w;
+
+  // ---------- image based specular (the soft boxes live in the env) ----------
+  let Fenv = F_Schlick(f0, nv);
   let envS = envSpec(R, rough) * Fenv;
-  let envD = envDiffuse(N) * s.albedo * (1.0 - metal);
+  let envD = envDiffuse(N) * alb / PI;
   col += (envS + envD) * ao;
 
-  // clearcoat
+  // ---------- clearcoat ----------
   if (clearcoat > 0.001) {
-    let ccF0 = vec3f(0.042);
-    let Fc = F_Schlick(ccF0, nv);
-    let ccS = envSpec(R, ccRough) * Fc * clearcoat;
-    let ndl0 = max(dot(N, fr.L0.xyz), 0.0);
-    let H0 = normalize(fr.L0.xyz + V);
-    let ccD = D_GGX(max(dot(N, H0), 0.0), max(ccRough*ccRough, 0.0008)) * V_Smith(nv, max(ndl0,0.02), max(ccRough*ccRough,0.0008)) * 0.25;
-    let ccSpec0 = vec3f(ccD) * fr.L0c.rgb * fr.bgTop.w * ndl0;
-    col += (ccS + ccSpec0 * Fc) * clearcoat;
-    col *= mix(1.0, 0.92, clearcoat * 0.6);
+    let Fc = F_Schlick(vec3f(0.04), nv);
+    col += envSpec(R, ccRough) * Fc * clearcoat * ao;
+    col = col * mix(1.0, 0.94, clearcoat * 0.5) + envD * 0.0;
   }
   return col;
 }
 
 /* ---------- display ---------- */
 fn wallpaper(uv0: vec2f, tint: f32) -> vec3f {
-  let ang = 0.30;
-  let c = cos(ang); let s = sin(ang);
-  let uv = vec2f(c * uv0.x - s * uv0.y, s * uv0.x + c * uv0.y);
+  let p = uv0 * vec2f(1.0, 1.06);
   let t = fr.camPos.w;
-
-  // deep base gradient
-  var col = mix(vec3f(0.010, 0.055, 0.048), vec3f(0.028, 0.20, 0.145), sstep(-1.15, 1.25, uv.y));
-  col += vec3f(0.01, 0.06, 0.05) * sstep(0.2, 1.2, uv.x);
-
-  // flowing ribbons
-  for (var i = 0; i < 5; i = i + 1) {
+  // domain warp for silky flowing bands
+  let wx = sin(p.y * 2.15 + 0.7 + t * 0.03) * 0.30 + sin(p.y * 4.6 - 1.1) * 0.09;
+  let wy = cos(p.x * 1.75 + 2.2) * 0.26;
+  let q = vec2f(p.x + wx, p.y + wy);
+  var band = 0.0;
+  for (var i = 0; i < 4; i = i + 1) {
     let fi = f32(i);
-    let ph = fi * 1.85 + t * 0.05;
-    let yc = sin(uv.x * (1.05 + fi * 0.42) + ph) * (0.62 - fi * 0.075) + (fi - 2.0) * 0.30;
-    let d = abs(uv.y - yc);
-    let w = 0.10 + 0.055 * fi;
-    let band = 1.0 - sstep(w, w + 0.055, d);
-    let core = 1.0 - sstep(0.0, w * 1.4, d);
-    let k = mix(vec3f(0.16, 0.86, 0.58), vec3f(0.55, 1.0, 0.85), fi / 4.0);
-    col += k * band * 0.42 + k * core * 0.35;
+    let c = sin(q.x * (1.05 + fi * 0.42) + q.y * (0.55 - fi * 0.09) + fi * 1.9) * 0.5 + 0.5;
+    band += pow(c, 3.2) * (0.46 - fi * 0.07);
   }
-  // soft light bloom top-right
-  let g = 1.0 - sstep(0.0, 1.5, length(uv - vec2f(0.55, 0.95)));
-  col += vec3f(0.10, 0.35, 0.28) * g * 0.55;
-
+  band = clamp(band, 0.0, 1.0);
+  // deep emerald base -> luminous sage ribbons
+  var col = mix(vec3f(0.006, 0.042, 0.034), vec3f(0.020, 0.235, 0.170), band);
+  let ribbon = pow(sstep(0.66, 1.0, band), 1.7);
+  col += vec3f(0.18, 0.80, 0.58) * ribbon * vec3f(0.55, 0.42, 0.40);
+  // soft top-right glow, like studio light hitting the wallpaper art
+  let g = 1.0 - sstep(0.0, 1.35, length(uv0 - vec2f(0.42, 0.82)));
+  col += vec3f(0.045, 0.16, 0.125) * g;
   // hue shift per phone colour
-  if (tint > 0.5 && tint < 1.5) {        // ice blue
-    col = mix(col, vec3f(dot(col, vec3f(0.4,0.5,0.3)) * 0.6, dot(col, vec3f(0.3,0.5,0.4)) * 0.75, dot(col, vec3f(0.25,0.45,0.5)) * 0.95), 0.55);
-  } else if (tint > 1.5 && tint < 2.5) { // pink
-    col = mix(col, vec3f(dot(col, vec3f(0.7,0.4,0.4)) * 0.95, dot(col, vec3f(0.5,0.4,0.35)) * 0.6, dot(col, vec3f(0.5,0.35,0.4)) * 0.65), 0.5);
+  if (tint > 0.5 && tint < 1.5) {
+    col = vec3f(col.g * 0.55 + col.b * 0.30, col.g * 0.80 + col.b * 0.25, col.b * 1.05);
+  } else if (tint > 1.5 && tint < 2.5) {
+    col = vec3f(col.g * 1.02 + col.b * 0.05, col.g * 0.72 + col.b * 0.12, col.g * 0.72 + col.b * 0.18);
   }
-
-  // vignette + glass sheen
-  let vig = 1.0 - sstep(0.35, 1.65, length(uv0 * vec2f(0.75, 0.85)));
-  col *= mix(0.55, 1.0, vig);
+  // vignette
+  let vig = 1.0 - sstep(0.30, 1.55, length(uv0 * vec2f(0.72, 0.84)));
+  col *= mix(0.42, 1.0, vig);
   return col;
 }
 
@@ -678,7 +666,7 @@ fn screen(p: vec3f, vdir: vec3f, tint: f32, ao: f32) -> vec3f {
   let q = vec2f(abs(p.x), abs(p.y)) - vec2f(DISPX - r, DISPY - r);
   let sd = length(max(q, vec2f(0.0))) + min(max(q.x, q.y), 0.0) - r;
 
-  var col = vec3f(0.008, 0.009, 0.011);   // bezel
+  var col = vec3f(0.0045, 0.0050, 0.0055);   // bezel (black glass)
   if (sd < 0.0) {
     col = wallpaper(uv, tint);
     // punch-hole
@@ -688,12 +676,16 @@ fn screen(p: vec3f, vdir: vec3f, tint: f32, ao: f32) -> vec3f {
       col = vec3f(0.004);
       col += vec3f(0.10, 0.13, 0.22) * (1.0 - sstep(0.0, 1.4, length(hp - vec2f(-0.6, 0.7))));
     }
-    // inner edge glow of the panel
-    col += vec3f(0.05, 0.16, 0.13) * (1.0 - sstep(0.0, 2.2, abs(sd) + 0.0)) * 0.35;
+    // dark inner shadow just inside the panel edge, then the image
+    col *= mix(0.28, 1.0, sstep(0.0, 1.5, abs(sd)));
   } else {
-    // thin bright rim right at the glass edge
-    col = vec3f(0.012);
+    // bezel: polished black with a faint bright edge right at the frame
+    let edge = sstep(1.05, 1.30, sd) * (1.0 - sstep(1.30, 1.55, sd));
+    col = vec3f(0.0045, 0.0050, 0.0055) + vec3f(0.10, 0.11, 0.115) * edge;
   }
+  // broad diagonal glare across the cover glass
+  let gl = 1.0 - sstep(0.0, 1.25, length((uv - vec2f(-0.45, 0.55)) * vec2f(0.85, 1.15)));
+  col += vec3f(0.30, 0.34, 0.32) * pow(gl, 2.2) * 0.55;
   // glass reflection over the panel
   let N = vec3f(0.0, 0.0, 1.0);
   let R = reflect(-vdir, N);
@@ -737,11 +729,11 @@ fn floorShadow(p: vec3f) -> f32 {
     let sx = 4.4; let sz = 3.2;
     let q = vec2f(abs(d.x), abs(d.y)) - vec2f(sx, sz);
     let sd = length(max(q, vec2f(0.0))) + min(max(q.x, q.y), 0.0);
-    sh = max(sh, 1.0 - sstep(-1.2, 5.0, sd));
+    sh = max(sh, 1.0 - sstep(-2.0, 7.5, sd));
     // tight contact shadow
     let q2 = vec2f(abs(d.x), abs(d.y)) - vec2f(3.5, 1.1);
     let sd2 = length(max(q2, vec2f(0.0))) + min(max(q2.x, q2.y), 0.0);
-    sh = max(sh, 0.65 * (1.0 - sstep(-0.4, 1.9, sd2)));
+    sh = max(sh, 0.80 * (1.0 - sstep(-0.8, 3.2, sd2)));
   }
   return sh;
 }
@@ -762,6 +754,13 @@ fn floorShadow(p: vec3f) -> f32 {
     let tint = dr.extra.x;   // 0 green 1 blue 2 pink 3 black
     let isFront = ln.z > 0.985 && lp.z > BODYZ - 0.06;
     let isBack = ln.z < -0.985 && lp.z < -BODYZ + 0.06;
+    if (fr.envp.z > 3.5) {
+      var fc = vec3f(0.6, 0.6, 0.6);
+      if (isFront) { fc = vec3f(0.0, 0.0, 1.0); }
+      else if (isBack) { fc = vec3f(1.0, 0.0, 0.0); }
+      else { fc = vec3f(0.0, 0.8, 0.0); }
+      return vec4f(fc, 1.0);
+    }
     if (isFront) {
       let e = screen(lp, V, tint, ao);
       col = e;
@@ -781,8 +780,8 @@ fn floorShadow(p: vec3f) -> f32 {
       col = shadePBR(N, V, base, rough, 1.0, 0.25, 0.12, ao);
       // antenna break lines
       let ay = abs(lp.y);
-      let ant = sstep(0.55, 0.0, abs(ay - 62.0)) + sstep(0.55, 0.0, abs(ay - 8.0));
-      col = mix(col, vec3f(0.05, 0.055, 0.05), clamp(ant, 0.0, 1.0) * 0.9);
+      let ant = sstep(0.42, 0.0, abs(ay - 62.0)) + sstep(0.42, 0.0, abs(ay - 8.0));
+      col = mix(col, col * 0.55, clamp(ant, 0.0, 1.0) * 0.75);
     }
   } else if (mtype < 1.5) {
     /* ---- camera island glass ---- */
@@ -793,33 +792,33 @@ fn floorShadow(p: vec3f) -> f32 {
     col *= 1.0 + 0.03 * sin(lp.x * 0.8 + lp.y * 0.6);
   } else if (mtype < 2.5) {
     /* ---- polished metal (lens ring, buttons) ---- */
-    col = shadePBR(N, V, dr.base.rgb, dr.pbr.x, 1.0, dr.pbr.w, 0.10, ao);
+    col = shadePBR(N, V, dr.base.rgb, dr.pbr.x, 1.0, dr.pbr.w, 0.09, ao);
   } else if (mtype < 3.5) {
-    /* ---- lens glass with multi-coating ---- */
+    /* ---- lens optical glass with AR multi-coating ---- */
     let nv = NV;
-    let base = dr.base.rgb;
-    let f0 = mix(vec3f(0.030), vec3f(0.075, 0.085, 0.12), nv);
-    var s : Surf;
-    s.albedo = base * 0.35;
-    s.rough = 0.06; s.metal = 1.0; s.f0 = f0;
+    let f0 = mix(vec3f(0.018), vec3f(0.055, 0.065, 0.11), sqrt(nv));
     let R = reflect(-V, N);
-    // interference tint varies with view angle (thin-film feel)
-    let ph = pow(1.0 - nv, 2.0);
-    let coat = vec3f(0.16 + 0.55 * ph, 0.30 + 0.42 * ph * sin(ph * 3.0 + 1.2), 0.55 + 0.45 * ph);
-    let env = envSpec(R, 0.045) * F_Schlick(f0, nv);
-    col = env * mix(vec3f(1.0), coat * 2.2, 0.75) * 1.15;
-    col += base * 0.02;
-    // deep inner ring shadow
-    col *= mix(0.35, 1.0, sstep(0.0, 0.55, nv));
+    let env = envSpec(R, 0.055) * F_Schlick(f0, nv);
+    // thin-film interference: cyan-green at steep angles, violet toward grazing
+    let ph = pow(1.0 - nv, 1.6);
+    let coat = mix(vec3f(0.55, 1.05, 0.70), vec3f(0.60, 0.60, 1.15), sstep(0.30, 0.95, ph));
+    col = env * mix(vec3f(1.0), coat, 0.45);
+    // deep coated-black body of the lens
+    col += vec3f(0.0035, 0.0042, 0.0055);
+    col *= mix(0.18, 1.0, sstep(0.0, 0.62, nv));
   } else if (mtype < 4.5) {
     /* ---- studio floor ---- */
     let sh = floorShadow(i.wpos);
     let base = dr.base.rgb;
-    let rad = 1.0 - sstep(40.0, 260.0, length(i.wpos.xz - vec2f(0.0, 0.0)));
-    let dim = mix(0.55, 1.0, rad);
+    let dist = length(i.wpos.xz - vec2f(0.0, 0.0));
+    let rad = 1.0 - sstep(30.0, 240.0, dist);
+    let dim = mix(0.62, 1.0, rad);
     let lit = shadePBR(N, V, base * dim, dr.pbr.x, 0.0, 0.0, 0.0, 1.0);
-    let shadowMul = mix(1.0, 0.16, sh);
+    let shadowMul = mix(1.0, 0.10, sh);
     col = lit * shadowMul;
+    // fade the floor into the studio backdrop so no horizon seam shows
+    let horizon = mix(fr.bgBot.rgb, fr.bgTop.rgb, 0.02) * fr.res.z * 0.92;
+    col = mix(col, horizon, sstep(120.0, 560.0, dist));
   } else {
     /* ---- dark inset plastic (port, speaker) ---- */
     col = shadePBR(N, V, vec3f(0.008, 0.009, 0.010), 0.42, 0.0, 0.35, 0.2, ao);
@@ -827,6 +826,12 @@ fn floorShadow(p: vec3f) -> f32 {
 
   /* ---- background bleed / fake bounce ---- */
   col *= ao;
+  if (fr.envp.z > 2.5) {
+    return vec4f(col * 0.1, 1.0);
+  }
+  if (fr.envp.z > 1.5) {
+    return vec4f(dr.base.rgb, 1.0);
+  }
   if (fr.envp.z > 0.5) {
     var mc = vec3f(0.5, 0.5, 0.5);
     if (mtype < 0.5) { mc = vec3f(0.2, 0.2, 0.9); }
@@ -842,6 +847,9 @@ fn floorShadow(p: vec3f) -> f32 {
   col *= fr.res.z;
   var outc = acesFilm(max(col, vec3f(0.0)));
   outc = pow(outc, vec3f(1.0 / 2.2));
+  let luma = dot(outc, vec3f(0.2126, 0.7152, 0.0722));
+  outc = mix(vec3f(luma), outc, 1.16);
+  outc = clamp((outc - 0.5) * 1.07 + 0.5, vec3f(0.0), vec3f(1.0));
   let px = i.clip.xy;
   outc = dither(outc, px);
   return vec4f(outc, 1.0);
@@ -897,10 +905,10 @@ function srgb2lin(hex){
   return [f(r), f(g), f(b)];
 }
 const VARIANTS = [
-  { key:'black',  name:'オブシディアン ブラック', en:'Obsidian Black', body:0x2b2e33, frame:0x3b3f45, ring:0x8b8f96, wall:0x0b0f0a, tint:3 },
-  { key:'green',  name:'セージ グリーン',          en:'Sage Green',     body:0x8ea89a, frame:0xa2b6a9, ring:0xc9ced4, wall:0x0d1712, tint:0 },
-  { key:'ice',    name:'アイス ブルー',            en:'Ice Blue',       body:0xc9d7e3, frame:0xd8e2ea, ring:0xc9ced4, wall:0x0d1318, tint:1 },
-  { key:'pink',   name:'サクラ ピンク',            en:'Sakura Pink',    body:0xeedcdb, frame:0xf2e3e1, ring:0xc9ced4, wall:0x140e10, tint:2 },
+  { key:'black',  name:'オブシディアン ブラック', en:'Obsidian Black', body:0x2b2e33, frame:0x3b3f45, ring:0xb9bdc4, wall:0x0b0f0a, tint:3 },
+  { key:'green',  name:'セージ グリーン',          en:'Sage Green',     body:0x8ea89a, frame:0xa2b6a9, ring:0xd8dce2, wall:0x0d1712, tint:0 },
+  { key:'ice',    name:'アイス ブルー',            en:'Ice Blue',       body:0xc9d7e3, frame:0xd8e2ea, ring:0xd8dce2, wall:0x0d1318, tint:0 },
+  { key:'pink',   name:'サクラ ピンク',            en:'Sakura Pink',    body:0xe9cdcb, frame:0xf1dedc, ring:0xd8dce2, wall:0x140e10, tint:0 },
 ];
 const PAL = VARIANTS.map(v => ({
   body: srgb2lin(v.body), frame: srgb2lin(v.frame), ring: srgb2lin(v.ring),
@@ -925,17 +933,17 @@ function buildMeshes(){
 
   // lens ring (revolve around Z, facing -Z)
   const ringProf = [
-    [6.55, 0.02], [6.55,-0.55], [6.44,-0.95], [6.12,-1.14], [5.72,-1.12],
-    [5.62,-0.9], [5.62,-0.42], [5.45,-0.30]
+    [6.62, 0.02], [6.62,-0.52], [6.47,-1.02], [6.14,-1.24], [5.80,-1.20],
+    [5.66,-0.98], [5.58,-0.55], [5.36,-0.34]
   ];
   const ring = buildLathe(ringProf, 72).build();
 
   // lens glass (shallow dome)
-  const glassProf = [[5.45,-0.30],[4.6,-0.42],[3.2,-0.62],[1.5,-0.74],[0.0,-0.78]];
+  const glassProf = [[5.36,-0.34],[4.35,-0.56],[3.05,-0.76],[1.65,-0.90],[0.35,-0.96],[0.0,-0.96]];
   const glass = buildLathe(glassProf, 64).build();
 
   // inner barrel (thin dark ring under the glass edge)
-  const barrelProf = [[5.6,-0.05],[5.6,-0.30],[5.45,-0.30]];
+  const barrelProf = [[5.62,-0.05],[5.62,-0.34],[5.36,-0.34]];
   const barrel = buildLathe(barrelProf, 56).build();
 
   // buttons (rounded box, rotated so Z -> X)
@@ -1014,36 +1022,36 @@ const SHOTS = [
   },
   { // 03a 10-12 底面フレーム・スピーカー穴
     t0:10.0, t1:12.0, hand:0.5, aI:['center',1], bI:['center',1],
-    a:{ p:[30, -96, -70], q:[0,-66,-3], fov:31 },
-    b:{ p:[8, -104, -54], q:[0,-70,-2], fov:31 }
+    a:{ p:[34, -92, -74], q:[0,-64,-3], fov:31 },
+    b:{ p:[10, -100, -58], q:[0,-68,-2], fov:31 }
   },
   { // 03b 12-14.4 背面全体のリビール
     t0:12.0, t1:14.4, hand:0.35, aI:['center',1], bI:['center',1],
-    a:{ p:[16, -44, -150], q:[0,-30,-4], fov:31 },
-    b:{ p:[-16, 6, -348], q:[0,-4,0], fov:30 }
+    a:{ p:[16, -52, -190], q:[0,-26,-4], fov:31 },
+    b:{ p:[-14, 4, -430], q:[0,2,0], fov:30 }
   },
   { // 04a 14.4-17.6 正面ディスプレイの極細ベゼル
     t0:14.4, t1:17.6, hand:0.4, aI:['center',1], bI:['center',1],
-    a:{ p:[0, 6, 322], q:[0,1,0], fov:30 },
-    b:{ p:[112, 26, 300], q:[0,0,0], fov:30 }
+    a:{ p:[0, 6, 424], q:[0,1,0], fov:30 },
+    b:{ p:[142, 32, 392], q:[0,0,0], fov:30 }
   },
   { // 04b 17.6-21 他カラー機との重なり・手持ち風
     t0:17.6, t1:21.0, hand:0.5, aI:['center',1], bI:['center',1],
-    a:{ p:[112, 26, 300], q:[0,0,0], fov:30 },
-    b:{ p:[196, 54, 372], q:[6,-2,0], fov:31 }
+    a:{ p:[142, 32, 392], q:[0,0,0], fov:30 },
+    b:{ p:[232, 60, 452], q:[8,-2,0], fov:31 }
   },
   { // 05 21-24.6 ピンク・ブラック・グリーンのカメラ部カット割り
     t0:21.0, t1:22.2, hand:0.25, aI:['island',3], bI:['island',3],
-    a:{ p:[-17, 15, -50], q:[1,-2,0], fov:28 },
-    b:{ p:[-9, 9, -42], q:[0,-1,0], fov:28 }
+    a:{ p:[-24, 20, -72], q:[1,-3,0], fov:29 },
+    b:{ p:[-13, 12, -60], q:[0,-2,0], fov:29 }
   },
   { t0:22.2, t1:23.4, hand:0.25, aI:['island',0], bI:['island',0],
-    a:{ p:[20, 13, -48], q:[-1,-2,0], fov:28 },
-    b:{ p:[11, 8, -41], q:[0,-1,0], fov:28 }
+    a:{ p:[26, 22, -76], q:[-1,-3,0], fov:29 },
+    b:{ p:[15, 14, -64], q:[0,-2,0], fov:29 }
   },
   { t0:23.4, t1:24.6, hand:0.25, aI:['island',1], bI:['island',1],
-    a:{ p:[-14, 16, -49], q:[1,-2,0], fov:28 },
-    b:{ p:[-6, 9, -42], q:[0,-1,0], fov:28 }
+    a:{ p:[-20, 22, -70], q:[1,-3,0], fov:29 },
+    b:{ p:[-10, 13, -58], q:[0,-2,0], fov:29 }
   },
   { // 06 24.6-27 4色整列
     t0:24.6, t1:27.0, hand:0.3, lineup:1.00, lineupB:1.08
@@ -1060,24 +1068,24 @@ function lineupCam(mul){
   const wEff = portrait ? LAYOUT.w * 0.80 : LAYOUT.w;
   const fov = portrait ? 27 : 24;
   const tan = Math.tan(fov * Math.PI / 360);
-  const needH = Math.max(H * 1.42, (wEff * 1.06) / Math.max(aspect, 0.3));
+  const needH = Math.max(H * 1.85, (wEff * 1.06) / Math.max(aspect, 0.3));
   const dist = (needH / 2) / tan * mul;
   const az = portrait ? 0.30 : 0.02;
-  const tgt = [0, 74, 0];
+  const tgt = [0, 72, 0];
   const pos = [Math.sin(az)*dist, tgt[1] + needH*0.05, Math.cos(az)*dist];
   return { pos, tgt, fov };
 }
 
 const LOOK = [
-  { t:0,   bgTop:0x9db3a8, bgBot:0x131e1a, exp:1.02, floor:0.0, key:1.0, amb:1.0, glow:0.55, vig:0.26 },
-  { t:5.0, bgTop:0xa6bcb0, bgBot:0x16211d, exp:1.02, floor:0.0, key:1.0, amb:1.0, glow:0.55, vig:0.26 },
-  { t:8.0, bgTop:0xb6c8be, bgBot:0x1a2722, exp:1.03, floor:0.0, key:1.0, amb:1.0, glow:0.5,  vig:0.24 },
-  { t:10.5, bgTop:0xdfe4e0, bgBot:0x8e9b95, exp:1.04, floor:0.0, key:1.0, amb:1.0, glow:0.4,  vig:0.18 },
-  { t:12.5, bgTop:0xeef1ef, bgBot:0xbfc9c3, exp:1.05, floor:0.55, key:1.0, amb:1.0, glow:0.35, vig:0.16 },
-  { t:14.4, bgTop:0xf3f4f3, bgBot:0xccd4d0, exp:1.05, floor:1.0, key:1.0, amb:1.0, glow:0.35, vig:0.15 },
-  { t:21.0, bgTop:0xf3f4f3, bgBot:0xcfd6d2, exp:1.05, floor:1.0, key:1.0, amb:1.0, glow:0.35, vig:0.15 },
-  { t:27.0, bgTop:0xf6f7f6, bgBot:0xdde2df, exp:1.06, floor:1.0, key:1.0, amb:1.0, glow:0.3,  vig:0.13 },
-  { t:33.0, bgTop:0xf7f8f7, bgBot:0xe1e5e2, exp:1.06, floor:1.0, key:1.0, amb:1.0, glow:0.3,  vig:0.13 },
+  { t:0,   bgTop:0x46574f, bgBot:0x0a100d, exp:0.62, floor:0.0, key:1.0, amb:1.0, glow:0.75, vig:0.30 },
+  { t:5.0, bgTop:0x4c5e55, bgBot:0x0c1210, exp:0.62, floor:0.0, key:1.0, amb:1.0, glow:0.75, vig:0.30 },
+  { t:8.5, bgTop:0x6c7d74, bgBot:0x111815, exp:0.66, floor:0.0, key:1.0, amb:1.0, glow:0.6,  vig:0.26 },
+  { t:10.6, bgTop:0xdfe4e0, bgBot:0x8e9b95, exp:0.64, floor:0.0, key:1.0, amb:1.0, glow:0.4,  vig:0.18 },
+  { t:12.6, bgTop:0xf0f2f0, bgBot:0xc2ccc6, exp:0.66, floor:0.55, key:1.0, amb:1.0, glow:0.35, vig:0.16 },
+  { t:14.4, bgTop:0xf2f3f5, bgBot:0xccd4d0, exp:0.66, floor:1.0, key:1.0, amb:1.0, glow:0.35, vig:0.15 },
+  { t:21.0, bgTop:0xf2f3f5, bgBot:0xcfd6d2, exp:0.66, floor:1.0, key:1.0, amb:1.0, glow:0.35, vig:0.15 },
+  { t:27.0, bgTop:0xf5f6f7, bgBot:0xdde2df, exp:0.66, floor:1.0, key:1.0, amb:1.0, glow:0.3,  vig:0.13 },
+  { t:33.0, bgTop:0xf6f7f8, bgBot:0xe1e5e2, exp:0.66, floor:1.0, key:1.0, amb:1.0, glow:0.3,  vig:0.13 },
 ];
 
 function lookAt(t){
@@ -1143,8 +1151,8 @@ class GPUViewer {
     this.device = device; this.ctx = ctx; this.format = format;
     this.info = adapterInfo || {};
     this.frameData = new Float32Array(FRAME_FLOATS);
-    this.drawData = new Float32Array(DRAW_STRIDE * 64);
-    this.maxDraws = 64;
+    this.maxDraws = 160;
+    this.drawData = new Float32Array(DRAW_STRIDE * this.maxDraws);
     this.sampleCount = 4;
   }
 
@@ -1227,7 +1235,7 @@ class GPUViewer {
       // chassis
       push('body', phone, P.body, [0.3,0.0,0.0,0.85], [P.tint, 0,0, ao]);
       // camera island
-      push('island', phone, [1.0, 0.0, 0.0], [0.3,0.0,1.0,0.9], [P.tint,0,0, ao]);
+      push('island', phone, [P.body[0]*0.97, P.body[1]*0.97, P.body[2]*0.97], [0.26,0.0,1.0,0.9], [P.tint,0,0, ao]);
       // lenses
       for (let ly=0; ly<2; ly++) for (let lx=0; lx<2; lx++){
         const ox = ISLAND.cx + (lx? LENS_OFF : -LENS_OFF);
@@ -1235,7 +1243,7 @@ class GPUViewer {
         const lm = M.mul(phone, M.translate(ox, oy, ISLAND_TOP_Z));
         push('barrel', lm, [0.02,0.02,0.025], [0.5,0,5,0], [0,0,0, ao]);
         push('glass', lm, [0.010,0.012,0.020], [0.06,0,3,0], [0,0,0, ao]);
-        push('ring', lm, P.ring, [0.14,1,2,0.35], [0,0,0, ao]);
+        push('ring', lm, P.ring, [0.15,1,2,0.55], [0,0,0, ao]);
       }
       // buttons (right side)
       const bx = DIM.hx - 0.02;
@@ -1250,6 +1258,7 @@ class GPUViewer {
         push('hole', M.mul(bm, M.translate(-hx, -0.1, 0)), [0.01,0.01,0.012], [0.5,0,5,0], [0,0,0, ao]);
       }
     }
+    if (window.__solo) return list.filter(d => d.mesh === window.__solo);
     if (floorAlpha > 0.02){
       list.push({ mesh:'floor', model: M.translate(0, 0.0, 0), inv: M.ident(),
         base:[0.78,0.79,0.775], pbr:[0.62,0,4,0], extra:[0,0,0,1] });
@@ -1270,10 +1279,11 @@ class GPUViewer {
     const L = LIGHTS(t);
     for (let i=0;i<3;i++){
       const l = L[i];
-      fd[48+i*4+0]=l.dir[0]; fd[48+i*4+1]=l.dir[1]; fd[48+i*4+2]=l.dir[2]; fd[48+i*4+3]=l.au;
-      fd[52+i*4+0]=l.col[0]; fd[52+i*4+1]=l.col[1]; fd[52+i*4+2]=l.col[2]; fd[52+i*4+3]=l.av;
+      const o = 48 + i*8;
+      fd[o+0]=l.dir[0]; fd[o+1]=l.dir[1]; fd[o+2]=l.dir[2]; fd[o+3]=l.au;
+      fd[o+4]=l.col[0]; fd[o+5]=l.col[1]; fd[o+6]=l.col[2]; fd[o+7]=l.av;
     }
-    fd[72]=look.glow; fd[73]=look.vig; fd[74]=window.__dbg?1:0; fd[75]=0;
+    fd[72]=look.glow; fd[73]=look.vig; fd[74]=window.__dbg||0; fd[75]=0;
     for (let i=0;i<4;i++){
       fd[76+i*4+0]=phoneInfo[i][0]; fd[76+i*4+1]=phoneInfo[i][1]; fd[76+i*4+2]=phoneInfo[i][2]; fd[76+i*4+3]=phoneInfo[i][3];
     }
@@ -1325,9 +1335,9 @@ class GPUViewer {
 function LIGHTS(t){
   const sweep = Math.sin(t*0.22)*0.10;   // gentle drift so highlights travel
   return [
-    { dir: v3norm([ 0.12+sweep, 0.66, -0.74]), au:0.62, av:0.17, col:[7.5,7.5,7.4] },
-    { dir: v3norm([-0.78, 0.34, -0.52]),       au:1.05, av:0.72, col:[1.35,1.45,1.6] },
-    { dir: v3norm([ 0.88, 0.06,  0.46]),       au:0.12, av:1.50, col:[4.5,4.4,4.2] },
+    { dir: v3norm([ 0.12+sweep, 0.66, -0.74]), au:0.78, av:0.24, col:[3.2,3.2,3.15] },
+    { dir: v3norm([-0.78, 0.34, -0.52]),       au:1.05, av:0.72, col:[0.55,0.62,0.72] },
+    { dir: v3norm([ 0.88, 0.06,  0.46]),       au:0.16, av:1.50, col:[2.6,2.55,2.45] },
   ];
 }
 
@@ -1808,6 +1818,12 @@ function showDock(){
 /* ---------- camera math ---------- */
 function resolveCamera(t, dt){
   let cam;
+  if (window.__camOverride){
+    const c = window.__camOverride;
+    cam = { pos:[c[0],c[1],c[2]], tgt:[c[3],c[4],c[5]], fov:c[6] };
+    const view = M.lookAt(cam.pos, cam.tgt, [0,1,0]);
+    return { pos: cam.pos, tgt: cam.tgt, fov: cam.fov };
+  }
   const shotIdx = SHOTS.indexOf(shotAt(t));
   if (state.focus >= 0){
     const ip = islandWorld(state.focus, t, [0,0,0]);
@@ -1849,7 +1865,9 @@ async function boot(){
   if (qs.has('t')){ state.t = parseFloat(qs.get('t')); state.playing = false; setPlaying(false); }
   const frozen = qs.has('frozen');
 
-  window.__dbg = qs.has('dbg');
+  window.__dbg = qs.has('dbg') ? parseInt(qs.get('dbg')||'1') : 0;
+  window.__solo = qs.get('solo');
+  if (qs.get('cam')) window.__camOverride = qs.get('cam').split(',').map(Number);
   buildUI();
   bindInput(canvas);
 
@@ -1915,6 +1933,7 @@ async function boot(){
     const t = state.t;
 
     const cam = resolveCamera(t, dt);
+    window.__cam = cam;
     const aspect = canvas.width / canvas.height;
     const view = M.lookAt(cam.pos, cam.tgt, [0,1,0]);
     const proj = M.perspective(cam.fov*Math.PI/180, aspect, 1.0, 5000);
