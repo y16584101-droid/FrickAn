@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0b0d">
+<title>xiaomi 17 — IMAGE SEQUENCE</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:#0a0b0d;color:#eef1f5;
+    font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Hiragino Sans","Noto Sans JP",sans-serif;
+    overflow:hidden;overscroll-behavior:none}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column}
+
+  /* ---------- stage ---------- */
+  #stage{position:relative;flex:1;overflow:hidden;background:#0a0b0d;touch-action:pan-y}
+  .shot{position:absolute;inset:0;opacity:0;transition:opacity .62s ease}
+  .shot.on{opacity:1}
+  .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+    transform:scale(1.02);will-change:transform}
+  .shot.on img{transform:scale(1.11);transition:transform 4.2s cubic-bezier(.22,.61,.36,1)}
+  .shot.nozoom img{transform:scale(1.02);transition:none}
+
+  /* ---------- intro ---------- */
+  #intro{position:absolute;inset:0;display:grid;place-items:center;background:#0a0b0d;
+    transition:opacity .7s ease;z-index:5}
+  #intro.gone{opacity:0;pointer-events:none}
+  #intro .mark{text-align:center;letter-spacing:.02em}
+  #intro .mark b{display:block;font-size:clamp(30px,9vw,54px);font-weight:800;letter-spacing:.01em}
+  #intro .mark span{display:block;margin-top:10px;font-size:clamp(9px,2.6vw,12px);
+    letter-spacing:.34em;color:#9aa3ad;font-weight:600}
+
+  /* ---------- chrome ---------- */
+  #brand{position:absolute;top:calc(env(safe-area-inset-top,0px) + 16px);left:18px;z-index:6;
+    pointer-events:none}
+  #brand b{display:block;font-size:13px;font-weight:800;letter-spacing:.02em}
+  #brand span{display:block;margin-top:3px;font-size:8px;letter-spacing:.26em;color:#98a1ab;font-weight:600}
+  #badge{position:absolute;top:calc(env(safe-area-inset-top,0px) + 16px);right:16px;z-index:6;
+    display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;
+    background:rgba(20,23,27,.72);border:1px solid rgba(255,255,255,.10);
+    font-size:9.5px;letter-spacing:.14em;color:#c6cdd6;font-weight:700}
+  #badge i{width:5px;height:5px;border-radius:50%;background:#8ee6a4;display:block}
+
+  #cap{position:absolute;right:18px;bottom:18px;z-index:6;font-size:10px;letter-spacing:.18em;
+    color:rgba(255,255,255,.62);font-weight:600;text-align:right;transition:opacity .3s}
+  #cap b{font-weight:800;color:rgba(255,255,255,.9)}
+
+  /* ---------- dock ---------- */
+  #dock{flex:0 0 auto;padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 12px);
+    background:linear-gradient(180deg,rgba(10,11,13,.0),rgba(10,11,13,.92) 28%);
+    position:relative;z-index:7}
+  #bar{position:relative;height:3px;border-radius:3px;background:rgba(255,255,255,.14);
+    margin:4px 2px 12px;cursor:pointer}
+  #fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:3px;background:#eef1f5}
+  #knob{position:absolute;top:50%;left:0;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;
+    border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.16)}
+  #row{display:flex;align-items:center;gap:12px}
+  #play{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:1px solid rgba(255,255,255,.18);
+    background:rgba(255,255,255,.07);color:#fff;display:grid;place-items:center;cursor:pointer}
+  #play svg{width:13px;height:13px;fill:#fff}
+  #time{font-size:11px;color:#c2c9d2;font-variant-numeric:tabular-nums;letter-spacing:.04em;min-width:74px}
+  #chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
+  #chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;padding:6px 11px;border-radius:999px;font-size:10.5px;font-weight:700;
+    color:#aab3bd;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);
+    white-space:nowrap;cursor:pointer;transition:background .18s,color .18s}
+  .chip.on{background:#eef1f5;color:#0a0b0d;border-color:#eef1f5}
+  #hint{font-size:9.5px;color:#78818c;letter-spacing:.04em;margin-top:9px;text-align:center}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="shots"></div>
+
+    <div id="intro">
+      <div class="mark"><b>xiaomi 17</b><span>ESSENTIAL&nbsp;LEICA&nbsp;IMAGERY</span></div>
+    </div>
+
+    <div id="brand"><b>xiaomi 17</b><span>ESSENTIAL LEICA IMAGERY</span></div>
+    <div id="badge"><i></i>IMAGES · 9 STILLS</div>
+    <div id="cap"><b>01</b> — CAMERA / カメラバンプ</div>
+  </div>
+
+  <div id="dock">
+    <div id="bar"><div id="fill"></div><div id="knob"></div></div>
+    <div id="row">
+      <button id="play" aria-label="再生">
+        <svg id="icoPlay" viewBox="0 0 16 16"><path d="M4 2.6v10.8L13.2 8z"/></svg>
+        <svg id="icoPause" viewBox="0 0 16 16" style="display:none"><path d="M3.4 2.4h3.3v11.2H3.4zM9.3 2.4h3.3v11.2H9.3z"/></svg>
+      </button>
+      <div id="time">0.0 / 33.0</div>
+      <div id="chips"></div>
+    </div>
+    <div id="hint">左右にドラッグでシーク · チップでチャプター移動</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---- timeline ----
+  var INTRO = 2.4;
+  var HOLD = 3.4;
+
+  var SHOTS = [
+    {img:"img/01.webp", n:"01", cap:"CAMERA / カメラバンプ"},
+    {img:"img/02.webp", n:"02", cap:"LENSES / 4眼レンズ"},
+    {img:"img/03.webp", n:"03", cap:"CURVE / バンプの曲面"},
+    {img:"img/04.webp", n:"04", cap:"FRAME / フレーム側面"},
+    {img:"img/05.webp", n:"05", cap:"BOTTOM / 底面フレーム"},
+    {img:"img/06.webp", n:"06", cap:"BACK / 背面リビール"},
+    {img:"img/07.webp", n:"07", cap:"BEZEL / 極細ベゼル"},
+    {img:"img/08.webp", n:"08", cap:"DISPLAY / 正面"},
+    {img:"img/09.webp", n:"09", cap:"COLORS / 4色ラインナップ"}
+  ];
+  var TOTAL = INTRO + SHOTS.length * HOLD;
+
+  var stage = document.getElementById("stage");
+  var shotsEl = document.getElementById("shots");
+  var introEl = document.getElementById("intro");
+  var capEl = document.getElementById("cap");
+  var timeEl = document.getElementById("time");
+  var fillEl = document.getElementById("fill");
+  var knobEl = document.getElementById("knob");
+  var barEl = document.getElementById("bar");
+  var chipsEl = document.getElementById("chips");
+  var playBtn = document.getElementById("play");
+  var icoPlay = document.getElementById("icoPlay");
+  var icoPause = document.getElementById("icoPause");
+
+  var els = [];
+  SHOTS.forEach(function(s, i){
+    var d = document.createElement("div");
+    d.className = "shot";
+    var im = document.createElement("img");
+    im.src = s.img;
+    im.alt = s.cap;
+    im.decoding = "async";
+    if (i > 2) im.loading = "lazy";
+    d.appendChild(im);
+    shotsEl.appendChild(d);
+    els.push(d);
+  });
+
+  // chips
+  var chips = [];
+  SHOTS.forEach(function(s, i){
+    var b = document.createElement("button");
+    b.className = "chip";
+    b.textContent = s.n + " " + s.cap.split(" / ")[1];
+    b.addEventListener("click", function(){
+      seek(INTRO + i * HOLD + 0.05);
+      setPlaying(true);
+    });
+    chipsEl.appendChild(b);
+    chips.push(b);
+  });
+
+  var t = 0, playing = true, last = 0, dragging = false;
+  var cur = -1;
+
+  function shotAt(time){
+    if (time < INTRO) return -1;
+    var i = Math.floor((time - INTRO) / HOLD);
+    return Math.max(0, Math.min(SHOTS.length - 1, i));
+  }
+
+  function apply(){
+    var i = shotAt(t);
+
+    if (i !== cur){
+      if (cur >= 0) els[cur].classList.remove("on");
+      if (i >= 0){
+        var el = els[i];
+        // restart ken-burns
+        el.classList.add("nozoom");
+        void el.offsetWidth;
+        el.classList.remove("nozoom");
+        el.classList.add("on");
+        capEl.innerHTML = "<b>" + SHOTS[i].n + "</b> — " + SHOTS[i].cap;
+      }
+      cur = i;
+    }
+
+    introEl.classList.toggle("gone", t >= INTRO);
+
+    for (var k = 0; k < chips.length; k++)
+      chips[k].classList.toggle("on", k === i);
+
+    var p = Math.max(0, Math.min(1, t / TOTAL));
+    fillEl.style.width = (p * 100) + "%";
+    knobEl.style.left = (p * 100) + "%";
+    timeEl.textContent = t.toFixed(1) + " / " + TOTAL.toFixed(1);
+  }
+
+  function seek(v){
+    t = Math.max(0, Math.min(TOTAL, v));
+    cur = -1;
+    // clear all
+    for (var k = 0; k < els.length; k++){ els[k].classList.remove("on"); }
+    apply();
+  }
+
+  function setPlaying(v){
+    playing = v;
+    icoPlay.style.display = v ? "none" : "block";
+    icoPause.style.display = v ? "block" : "none";
+  }
+
+  function loop(now){
+    if (!last) last = now;
+    var dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (playing && !dragging){
+      t += dt;
+      if (t >= TOTAL){ t = TOTAL; setPlaying(false); }
+      apply();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  playBtn.addEventListener("click", function(){
+    if (t >= TOTAL - 0.05){ seek(0); setPlaying(true); return; }
+    setPlaying(!playing);
+  });
+
+  // scrub
+  function posToTime(clientX){
+    var r = barEl.getBoundingClientRect();
+    var p = (clientX - r.left) / r.width;
+    return Math.max(0, Math.min(1, p)) * TOTAL;
+  }
+  barEl.addEventListener("pointerdown", function(e){
+    dragging = true; barEl.setPointerCapture(e.pointerId);
+    seek(posToTime(e.clientX));
+  });
+  barEl.addEventListener("pointermove", function(e){
+    if (dragging) seek(posToTime(e.clientX));
+  });
+  barEl.addEventListener("pointerup", function(){ dragging = false; });
+  barEl.addEventListener("pointercancel", function(){ dragging = false; });
+
+  // horizontal drag on stage = scrub
+  var sx = 0, st = 0, swiping = false;
+  stage.addEventListener("pointerdown", function(e){
+    swiping = true; sx = e.clientX; st = t;
+  });
+  stage.addEventListener("pointermove", function(e){
+    if (!swiping) return;
+    var dx = e.clientX - sx;
+    if (Math.abs(dx) > 6){
+      dragging = true;
+      seek(st - dx * 0.06);
+    }
+  });
+  stage.addEventListener("pointerup", function(){ swiping = false; dragging = false; });
+  stage.addEventListener("pointercancel", function(){ swiping = false; dragging = false; });
+
+  document.addEventListener("keydown", function(e){
+    if (e.key === " "){ e.preventDefault(); playBtn.click(); }
+    if (e.key === "ArrowRight") { seek(t + 2); }
+    if (e.key === "ArrowLeft")  { seek(t - 2); }
+  });
+
+  seek(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
