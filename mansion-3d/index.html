@@ -5523,6 +5523,8 @@ window.__gh = Object.assign(window.__gh || {}, {
       unit: currentUnit ? { f: currentUnit.f, i: currentUnit.i, type: currentUnit.type } : null,
       shellY: floorShell.group.position.y, shellVis: floorShell.group.visible,
       shellDoor: floorShell.doors[1].open,
+      mode: player.mode, hover: hoverTarget ? hoverTarget.label : null, hoverT: +hoverT.toFixed(2),
+      interactables: interactables.length, meshes: interactMeshes.length,
     };
   },
   interactAt() { return hoverTarget ? hoverTarget.label : null; },
