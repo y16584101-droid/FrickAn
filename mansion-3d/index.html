@@ -2273,6 +2273,28 @@ function buildFloorShell() {
   exitSign.rotation.y = -Math.PI / 2;
   g.add(exitSign);
 
+  // EV前の植栽と案内板
+  const potG = new THREE.Group();
+  potG.add(cyl(.26, .21, .5, 16, new THREE.MeshStandardMaterial({ color: 0x2f3339, roughness: .85 }), 0, .25, 0));
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * 6.28;
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(.17, 8, 6), i % 2 ? MAT.leaf : MAT.leafLight);
+    leaf.position.set(Math.cos(a) * .16, .55 + rnd() * .55, Math.sin(a) * .16);
+    leaf.scale.set(.45, 1.6, .3);
+    leaf.rotation.z = Math.cos(a) * .5;
+    leaf.castShadow = true;
+    potG.add(leaf);
+  }
+  potG.position.set(1.35, 0, -5.72);
+  g.add(potG);
+
+  const signTex = texTextLine('共用廊下', 'GRAND HEIGHTS  /  SHARED CORRIDOR', 512, 288, '#23272d', '#e8c185');
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.15, .65),
+    new THREE.MeshStandardMaterial({ map: signTex, roughness: .55, metalness: .1, emissive: 0xffffff, emissiveMap: signTex, emissiveIntensity: .06 }));
+  sign.position.set(-4.6, 1.62, -5.36);
+  sign.rotation.y = Math.PI;
+  g.add(sign);
+
   // 廊下の換気・配管
   for (let i = 0; i < 3; i++) {
     g.add(box(.35, .35, .02, MAT.metalDark, -6 + i * 8, 2.5, -5.33));
@@ -5363,7 +5385,7 @@ function finishBoot(chk) {
     else if (player.mode === 'walk') floorShell.group.visible = true;
     // 表示
     if (player.zone !== 'car') $('carHud').hidden = true;
-    const fNum = player.zone === 'roof' ? 'RF' : String(player.floor);
+    const fNum = player.zone === 'roof' ? 'RF' : (player.zone === 'car' ? String(lift.display) : String(player.floor));
     if ($('floorNum').textContent !== fNum) $('floorNum').textContent = fNum;
     updateHoverThrottled(dt);
     updateLiftSheetThrottled(dt);
