@@ -346,7 +346,7 @@ small{font-size:11px;}
       </div>
 
       <div class="start-area">
-        <button id="btnStart" class="btn primary big" type="button">エントランスへ</button>
+        <button id="btnStart" class="btn primary big" type="button" onclick="window.__gh&&window.__gh.start&&window.__gh.start()">エントランスへ</button>
         <div class="title-foot">
           <div id="gl2Badge" class="gl2-badge" hidden><i></i><b>WebGL2</b><span>PBR · 実寸モデリング</span></div>
           <p class="note">左スティックで移動 / 右ドラッグで視点 / <b>つかう</b>で操作</p>
@@ -5366,11 +5366,19 @@ function initWorldUI() {
   }});
 }
 
-/* 起動 */
-window.addEventListener('DOMContentLoaded', () => {
-  initUI();
+/* 起動（htmlpreview等、DOMContentLoadedが来ない読み込み方にも対応） */
+let _booted = false;
+function bootAll() {
+  if (_booted) return;
+  _booted = true;
+  try { initUI(); } catch (e) { console.warn(e); }
   boot();
-});
+}
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', bootAll);
+} else {
+  setTimeout(bootAll, 0);
+}
 
 /* デバッグ / テスト用 */
 window.__gh = Object.assign(window.__gh || {}, {
