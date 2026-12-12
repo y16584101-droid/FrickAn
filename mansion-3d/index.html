@@ -1341,6 +1341,28 @@ function updateHover() {
     while (o && !o.userData.interact) o = o.parent;
     if (o && o.userData.interact && o.visible) { target = o.userData.interact; break; }
   }
+  // レイが外れた時の保険: 近くの操作対象を視線コーンで拾う
+  if (!target) {
+    const fwd = new THREE.Vector3();
+    camera.getWorldDirection(fwd);
+    let best = null, bestScore = -1;
+    const wp = new THREE.Vector3();
+    for (const it of interactables) {
+      if (!it.obj || !it.obj.parent) continue;
+      it.obj.getWorldPosition(wp);
+      const dx = wp.x - player.pos.x, dz = wp.z - player.pos.z;
+      const dist = Math.hypot(dx, dz);
+      const dy = wp.y - (player.pos.y - EYE + 1.2);
+      if (Math.abs(dy) > 1.9) continue;
+      if (dist > 2.3) continue;
+      const len = Math.hypot(dx, dz) || 1;
+      const dot = (dx / len) * fwd.x + (dz / len) * fwd.z;
+      if (dot < 0.35) continue;
+      const score = dot - dist * 0.1;
+      if (score > bestScore) { bestScore = score; best = it; }
+    }
+    target = best;
+  }
   hoverTarget = target;
   if (target) {
     elCrosshair.classList.add('hot');
@@ -1361,6 +1383,7 @@ function showPrompt(label) {
 
 function registerInteract(obj, data) {
   obj.userData.interact = data;
+  data.obj = obj;
   obj.traverse(o => { if (o.isMesh) { o.castShadow = o.castShadow; interactMeshes.push(o); } });
   interactables.push(data);
   return obj;
@@ -1684,7 +1707,7 @@ function buildGround() {
   g.add(box(9.4, .5, 1.2, planterMat, 0, .25, -17.6));
 
   // 高木
-  const treeSpots = [[-11.4, -15.4, 7.4], [-5.2, -16.9, 6.2], [5.4, -16.8, 6.8], [10.8, -15.2, 7.6], [-14.6, -17.2, 5.6], [14.2, -17.4, 5.2]];
+  const treeSpots = [[-12.6, -15.4, 7.4], [-0.6, -16.9, 6.2], [6.4, -16.8, 6.8], [11.8, -15.2, 7.6], [-15.2, -17.2, 5.6], [14.6, -17.4, 5.2]];
   treeSpots.forEach(([x, z, h], i) => {
     const t = makeTree(h, 1.9 + (i % 2) * .4, i);
     t.position.set(x, 0, z);
@@ -2313,12 +2336,15 @@ function buildLobby() {
     g.add(box(cw - .6, .06, .07, MAT.woodDark, cx, 2.94, z0 + .7 + i * .62));
   }
 
-  // ガラスカーテンウォール（北面）
+  // ガラスカーテンウォール（北面・中央は自動ドア開口）
   const glassMat = MAT.glass;
   const frameMat = MAT.metalDark;
-  g.add(box(cw, 3.0, .06, glassMat, cx, 1.5, z0 + .04)).castShadow = false;
-  for (let i = 0; i <= 5; i++) {
-    g.add(box(.09, 3.0, .14, frameMat, x0 + i * (cw / 5), 1.5, z0 + .02));
+  const doorL = -7.5, doorR = -4.9;
+  g.add(box(doorL - x0, 3.0, .06, glassMat, (x0 + doorL) / 2, 1.5, z0 + .04)).castShadow = false;
+  g.add(box(x1 - doorR, 3.0, .06, glassMat, (doorR + x1) / 2, 1.5, z0 + .04)).castShadow = false;
+  g.add(box(doorR - doorL, .5, .06, glassMat, (doorL + doorR) / 2, 2.75, z0 + .04)).castShadow = false;
+  for (let i = 0; i <= 7; i++) {
+    g.add(box(.09, 3.0, .14, frameMat, x0 + i * (cw / 7), 1.5, z0 + .02));
   }
   g.add(box(cw, .12, .16, frameMat, cx, 3.0, z0 + .02));
   g.add(box(cw, .12, .16, frameMat, cx, .06, z0 + .02));
@@ -2351,11 +2377,17 @@ function buildLobby() {
   doorGroup.add(dl, dr);
   // 框
   const dframe = new THREE.Group();
-  dframe.add(box(2.6, .08, .12, MAT.steel, cx, 2.56, z0 + .02));
-  dframe.add(box(.08, 2.6, .12, MAT.steel, cx - 1.3, 1.3, z0 + .02));
-  dframe.add(box(.08, 2.6, .12, MAT.steel, cx + 1.3, 1.3, z0 + .02));
+  dframe.add(box(2.72, .08, .12, MAT.steel, (doorL + doorR) / 2, 2.56, z0 + .02));
+  dframe.add(box(.08, 2.6, .12, MAT.steel, doorL - .06, 1.3, z0 + .02));
+  dframe.add(box(.08, 2.6, .12, MAT.steel, doorR + .06, 1.3, z0 + .02));
   g.add(dframe);
-  doorGroup.position.set(cx, 0, z0 + .02);
+  doorGroup.position.set((doorL + doorR) / 2, 0, z0 + .02);
+  // 操作ヒットエリア（ガラス越しでも反応するように）
+  const hitArea = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.55),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+  hitArea.position.set((doorL + doorR) / 2, 1.28, z0 + .12);
+  hitArea.visible = true;
+  g.add(hitArea);
   g.add(doorGroup);
 
   // インターホン（オートロック）
@@ -2367,7 +2399,7 @@ function buildLobby() {
     const b = cyl(.014, .014, .008, 10, MAT.steel, -.04 + i * .04, 1.18, .035);
     b.rotation.x = Math.PI / 2; intercom.add(b);
   }
-  intercom.position.set(cx + 1.62, 0, z0 + .08);
+  intercom.position.set(doorR + .55, 0, z0 + .08);
   g.add(intercom);
 
   // 集合ポスト
@@ -2488,7 +2520,7 @@ function buildLobby() {
 
   g.position.y = 0;
   scene.add(g);
-  lobby = { group: g, door: doorGroup, doorLeafL: dl, doorLeafR: dr, open: 0, target: 0, intercom };
+  lobby = { group: g, door: doorGroup, doorLeafL: dl, doorLeafR: dr, open: 0, target: 0, intercom, hitArea };
   return g;
 }
 
@@ -3863,6 +3895,55 @@ function buildUnit(f, i) {
   else if (type === 'B') buildCreatorRoom(g, { rx0, rx1, rz0, rz1, cx, cz, rw, rd, dx, f, i, accentHue, anims, cols, add });
   else if (type === 'C') buildCinemaRoom(g, { rx0, rx1, rz0, rz1, cx, cz, rw, rd, dx, f, i, accentHue, anims, cols, add });
   else buildPenthouseRoom(g, { rx0, rx1, rz0, rz1, cx, cz, rw, rd, dx, f, i, accentHue, anims, cols, add });
+
+  /* ---------------- 共通の小物 ---------------- */
+  // 壁掛け時計
+  const clock = new THREE.Group();
+  clock.add(cyl(.16, .16, .03, 22, MAT.white, 0, 0, 0));
+  const clockFace = new THREE.Mesh(new THREE.CircleGeometry(.145, 24), new THREE.MeshBasicMaterial({ map: (() => {
+    const cc = cv(128, 128), x = cc.getContext('2d');
+    x.fillStyle = '#f4f1ea'; x.beginPath(); x.arc(64, 64, 64, 0, 7); x.fill();
+    x.strokeStyle = '#3a3f45'; x.lineWidth = 3;
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2;
+      x.beginPath(); x.moveTo(64 + Math.cos(a) * 48, 64 + Math.sin(a) * 48); x.lineTo(64 + Math.cos(a) * 54, 64 + Math.sin(a) * 54); x.stroke();
+    }
+    x.lineWidth = 4; x.beginPath(); x.moveTo(64, 64); x.lineTo(64, 32); x.stroke();
+    x.lineWidth = 3; x.beginPath(); x.moveTo(64, 64); x.lineTo(88, 74); x.stroke();
+    const t = new THREE.CanvasTexture(cc); t.encoding = THREE.sRGBEncoding; return t;
+  })() }));
+  clockFace.rotation.y = Math.PI;
+  clockFace.position.z = -.017;
+  clock.add(clockFace);
+  clock.rotation.y = Math.PI;
+  clock.position.set(cx - rw * .18, 1.95, rz0 + .075);
+  add(clock);
+
+  // サイドボード
+  const sb = new THREE.Group();
+  sb.add(box(1.3, .5, .36, MAT.woodDark, 0, .25, 0));
+  sb.add(box(1.34, .03, .38, MAT.woodDesk, 0, .51, 0));
+  for (const sx of [-.33, .33]) sb.add(box(.012, .34, .01, MAT.metal, sx, .28, .185, false));
+  sb.position.set(cx + rw * .22, 0, rz0 + .36);
+  add(sb);
+  cols.push({ x0: cx + rw * .22 - .7, z0: rz0 + .16, x1: cx + rw * .22 + .7, z1: rz0 + .58 });
+
+  // クッション（床に置く）
+  for (let i = 0; i < 2; i++) {
+    const cu = box(.42, .14, .42, new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(accentHue / 360, .3, .55), roughness: .95 }), cx - .4 + i * .65, .07, rz0 + 1.2);
+    cu.rotation.y = i * .5;
+    add(cu);
+  }
+
+  // 壁のアート（小）
+  const art2m = new THREE.Mesh(new THREE.PlaneGeometry(.55, .7),
+    new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL((accentHue + 180) / 360, .22, .6), roughness: .9 }));
+  art2m.position.set(rx1 - .9, 1.6, rz0 + .075);
+  add(art2m);
+  add(box(.6, .75, .025, MAT.woodDark, rx1 - .9, 1.6, rz0 + .06));
+
+  // ベッド/デスク下の接地影
+  addSoftShadow(g, cx, rz0 + 1.0, 2.4, 1.8, .012, .35);
 
   /* ---------------- 仕上げ ---------------- */
   // 壁のアート
@@ -5358,6 +5439,7 @@ function initWorldUI() {
     });
   }
   registerInteract(lobby.door, { label: 'オートロックを解錠', type: 'door', action: toggleEntranceDoor });
+  registerInteract(lobby.hitArea, { label: 'オートロックを解錠', type: 'door', action: toggleEntranceDoor });
 
   // インターホン
   registerInteract(lobby.intercom, { label: 'インターホン', type: 'intercom', action: () => {
@@ -5405,6 +5487,12 @@ window.__gh = Object.assign(window.__gh || {}, {
   },
   openLanding() { openDoors(true); },
   get hover() { return hoverTarget ? hoverTarget.label : null; },
+  interactCount() { return interactMeshes.length; },
+  rayHits() {
+    _ray.setFromCamera(_center, camera); _ray.far = 3.4;
+    return _ray.intersectObjects(interactMeshes, false).slice(0, 3).map(h => ({ d: +h.distance.toFixed(2), mat: h.object.material && h.object.material.color ? '#' + h.object.material.color.getHexString() : '?' }));
+  },
+  promptState() { return { hidden: $('prompt').hidden, label: $('promptLabel').textContent, hover: hoverTarget ? hoverTarget.label : null }; },
   probe(dx, dy) {
     const dir = new THREE.Vector3(dx, dy, -1).normalize().applyQuaternion(camera.quaternion);
     const rc = new THREE.Raycaster(camera.position.clone(), dir, 0.02, 30);
