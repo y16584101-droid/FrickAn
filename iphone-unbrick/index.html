@@ -1,0 +1,1366 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0c11">
+<title>iPhone 文鎮化 対処ラボ｜押して体験・復旧まで</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{background:#0a0c11;color:#e9edf5;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;font-size:15px;line-height:1.65;-webkit-text-size-adjust:100%}
+button{font-family:inherit}
+.wrap{max-width:520px;margin:0 auto;padding:0 12px 100px}
+
+/* header */
+header.app{position:sticky;top:0;z-index:30;background:linear-gradient(#0a0c11 72%,rgba(10,12,17,.86));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:9px 14px 8px;border-bottom:1px solid #19202c}
+.brand{display:flex;gap:9px;align-items:center;max-width:520px;margin:0 auto}
+.logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#0a84ff,#5e5ce6);display:grid;place-items:center;font-size:15px;flex:0 0 auto;box-shadow:0 4px 14px rgba(10,132,255,.28)}
+h1{font-size:15.5px;margin:0;font-weight:800;letter-spacing:.01em}
+.sub{font-size:10.5px;color:#8893a7;line-height:1.4;margin-top:1px}
+
+/* views */
+.view{display:none;padding-top:12px}
+.view.on{display:block}
+h2{font-size:15px;margin:20px 0 8px;font-weight:800;letter-spacing:.01em}
+h2:first-child{margin-top:6px}
+h3{font-size:13px;margin:14px 0 6px;font-weight:700;color:#cfd7e6}
+p{margin:8px 0}
+.small{font-size:12px;color:#93a0b5;line-height:1.65}
+b{color:#eef2f9}
+
+.notice{margin:4px 0 2px;padding:8px 10px;border-radius:9px;background:rgba(255,214,10,.07);border:1px solid rgba(255,214,10,.28);font-size:11px;color:#e8d79a;line-height:1.55}
+
+.block{margin-top:8px}
+.block-title{font-size:10.5px;font-weight:700;color:#93a0b5;letter-spacing:.03em;margin-bottom:4px}
+
+/* chips */
+.chiprow{display:flex;flex-wrap:wrap;gap:6px}
+.chip{appearance:none;border:1px solid #263041;background:#121824;color:#c9d3e3;border-radius:999px;padding:5px 9px;font-size:11px;font-weight:600;line-height:1.2;display:flex;align-items:center;gap:4px;min-height:29px}
+.chip.on{background:linear-gradient(135deg,#0a84ff,#2d6fe0);border-color:#4a9dff;color:#fff;box-shadow:0 4px 14px rgba(10,132,255,.26)}
+.chip .em{font-size:13px}
+
+/* device stage */
+.stage{position:relative;width:100%;max-width:206px;margin:4px auto 0;touch-action:none;user-select:none;-webkit-user-select:none}
+@media (min-width:380px){.stage{max-width:220px}}
+@media (max-height:790px){.notice{font-size:10px;line-height:1.45;padding:6px 9px}.stage{max-width:188px}.stage{margin-top:2px}}
+@media (min-width:420px){.stage{max-width:248px}}
+@media (min-width:720px){.stage{max-width:300px}}
+#deviceSvg{display:block;width:100%;height:auto;overflow:visible}
+.sbtn{cursor:pointer}
+.sbtn .cap{transition:fill .12s,stroke .12s}
+.sbtn.held .cap,.sbtn:active .cap{fill:#0a84ff;stroke:#5aa9ff}
+.sbtn.cue .cap{stroke:#0a84ff;stroke-width:2.6;animation:cueGlow 1.5s ease-in-out infinite}
+@keyframes cueGlow{0%,100%{stroke-opacity:.55}50%{stroke-opacity:1}}
+.glyph{font-size:9px;font-weight:700;fill:#95a2b8;text-anchor:middle;pointer-events:none}
+.caption{text-align:center;font-size:11px;color:#7c879b;margin-top:2px}
+
+/* screen overlay */
+.scr{position:absolute;overflow:hidden;background:#000;display:flex;flex-direction:column;font-size:12px;line-height:1.4;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)}
+.scr-mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8% 6%;text-align:center;gap:.5em}
+.scr-black{background:#000}
+.apple{width:30%;max-width:66px;display:block;fill:#fff;filter:drop-shadow(0 0 10px rgba(255,255,255,.14));animation:appleIn .5s ease-out both}
+@keyframes appleIn{0%{opacity:0;transform:scale(.92)}60%{opacity:1}100%{opacity:1;transform:scale(1)}}
+.apple.small{width:22%}
+.pbar{width:66%;height:3px;border-radius:2px;background:#2a2d33;overflow:hidden;margin-top:.9em}
+.pbar>i{display:block;height:100%;background:#fff;width:0%;transition:width .2s linear}
+.scr-note{font-size:.62em;color:#8a8f99;letter-spacing:.02em}
+.lockwrap{background:linear-gradient(170deg,#26364d,#0e151f 62%);flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8% 7%;gap:.45em}
+.lockicon{font-size:1.5em}
+.lockbig{font-size:.86em;font-weight:700;line-height:1.3}
+.locktext{font-size:.62em;color:#b9c6d8;line-height:1.45}
+.lockbtn{margin-top:.5em;background:rgba(255,255,255,.14);border-radius:999px;padding:.34em .8em;font-size:.6em;color:#e8f0ff}
+.homewrap{flex:1;background:radial-gradient(120% 90% at 30% 10%,#2b4f8a,#101a2c 60%,#080c14);display:flex;flex-direction:column;padding:9% 8% 6%}
+.clock{font-size:1.5em;font-weight:300;letter-spacing:.02em;color:#fff;line-height:1}
+.clock+div{font-size:.55em;color:rgba(255,255,255,.7)}
+.icons{display:grid;grid-template-columns:repeat(4,1fr);gap:6%;margin-top:14%}
+.icons i{display:block;aspect-ratio:1;border-radius:22%;background:linear-gradient(160deg,rgba(255,255,255,.32),rgba(255,255,255,.1));box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.icons i:nth-child(3n){background:linear-gradient(160deg,#3ba55d,#1f6b39)}
+.icons i:nth-child(4n){background:linear-gradient(160deg,#3a78f2,#1b3f8f)}
+.icons i:nth-child(5n){background:linear-gradient(160deg,#f0a13a,#a85e13)}
+.dock{margin-top:auto;height:16%;border-radius:22%;background:rgba(255,255,255,.12);display:flex;gap:7%;padding:3% 6%;align-items:center}
+.dock i{flex:1;aspect-ratio:1;border-radius:22%;background:rgba(255,255,255,.5)}
+.hello{background:#000;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6em}
+.hello b{font-size:1.05em;font-weight:600;background:linear-gradient(90deg,#f9c94c,#f16a5a,#b06be0,#5aa9ff,#4fd08a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hello span{font-size:.6em;color:#8a8f99}
+.recwrap{flex:1;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6em;padding:8% 7%;text-align:center}
+.recwrap svg{width:72%;color:#fff;max-height:38%}
+.recwrap .url{font-size:.78em;color:#dbe4f2;letter-spacing:.01em;line-height:1.4;overflow-wrap:anywhere}
+.island{position:absolute;left:50%;transform:translateX(-50%);border-radius:999px;background:#000;z-index:3;box-shadow:0 0 0 .5px rgba(255,255,255,.06)}
+.island .cam{position:absolute;right:12%;top:50%;transform:translateY(-50%);width:26%;height:62%;border-radius:50%;background:#0b1016;box-shadow:inset 0 0 2px rgba(90,140,255,.5)}
+
+/* meter */
+.meterwrap{margin-top:8px}
+.meterlabel{display:flex;justify-content:space-between;font-size:11px;color:#93a0b5;margin-bottom:4px;font-variant-numeric:tabular-nums}
+.meter{position:relative;height:12px;border-radius:6px;background:#121a26;overflow:hidden;border:1px solid #202a3a}
+.meter-fill{height:100%;width:0%;background:linear-gradient(90deg,#0a84ff,#30d158);transition:width .08s linear}
+.meter .mark{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.35)}
+.meter .mark span{display:none}
+
+/* fx */
+.fx{display:flex;gap:8px;align-items:center;margin-top:7px;padding:7px 10px;border-radius:9px;background:#121824;border:1px solid #232d3e;font-size:11.5px;min-height:40px;transition:border-color .2s,background .2s;line-height:1.5}
+.fx .ico{font-size:14px;flex:0 0 auto}
+.fx.ok{border-color:rgba(48,209,88,.45);background:rgba(48,209,88,.08)}
+.fx.warn{border-color:rgba(255,214,10,.42);background:rgba(255,214,10,.07)}
+.fx.bad{border-color:rgba(255,69,58,.45);background:rgba(255,69,58,.08)}
+.fx.pop{animation:pop .28s ease-out}
+@keyframes pop{0%{transform:scale(.985)}100%{transform:scale(1)}}
+
+/* pad */
+.padrow{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:7px;margin-top:8px}
+.padbtn{appearance:none;border:1px solid #2a3546;background:#141b26;color:#dbe3f0;border-radius:11px;padding:7px 3px 6px;font-size:12px;font-weight:700;display:flex;flex-direction:column;gap:1px;align-items:center;justify-content:center;min-height:50px;touch-action:none;line-height:1.25}
+.padbtn small{font-size:9px;color:#7d889b;font-weight:500}
+.padbtn.held,.padbtn:active{background:#0a84ff;border-color:#4a9dff;color:#fff;transform:translateY(1px)}
+.padbtn.held small,.padbtn:active small{color:rgba(255,255,255,.8)}
+.padbtn.cue{border-color:#4a9dff;box-shadow:0 0 0 2px rgba(10,132,255,.22),0 4px 16px rgba(10,132,255,.18);animation:cuePulse 1.5s ease-in-out infinite}
+@keyframes cuePulse{0%,100%{box-shadow:0 0 0 2px rgba(10,132,255,.16),0 4px 14px rgba(10,132,255,.12)}50%{box-shadow:0 0 0 4px rgba(10,132,255,.3),0 6px 22px rgba(10,132,255,.26)}}
+
+.usbrow{display:flex;gap:7px;margin-top:8px}
+.usbbtn,.resetbtn{flex:1;appearance:none;border-radius:11px;padding:10px 8px;font-size:12px;font-weight:700;border:1px solid #2a3546;background:#141b26;color:#c9d3e3}
+.usbbtn.on{background:rgba(10,132,255,.14);border-color:#3f7fd0;color:#cfe2ff}
+.usbbtn.cue{border-color:#4a9dff;animation:cuePulse 1.5s ease-in-out infinite}
+.resetbtn{flex:0 0 96px;color:#9aa5b8}
+
+/* steps */
+.steps{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-direction:column;gap:6px}
+.step{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;color:#8b97ab;line-height:1.5;transition:color .2s}
+.step .num{width:19px;height:19px;border-radius:50%;background:#1b2431;color:#a9b6c9;font-size:10.5px;display:grid;place-items:center;flex:0 0 auto;margin-top:1px;font-weight:700;transition:all .2s}
+.step.done{color:#7f8b9d}
+.step.done .num{background:#1e7a3f;color:#b6f3c8}
+.step.now{color:#f2f6fd;font-weight:600}
+.step.now .num{background:#0a84ff;color:#fff;box-shadow:0 0 0 4px rgba(10,132,255,.16)}
+.step small{display:block;color:#7d889b;font-weight:400;font-size:11px;margin-top:1px}
+
+/* pc */
+.pc{margin-top:12px;background:#0e1420;border:1px solid #222c3c;border-radius:12px;overflow:hidden}
+.pcbar{display:flex;align-items:center;gap:5px;padding:7px 10px;background:linear-gradient(#1a2231,#151c28);font-size:10.5px;color:#9aa5b8;border-bottom:1px solid #222c3c}
+.dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+.dot.r{background:#ff5f57}.dot.y{background:#febc2e}.dot.g{background:#28c840}
+.pctitle{margin-left:auto;font-weight:700;letter-spacing:.02em}
+.pcbody{padding:11px;font-size:12px;color:#c3cddd;min-height:104px;display:flex;flex-direction:column;gap:8px;justify-content:center}
+.pcdialog{background:#1a2231;border:1px solid #2c3a50;border-radius:10px;padding:11px}
+.pcdialog h4{margin:0 0 5px;font-size:12px;color:#fff;font-weight:700}
+.pcdialog p{margin:0 0 3px;font-size:11.5px;color:#a9b6c9;line-height:1.5}
+.pcdialog .u{font-size:10px;color:#6f7d92;margin-top:5px;word-break:break-all}
+.pcrow{display:flex;gap:6px;margin-top:9px}
+.pcbtn{appearance:none;border-radius:8px;padding:8px 10px;font-size:11.5px;font-weight:700;border:1px solid #2c3a50;background:#222d3f;color:#dbe6f7;flex:1}
+.pcbtn.pri{background:#0a84ff;border-color:#4a9dff;color:#fff}
+.pcbtn:disabled{opacity:.4}
+.pcbtn.danger{background:#3a1a1c;border-color:#6b2c30;color:#ffb4b0}
+.pcside{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#9aa5b8}
+.pcside .dev{width:22px;height:32px;border-radius:5px;border:1.5px solid #4a5a72;flex:0 0 auto;position:relative}
+.pcside .dev:after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;border-radius:50%;background:#4a5a72;transform:translate(-50%,-50%)}
+.pcside b{color:#e3ebf7;font-size:12px;display:block;line-height:1.3}
+.pcside span{font-size:10px;color:#6f7d92}
+.pcprog .h{display:flex;justify-content:space-between;font-size:11px;color:#a9b6c9;margin-bottom:5px}
+.pcprog .bar{height:8px;border-radius:5px;background:#101826;overflow:hidden;border:1px solid #223047}
+.pcprog .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#0a84ff,#30d158);transition:width .12s linear}
+.pcok{display:flex;gap:8px;align-items:center;color:#9be7b0;font-size:12px;font-weight:600}
+.empty{color:#7d889b;font-size:11.5px;text-align:center;line-height:1.6}
+
+/* steps2 / notes */
+.steps2{margin:8px 0 0;padding-left:20px;font-size:12.5px;color:#b6c2d4;line-height:1.75}
+.steps2 li{margin-bottom:2px}
+.notes{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:#b6c2d4;line-height:1.7}
+.notes li{margin-bottom:6px}
+.notes b{color:#fff}
+
+/* mode cards */
+.modecard{background:#0f1521;border:1px solid #232d3e;border-radius:12px;padding:12px;margin-top:9px}
+.modecard h4{margin:0 0 2px;font-size:13.5px;display:flex;align-items:center;gap:7px;color:#fff}
+.modecard .badge{font-size:9.5px;padding:2px 7px;border-radius:999px;font-weight:700;letter-spacing:.03em}
+.b1{background:rgba(48,209,88,.16);color:#7ee79b}
+.b2{background:rgba(255,214,10,.16);color:#f2d66b}
+.b3{background:rgba(255,69,58,.16);color:#ff9d96}
+.spec{display:grid;grid-template-columns:68px 1fr;gap:2px 8px;font-size:11.5px;color:#a9b6c9;margin-top:8px;line-height:1.55}
+.spec dt{color:#7d889b;font-weight:600}
+.spec dd{margin:0;color:#c9d3e3}
+.tips{font-size:11.5px;color:#8fa0b8;margin-top:8px;padding-top:8px;border-top:1px solid #1d2634}
+
+/* diag */
+.q{background:#0f1521;border:1px solid #232d3e;border-radius:12px;padding:13px;margin-top:10px}
+.q .qn{font-size:10.5px;color:#0a84ff;font-weight:700;letter-spacing:.08em}
+.q h4{margin:3px 0 10px;font-size:14px;color:#fff;line-height:1.45}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opt{appearance:none;text-align:left;border:1px solid #2a3546;background:#141b26;color:#d3dcea;border-radius:10px;padding:10px 11px;font-size:12.5px;line-height:1.45;display:flex;gap:8px;align-items:center}
+.opt:active{background:#1b2636}
+.opt .em{font-size:14px}
+.res{background:linear-gradient(180deg,#101a26,#0d1420);border:1px solid #2a3a52;border-radius:14px;padding:14px;margin-top:10px}
+.res h3{margin:0 0 4px;font-size:15px;color:#fff}
+.res .tag{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(10,132,255,.16);color:#8cc3ff;margin-bottom:8px}
+.res ol{margin:8px 0 0;padding-left:20px;font-size:12.5px;color:#cbd6e6;line-height:1.7}
+.res ol li{margin-bottom:5px}
+.res .warnbox{margin-top:10px;padding:9px 11px;border-radius:9px;background:rgba(255,214,10,.07);border:1px solid rgba(255,214,10,.25);font-size:11.5px;color:#e8d79a}
+.res .btnline{display:flex;gap:7px;margin-top:12px}
+.res .btnline button{flex:1;appearance:none;border-radius:10px;padding:11px;font-size:12.5px;font-weight:700;border:1px solid #2a3546;background:#141b26;color:#dbe3f0}
+.res .btnline button.pri{background:linear-gradient(135deg,#0a84ff,#2d6fe0);border-color:#4a9dff;color:#fff}
+
+/* tabbar */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;max-width:560px;margin:0 auto;background:rgba(12,16,23,.97);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid #1c2432;padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button{flex:1;appearance:none;background:none;border:0;color:#7d889b;font-size:10px;font-weight:600;padding:8px 2px 7px;display:flex;flex-direction:column;gap:3px;align-items:center;line-height:1.2}
+.tabbar button .ic{font-size:17px;line-height:1}
+.tabbar button.on{color:#0a84ff}
+
+.src{margin:18px 0 0;font-size:10.5px;color:#5f6b7e;line-height:1.7;border-top:1px solid #1a2230;padding-top:10px}
+.src a{color:#5f8fc9;word-break:break-all}
+.footnote{font-size:10.5px;color:#5f6b7e;margin-top:10px;line-height:1.6}
+.kbd{display:inline-block;font-size:10.5px;background:#1a2331;border:1px solid #2c3a50;border-radius:5px;padding:0 5px;color:#c9d3e3}
+</style>
+</head>
+<body>
+<header class="app">
+  <div class="brand">
+    <div class="logo">🧰</div>
+    <div>
+      <h1>iPhone 文鎮化 対処ラボ</h1>
+      <div class="sub">ボタンを押して、復旧まで疑似体験</div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ 体験 ============ -->
+  <section class="view on" id="view-sim">
+    <div class="notice">⚠️ 練習用の疑似体験です。実際の画面とは少し違います。困ったら「手順」タブのApple公式サポートへ。</div>
+
+    <div class="block">
+      <div class="block-title">機種</div>
+      <div class="chiprow" id="modelChips"></div>
+    </div>
+
+    <div class="block">
+      <div class="block-title">症状</div>
+      <div class="chiprow" id="symptomChips"></div>
+    </div>
+
+    <div class="stage" id="stage">
+      <svg id="deviceSvg" viewBox="-10 -30 340 516" aria-label="iPhone 本体（ボタンを押せます）"></svg>
+      <div class="scr" id="scr"></div>
+    </div>
+    <div class="caption" id="devCaption">iPhone 16 / 15 / 14</div>
+
+    <div class="meterwrap" id="meterWrap" hidden>
+      <div class="meterlabel"><span id="meterText">長押し 0.0 秒</span><span id="meterGoal">目標 10 秒</span></div>
+      <div class="meter">
+        <div class="meter-fill" id="meterFill"></div>
+        <div class="mark" style="left:50%"></div>
+      </div>
+    </div>
+
+    <div class="fx" id="fx"><span class="ico">👆</span><span class="txt">本体のボタン、または下の大きなボタンを押してみよう。</span></div>
+
+    <div class="padrow" id="padrow"></div>
+
+    <div class="usbrow">
+      <button class="usbbtn" id="usbBtn">🔌 ケーブル：未接続</button>
+      <button class="resetbtn" id="resetBtn">↺ やり直す</button>
+    </div>
+
+    <ol class="steps" id="steps"></ol>
+
+    <div class="pc">
+      <div class="pcbar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="pctitle" id="pcTitle">Finder</span></div>
+      <div class="pcbody" id="pcBody"></div>
+    </div>
+    <div class="chiprow" id="pcOSChips" style="margin-top:7px"></div>
+  </section>
+
+  <!-- ============ 診断 ============ -->
+  <section class="view" id="view-diag">
+    <h2>いまの状態をしらべる</h2>
+    <p class="small">3つ答えるだけで、いまのiPhoneがどの状態か、どの順番で試せばいいかがわかります。</p>
+    <div id="diagArea"></div>
+  </section>
+
+  <!-- ============ 手順 ============ -->
+  <section class="view" id="view-guide">
+    <h2>3つのモードのちがい</h2>
+    <p class="small">上から順に試す。下へ行くほど強力だけど、データが消えるリスクが上がる。</p>
+
+    <div class="modecard">
+      <h4>① 強制再起動 <span class="badge b1">データは消えない</span></h4>
+      <dl class="spec">
+        <dt>画面</dt><dd>リンゴマーク → いつものホーム画面</dd>
+        <dt>必要な物</dt><dd>iPhoneだけ（パソコン不要）</dd>
+        <dt>データ</dt><dd>消えない。設定もそのまま</dd>
+        <dt>むずかしさ</dt><dd>★☆☆</dd>
+      </dl>
+      <div class="tips">フリーズ・真っ暗・リンゴループのときの、まず最初の一手。電源を切る操作ができないときでも再起動できる。</div>
+    </div>
+
+    <div class="modecard">
+      <h4>② リカバリーモード <span class="badge b2">データは残る見込み</span></h4>
+      <dl class="spec">
+        <dt>画面</dt><dd>ケーブルの絵＋「support.apple.com/iphone/restore」</dd>
+        <dt>必要な物</dt><dd>パソコン（Mac／Windows）とUSBケーブル</dd>
+        <dt>データ</dt><dd>「アップデート」なら残る見込み／「復元」は消える</dd>
+        <dt>むずかしさ</dt><dd>★★☆</dd>
+      </dl>
+      <div class="tips">強制再起動で直らないとき、アップデートが途中で止まったとき。パソコンに「アップデート」か「復元」を選べと出る。</div>
+    </div>
+
+    <div class="modecard">
+      <h4>③ DFUモード <span class="badge b3">データは消える</span></h4>
+      <dl class="spec">
+        <dt>画面</dt><dd>真っ黒のまま（パソコンだけが認識する）</dd>
+        <dt>必要な物</dt><dd>パソコン＋ケーブル＋秒数の正確さ</dd>
+        <dt>データ</dt><dd>「復元」しか選べない＝初期化される</dd>
+        <dt>むずかしさ</dt><dd>★★★</dd>
+      </dl>
+      <div class="tips">リカバリーモードに入れない、復元しても失敗する、という最後の手段。Apple公式の手順ではないので、自己責任で。不安なら修理に出すのが確実。</div>
+    </div>
+
+    <h2>機種べつのボタン操作</h2>
+    <div class="chiprow" id="guideChips"></div>
+    <div id="guideSteps"></div>
+
+    <h2>気をつけること</h2>
+    <ul class="notes">
+      <li><b>まず充電。</b>電源が入らないときは、ケーブルで1時間充電してからやり直す。画面に「充電残量低下」のアイコンが出ているときは、ハードウェアを確認して、30分または起動するまで充電する。</li>
+      <li><b>強制再起動でデータは消えない。</b>ただし再起動後はFace ID／Touch IDではなくパスコード入力が必要になる。</li>
+      <li><b>「アップデート」はデータを残してiOSを入れ直す</b>（ソフトが壊れていると消えることもある）。<b>「復元」は初期化</b>。バックアップがないとデータは戻らない。</li>
+      <li>ソフトのダウンロードに<b>15分以上</b>かかることがある。その間にリカバリー画面が閉じてしまったら、ダウンロードが終わるのを待って電源を切り、やり直す。</li>
+      <li>リカバリーに入らないときは、<b>別のUSBケーブル・別のUSBポート（キーボードのポートは不可）・別のパソコン</b>を試す。</li>
+      <li>ボタンが詰まっている／効かない、水没・落下した心配がある、リカバリーで復元しても失敗する → <b>修理</b>。Apple Store または Apple 正規サービスプロバイダへ。</li>
+      <li><b>「iPhoneは使用できません」「セキュリティロックアウト」は再起動では直らない。</b>iOS 17以降は「パスコードをお忘れですか？」→ セキュリティロックアウト →「iPhoneのリセットを開始」で消去（Wi-Fi／モバイル通信・「探す」オン・Apple Accountのパスワードが条件）。無理ならパソコンで復元＝初期化。</li>
+      <li><b>パソコンがないとき。</b>近くのiPhone／iPadの「復旧アシスタント」で復旧できる場合がある（iOS 18以降・Wi-Fi必要）。だめなら Apple Store・正規サービスプロバイダへ。</li>
+    </ul>
+
+    <h2>エラーコードが出たら</h2>
+    <div class="modecard">
+      <dl class="spec">
+        <dt>9 / 4005<br>4013 / 4014</dt><dd>接続が切れたときなどに出る。まず「アップデート」をもう一度 → だめなら別のUSBケーブル → 別のパソコン。それでも出るなら問い合わせ。</dd>
+        <dt>13 / 1600番台<br>2000番台</dt><dd>USBまわりを疑う。付属のケーブル、パソコン本体のUSBポート（ハブやキーボードのポートは避ける）。</dd>
+        <dt>10</dt><dd>パソコン側が古い。macOS／Appleデバイスアプリ／iTunesを最新にする。</dd>
+        <dt>3194 / 3000番台</dt><dd>サーバ・ネットワーク側。セキュリティソフトやプロキシ、日時設定を確認する。</dd>
+      </dl>
+      <div class="tips">エラーが出たまま何度も繰り返すより、ケーブル・ポート・パソコンを変えるのが早いことが多い。</div>
+    </div>
+
+    <div class="src">
+      出典：Apple 公式サポート（2026年12月時点）<br>
+      ・<a href="https://support.apple.com/ja-jp/116940" target="_blank" rel="noopener">iPhoneの電源が入らない場合や画面が真っ黒な場合</a><br>
+      ・<a href="https://support.apple.com/ja-jp/118106" target="_blank" rel="noopener">iPhoneやiPod touchをアップデートまたは復元できない場合</a><br>
+      ・<a href="https://support.apple.com/ja-jp/108969" target="_blank" rel="noopener">復元画面が表示される場合</a><br>
+      ・<a href="https://support.apple.com/ja-jp/105090" target="_blank" rel="noopener">パスコードを忘れた場合にコンピュータなしでリセットする</a><br>
+      ・<a href="https://support.apple.com/ja-jp/102561" target="_blank" rel="noopener">復元時にエラー9、4005、4013、4014が表示される場合</a><br>
+      ・<a href="https://support.apple.com/ja-jp/108308" target="_blank" rel="noopener">iOSのアップデート時や復元時のエラー</a><br>
+      <div class="footnote">このサイトは学習用のシミュレーションです。Apple Inc. とは関係ありません。実際の操作は自己責任で、大切なデータは事前にバックアップを。</div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar" id="tabbar">
+  <button data-view="sim" class="on"><span class="ic">📱</span>体験</button>
+  <button data-view="diag"><span class="ic">🩺</span>診断</button>
+  <button data-view="guide"><span class="ic">📖</span>手順</button>
+</nav>
+
+<script>
+/* =========================================================
+   iPhone 文鎮化 対処ラボ — all logic inline
+   ========================================================= */
+(function(){
+'use strict';
+var $ = function(s,r){ return (r||document).querySelector(s); };
+var $$ = function(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
+var now = function(){ return performance.now(); };
+
+/* ---------- 機種 ---------- */
+var MODELS = {
+  faceid:{
+    key:'faceid', name:'iPhone 16 / 15 / 14', short:'16 / 15 / 14',
+    caption:'iPhone 16 / 15 / 14（Face ID・Dynamic Island）',
+    gesture:'vols-side',
+    body:{x:62,y:18,w:196,h:444,rx:46},
+    screen:{x:69,y:24,w:182,h:432,rx:34},
+    island:true,
+    buttons:[
+      {id:'volUp',  x:52,y:146,w:9,h:50,rx:2.5,glyph:'+'},
+      {id:'volDown',x:52,y:206,w:9,h:50,rx:2.5,glyph:'−'},
+      {id:'side',   x:259,y:146,w:9,h:84,rx:2.5}
+    ],
+    pad:[['volUp','音量＋','すぐ放す'],['volDown','音量−','すぐ放す'],['side','サイド','長押し']]
+  },
+  se:{
+    key:'se', name:'iPhone SE（第2/第3世代）', short:'SE 2/3',
+    caption:'iPhone SE（第2／第3世代）＝ iPhone 8 と同じ操作',
+    gesture:'vols-side',
+    body:{x:62,y:18,w:196,h:444,rx:26},
+    screen:{x:78,y:76,w:164,h:296,rx:4},
+    home:{cy:424,r:22},
+    buttons:[
+      {id:'volUp',  x:52,y:150,w:9,h:50,rx:2.5,glyph:'+'},
+      {id:'volDown',x:52,y:210,w:9,h:50,rx:2.5,glyph:'−'},
+      {id:'side',   x:259,y:150,w:9,h:76,rx:2.5}
+    ],
+    pad:[['volUp','音量＋','すぐ放す'],['volDown','音量−','すぐ放す'],['side','サイド','長押し']]
+  },
+  ip7:{
+    key:'ip7', name:'iPhone 7 / 7 Plus', short:'7 / 7Plus',
+    caption:'iPhone 7 / 7 Plus（ホームボタンあり）',
+    gesture:'side-voldown', press:['side','volDown'],
+    body:{x:65,y:18,w:190,h:444,rx:30},
+    screen:{x:80,y:78,w:160,h:288,rx:4},
+    home:{cy:406,r:24},
+    buttons:[
+      {id:'volUp',  x:55,y:150,w:9,h:50,rx:2.5,glyph:'+'},
+      {id:'volDown',x:55,y:210,w:9,h:50,rx:2.5,glyph:'−'},
+      {id:'side',   x:256,y:150,w:9,h:76,rx:2.5}
+    ],
+    pad:[['side','サイド','長押し'],['volDown','音量−','長押し']]
+  },
+  ip6s:{
+    key:'ip6s', name:'iPhone 6s 以前 / SE（第1世代）', short:'6s以前',
+    caption:'iPhone 6s 以前 / iPhone SE（第1世代）',
+    gesture:'home-side', press:['home','side'],
+    body:{x:65,y:18,w:190,h:444,rx:36},
+    screen:{x:80,y:78,w:160,h:288,rx:4},
+    home:{cy:406,r:24},
+    buttons:[
+      {id:'volUp',  x:55,y:150,w:9,h:50,rx:2.5,glyph:'+'},
+      {id:'volDown',x:55,y:210,w:9,h:50,rx:2.5,glyph:'−'},
+      {id:'side',   x:256,y:150,w:9,h:76,rx:2.5}
+    ],
+    pad:[['home','ホーム','長押し'],['side','サイド','長押し']]
+  }
+};
+var LBL = {volUp:'音量＋', volDown:'音量−', side:'サイド', home:'ホーム'};
+
+var SYMPTOMS = {
+  black:  {label:'画面が真っ暗',      short:'真っ暗',      em:'🖤', screen:'off'},
+  apple:  {label:'リンゴループ',      short:'リンゴループ', em:'🍎', screen:'apple'},
+  stuck:  {label:'アップデートで停止', short:'更新で停止',  em:'⏳', screen:'appleProgress'},
+  lockout:{label:'使用できません',    short:'ロック',      em:'🔒', screen:'lockout'}
+};
+
+/* ---------- 状態 ---------- */
+var st = null;
+var pointers = {};
+var workTimer = null;
+
+function newState(modelKey, symptomKey){
+  return {
+    model: modelKey,
+    symptom: symptomKey,
+    usb:false,
+    pcOS:'mac',
+    screen: SYMPTOMS[symptomKey].screen,
+    phase:'idle',
+    held:{}, heldAt:{},
+    holdT0:0,
+    dfuArmed:false, dfu1T0:0, dfu2T0:0, dfuReady:false,
+    oneBtn:null, oneT:0,
+    pc:{state:'none', kind:null, progress:0, dfu:false},
+    working:false,
+    finished:false
+  };
+}
+
+/* ---------- 画面まわり ---------- */
+function appleSVG(cls){
+  return '<svg class="apple '+(cls||'')+'" viewBox="0 0 100 118" aria-hidden="true">'+
+    '<path d="M50 30c-20 0-38 14-38 36 0 24 18 44 38 44s38-20 38-44c0-22-18-36-38-36z"/>'+
+    '<ellipse cx="69" cy="74" rx="9" ry="13" fill="#000"/>'+
+    '<path d="M50 32c2-14 10-24 22-28 0 14-10 26-22 28z"/></svg>';
+}
+
+function setScreen(name){
+  st.screen = name;
+  renderScreen();
+}
+
+function renderScreen(){
+  var el = $('#scr');
+  if(!el) return;
+  var s = st.screen, html = '';
+  if(s === 'off'){
+    html = '<div class="scr-mid scr-black"></div>';
+  } else if(s === 'apple'){
+    html = '<div class="scr-mid scr-black">'+appleSVG()+'</div>';
+  } else if(s === 'appleProgress'){
+    html = '<div class="scr-mid scr-black">'+appleSVG('small')+'<div class="pbar"><i style="width:35%"></i></div><div class="scr-note">とまったまま動かない…</div></div>';
+  } else if(s === 'progress'){
+    html = '<div class="scr-mid scr-black">'+appleSVG('small')+'<div class="pbar"><i id="pfill" style="width:0%"></i></div><div class="scr-note" id="ppct">0%</div></div>';
+  } else if(s === 'recovery'){
+    html = '<div class="recwrap">'+
+      '<svg viewBox="0 0 130 84" aria-hidden="true">'+
+      '<rect x="6" y="12" width="58" height="40" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/>'+
+      '<path d="M22 62 h26" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'+
+      '<rect x="90" y="26" width="28" height="48" rx="6" fill="none" stroke="currentColor" stroke-width="2.4"/>'+
+      '<path d="M66 34 C 76 34 78 46 90 46" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="4 3"/>'+
+      '</svg>'+
+      '<div class="url">support.apple.com/<br>iphone/restore</div></div>';
+  } else if(s === 'dfu'){
+    html = '<div class="scr-mid scr-black"><div class="scr-note">画面は真っ黒のまま<br>（パソコンだけが認識している）</div></div>';
+  } else if(s === 'lockout'){
+    html = '<div class="lockwrap"><div class="lockicon">🔒</div>'+
+      '<div class="lockbig">iPhoneは使用できません</div>'+
+      '<div class="locktext">パスコードを5回間違えました</div>'+
+      '<div class="lockbtn">パスコードをお忘れですか？</div></div>';
+  } else if(s === 'home'){
+    html = '<div class="homewrap"><div class="clock">7:12</div><div>12月16日 水曜日</div>'+
+      '<div class="icons"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>'+
+      '<div class="dock"><i></i><i></i><i></i><i></i></div></div>';
+  } else if(s === 'hello'){
+    html = '<div class="hello"><b>こんにちは</b><span>初期設定に進みます</span></div>';
+  }
+  el.innerHTML = html;
+}
+
+/* ---------- 本体の組み立て ---------- */
+function buildDevice(){
+  var M = MODELS[st.model];
+  var svg = $('#deviceSvg');
+  var s = '';
+  s += '<rect x="'+M.body.x+'" y="'+M.body.y+'" width="'+M.body.w+'" height="'+M.body.h+'" rx="'+M.body.rx+'" fill="#252a34" stroke="#4b5568" stroke-width="2"/>';
+  M.buttons.forEach(function(b){
+    var left = b.x < 160;
+    var hx = left ? b.x-30 : b.x;
+    var hw = b.w+30;
+    s += '<g class="sbtn" id="btn-'+b.id+'">'+
+      '<rect class="hit" x="'+hx+'" y="'+(b.y-11)+'" width="'+hw+'" height="'+(b.h+22)+'" fill="transparent"/>'+
+      '<rect class="cap" x="'+b.x+'" y="'+b.y+'" width="'+b.w+'" height="'+b.h+'" rx="'+b.rx+'" fill="#3b4453"/>'+
+      (b.glyph ? '<text class="glyph" x="'+(b.x+b.w/2)+'" y="'+(b.y+b.h/2+3.2)+'">'+b.glyph+'</text>' : '')+
+      '</g>';
+  });
+  if(M.home){
+    s += '<g class="sbtn" id="btn-home">'+
+      '<circle class="hit" cx="160" cy="'+M.home.cy+'" r="'+(M.home.r+13)+'" fill="transparent"/>'+
+      '<circle class="cap" cx="160" cy="'+M.home.cy+'" r="'+M.home.r+'" fill="#151a22" stroke="#4b5568" stroke-width="2"/>'+
+      '</g>';
+  }
+  svg.innerHTML = s;
+
+  // screen overlay geometry (viewBox -10 -30 340 516)
+  var scr = $('#scr');
+  var VB = {x:-10, y:-30, w:340, h:516};
+  scr.style.left   = ((M.screen.x - VB.x)/VB.w*100)+'%';
+  scr.style.top    = ((M.screen.y - VB.y)/VB.h*100)+'%';
+  scr.style.width  = (M.screen.w/VB.w*100)+'%';
+  scr.style.height = (M.screen.h/VB.h*100)+'%';
+  scr.style.borderRadius = '10px';
+
+  // island
+  var island = $('#island');
+  if(M.island){
+    if(!island){
+      island = document.createElement('div');
+      island.className = 'island'; island.id = 'island';
+      island.innerHTML = '<span class="cam"></span>';
+      $('#stage').appendChild(island);
+    }
+    island.hidden = false;
+    island.style.left = ((M.screen.x + M.screen.w/2 - VB.x)/VB.w*100)+'%';
+    island.style.top  = ((M.screen.y - VB.y)/VB.h*100 + 1.1)+'%';
+    island.style.width = (M.screen.w*0.34/VB.w*100)+'%';
+    island.style.height = (M.screen.w*0.075/VB.h*100)+'%';
+  } else if(island){ island.hidden = true; }
+
+  $('#devCaption').textContent = M.caption;
+  layout();
+  renderScreen();
+}
+
+function layout(){
+  var scr = $('#scr');
+  if(!scr) return;
+  var w = scr.clientWidth || 160;
+  scr.style.fontSize = Math.max(9, Math.min(15.5, w*0.082))+'px';
+  var M = MODELS[st.model];
+  if(M && M.screen.w){ scr.style.borderRadius = (M.screen.rx * (w/M.screen.w)).toFixed(1)+'px'; }
+}
+window.addEventListener('resize', layout);
+
+/* ---------- ステップ表示 ---------- */
+function stepDefs(){
+  var M = MODELS[st.model];
+  var sec = st.usb ? '10秒 → リカバリー画面' : '8秒 → 再起動';
+  if(M.gesture === 'vols-side'){
+    return [
+      {t:'音量を上げるボタンを押して、すぐ放す', s:'長押しはダメ。0.5秒くらい', btn:'volUp'},
+      {t:'音量を下げるボタンを押して、すぐ放す', s:'これで準備OK', btn:'volDown'},
+      {t:'サイドボタンを長押し（Appleロゴが出ても離さない）', s:'そのまま'+sec, btn:'side'}
+    ];
+  }
+  if(M.gesture === 'side-voldown'){
+    return [{t:'サイドと音量−を同時に長押し', s:'1.5秒以内にそろえて、そのまま'+(st.usb?'10秒':'8秒'), btn:'side'}];
+  }
+  return [{t:'ホームとサイドを同時に長押し', s:'1.5秒以内にそろえて、そのまま'+(st.usb?'10秒':'8秒'), btn:'home'}];
+}
+
+function renderSteps(){
+  var box = $('#steps');
+  if(!box) return;
+  var defs = stepDefs(), n = defs.length, done = 0, cur = -1;
+  if(st.phase === 'afterU') done = 1;
+  else if(st.phase === 'afterD') done = 2;
+  else if(st.phase === 'holding' || st.phase === 'dfu1' || st.phase === 'dfu2') done = n-1;
+  else if(st.phase === 'done') done = n;
+  if(st.phase !== 'done') cur = Math.min(done, n-1);
+  var html = '';
+  defs.forEach(function(d,i){
+    var cls = 'step';
+    if(i < done) cls += ' done';
+    else if(i === cur) cls += ' now';
+    html += '<li class="'+cls+'"><span class="num">'+(i<done?'✓':(i+1))+'</span><span>'+d.t+'<small>'+d.s+'</small></span></li>';
+  });
+  box.innerHTML = html;
+}
+
+function renderHint(){
+  $$('.sbtn').forEach(function(g){ g.classList.remove('cue'); });
+  $$('.padbtn').forEach(function(b){ b.classList.remove('cue'); });
+  var cue = null;
+  function mark(id){
+    var g = document.getElementById('btn-'+id); if(g) g.classList.add('cue');
+    var p = $('#padrow [data-btn="'+id+'"]'); if(p) p.classList.add('cue');
+  }
+  if(st.phase === 'idle' || st.phase === 'one'){
+    var M = MODELS[st.model];
+    if(M.gesture === 'vols-side') mark('volUp');
+    else M.press.forEach(mark);
+  } else if(st.phase === 'afterU'){ mark('volDown'); }
+  else if(st.phase === 'afterD'){ mark('side'); }
+  else if(st.phase === 'dfu2'){ mark('volDown'); }
+}
+
+function renderPad(){
+  var box = $('#padrow'); if(!box) return;
+  box.innerHTML = '';
+  MODELS[st.model].pad.forEach(function(p){
+    var b = document.createElement('button');
+    b.className = 'padbtn'; b.dataset.btn = p[0];
+    b.innerHTML = p[1]+'<small>'+p[2]+'</small>';
+    b.addEventListener('pointerdown', function(e){ onDown(e, p[0], b); });
+    b.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+    box.appendChild(b);
+  });
+}
+
+function renderChips(){
+  var mc = $('#modelChips');
+  mc.innerHTML = '';
+  Object.keys(MODELS).forEach(function(k){
+    var b = document.createElement('button');
+    b.className = 'chip'+(k === st.model ? ' on' : '');
+    b.innerHTML = MODELS[k].short || MODELS[k].name;
+    b.addEventListener('click', function(){
+      if(st.model === k) return;
+      var sym = st.symptom; resetTo(k, sym);
+    });
+    mc.appendChild(b);
+  });
+  var sc = $('#symptomChips');
+  sc.innerHTML = '';
+  Object.keys(SYMPTOMS).forEach(function(k){
+    var b = document.createElement('button');
+    b.className = 'chip'+(k === st.symptom ? ' on' : '');
+    b.innerHTML = '<span class="em">'+SYMPTOMS[k].em+'</span>'+(SYMPTOMS[k].short||SYMPTOMS[k].label);
+    b.addEventListener('click', function(){
+      if(st.symptom === k) return;
+      resetTo(st.model, k);
+    });
+    sc.appendChild(b);
+  });
+}
+
+/* ---------- メーター ---------- */
+function renderMeter(){
+  var wrap = $('#meterWrap');
+  var live = (st.phase === 'holding' || st.phase === 'dfu1' || st.phase === 'dfu2');
+  if(wrap) wrap.hidden = !live;
+  if(!live) return;
+  var t = now(), d, goal, head;
+  if(st.phase === 'holding'){ d = (t - st.holdT0)/1000; goal = st.usb ? 10 : 8; head = '長押し'; }
+  else if(st.phase === 'dfu1'){ d = (t - st.dfu1T0)/1000; goal = 5; head = '音量−とサイド'; }
+  else { d = (t - st.dfu2T0)/1000; goal = 10; head = '音量−だけ'; }
+  d = Math.max(0, d);
+  var pct = Math.min(100, d/goal*100);
+  var fill = $('#meterFill');
+  if(fill) fill.style.width = pct+'%';
+  var mt = $('#meterText');
+  if(mt) mt.textContent = head+' '+d.toFixed(1)+' 秒';
+  var mg = $('#meterGoal');
+  if(mg) mg.textContent = st.phase === 'dfu2' ? '目標 10 秒（あと '+(Math.max(0,goal-d)).toFixed(1)+'）' : '目標 '+goal+' 秒';
+}
+
+/* ---------- メッセージ ---------- */
+function fx(text, kind){
+  var el = $('#fx'); if(!el) return;
+  var icon = kind === 'ok' ? '✅' : kind === 'warn' ? '⚠️' : kind === 'bad' ? '❌' : '👆';
+  el.className = 'fx '+(kind||'')+' pop';
+  el.innerHTML = '<span class="ico">'+icon+'</span><span class="txt">'+text+'</span>';
+}
+
+/* ---------- 入力 ---------- */
+function onDown(e, id, el){
+  if(e.pointerType === 'mouse' && e.button !== 0) return;
+  if(e.cancelable) e.preventDefault();
+  if(pointers[e.pointerId]) return;
+  pointers[e.pointerId] = {id:id, el:el};
+  el.classList.add('held');
+  press(id);
+}
+function onUp(e){
+  var a = pointers[e.pointerId]; if(!a) return;
+  delete pointers[e.pointerId];
+  a.el.classList.remove('held');
+  release(a.id);
+}
+document.addEventListener('pointerup', onUp);
+document.addEventListener('pointercancel', onUp);
+
+function press(btn){
+  var M = MODELS[st.model];
+  if(st.working){ fx('パソコンが作業中。終わるまで待とう。','warn'); return; }
+  if(st.screen === 'recovery' || st.screen === 'dfu'){
+    fx('もうリカバリー画面に到達している。下のパソコン画面で「アップデート」か「復元」を選ぼう。','ok'); return;
+  }
+  if(st.screen === 'home'){ fx('もう起動している。右上の「↺ やり直す」で最初から試せる。','ok'); return; }
+  if(st.screen === 'hello'){ fx('初期設定画面。ここまで来たら復旧完了。','ok'); return; }
+
+  st.held[btn] = true;
+  st.heldAt[btn] = now();
+
+  if(M.gesture === 'vols-side'){
+    if(btn === 'volUp'){
+      if(st.phase === 'idle'){ st.phase='afterU'; fx('① 音量＋ OK。次は「音量−」を押してすぐ放す。','ok'); }
+      else if(st.phase === 'afterU'){ st.phase='idle'; fx('「音量＋」は1回だけ。音量＋ → 音量− の順で。','warn'); }
+      else if(st.phase === 'afterD'){ st.phase='idle'; fx('順番がちがう。最初から：音量＋ → 音量− → サイド長押し。','warn'); }
+      else { fx('長押し中は、ほかのボタンを押さない。','warn'); }
+      renderSteps(); renderHint();
+    } else if(btn === 'volDown'){
+      if(st.phase === 'afterU'){ st.phase='afterD'; fx('② 音量− OK。最後に「サイド」を長押し（約10秒）。','ok'); }
+      else if(st.phase === 'idle'){ fx('先に「音量＋」を押してすぐ放す。','warn'); }
+      else if(st.phase === 'holding'){ tryArmDfu(); }
+      else if(st.phase === 'dfu1'){ fx('そのまま音量−を押し続けて（5秒）。','info'); }
+      else if(st.phase === 'dfu2'){ fx('音量−だけで10秒キープ。','info'); }
+      renderSteps(); renderHint();
+    } else if(btn === 'side'){
+      if(st.phase === 'afterD'){ st.phase='holding'; st.holdT0=now(); fx('サイドを押し続けて… Appleロゴが出ても離さない。','info'); }
+      else if(st.phase === 'holding'){ /* already */ }
+      else if(st.phase === 'dfu1' || st.phase === 'dfu2'){ fx('いまはサイドを離したまま。音量−だけ押し続ける。','warn'); }
+      else { fx('サイドだけでは強制再起動にならない。先に 音量＋ → 音量− を「押してすぐ放す」。','warn'); }
+      renderSteps(); renderHint();
+    }
+    return;
+  }
+
+  /* ---- 2ボタン同時（iPhone 7 / 6s以前） ---- */
+  if(M.press.indexOf(btn) < 0){
+    fx('この機種で使うのは「'+M.press.map(function(x){return LBL[x];}).join('」と「')+'」の2つ。','warn');
+    return;
+  }
+  if(st.phase === 'holding' || st.phase === 'dfu1' || st.phase === 'dfu2') return;
+  st.phase = 'one'; st.oneBtn = btn; st.oneT = now();
+  if(st.held[M.press[0]] && st.held[M.press[1]]){
+    st.phase = 'holding';
+    st.holdT0 = Math.max(st.heldAt[M.press[0]], st.heldAt[M.press[1]]);
+    fx('2つとも押し続けて… Appleロゴが出ても離さない。','info');
+  } else {
+    fx('もう一方のボタンも、1.5秒以内に押し続けて。','info');
+  }
+  renderSteps(); renderHint();
+}
+
+function release(btn){
+  if(!st.held[btn]) return;
+  var t = now();
+  var dur = (t - st.heldAt[btn])/1000;
+  st.held[btn] = false;
+  var M = MODELS[st.model];
+
+  if(st.phase === 'holding'){
+    if(M.gesture === 'vols-side'){
+      if(btn === 'side'){
+        var h = (t - st.holdT0)/1000;
+        if(h >= (st.usb ? 10 : 8)) return;           // success already fired
+        failSide(h);
+      } else if(!st.dfuArmed){
+        fx('音量ボタンは離してOK。でもサイドは押したまま！','warn');
+      }
+    } else {
+      var hc = (t - st.holdT0)/1000;
+      if(st.usb && st.symptom === 'black' && hc >= 6 && hc < 10){
+        st.dfuArmed = true; st.phase = 'dfu2'; st.dfu2T0 = t;
+        setScreen('dfu');
+        fx('サイドを離した。もう片方のボタンだけで、あと10秒キープ（DFUの窓）。','info');
+        renderSteps(); renderHint();
+      } else {
+        failCombo(hc);
+      }
+    }
+    return;
+  }
+
+  if(st.phase === 'dfu1'){
+    if(btn === 'side'){
+      var d1 = (t - st.dfu1T0)/1000;
+      if(d1 >= 5){
+        st.phase = 'dfu2'; st.dfu2T0 = t; st.dfuReady = false;
+        fx('サイドを離した。音量−は押したまま、あと10秒キープ！','ok');
+        renderSteps(); renderHint();
+      } else {
+        failDfu('サイドを離すのが早い（'+d1.toFixed(1)+'秒）。サイドと音量−を一緒に5秒キープ。');
+      }
+    } else if(btn === 'volDown'){
+      failDfu('音量−を離してしまった。サイドは押したまま、音量−を5秒。');
+    }
+    return;
+  }
+
+  if(st.phase === 'dfu2'){
+    var d2 = (t - st.dfu2T0)/1000;
+    if(btn === 'volDown' || (M.gesture !== 'vols-side' && M.press.indexOf(btn) >= 0)){
+      if(d2 < 10){
+        failDfu('あと'+(10-d2).toFixed(1)+'秒。ボタンは10秒押し続ける（画面は黒いまま）。');
+      }
+    }
+    return;
+  }
+}
+
+function failSide(h){
+  st.phase = 'afterD';
+  resetScreenToBase();
+  if(h < 1.2){
+    fx('すぐ離しちゃった（'+h.toFixed(1)+'秒）。サイドは「長押し」。8〜10秒で画面が変わる。','bad');
+  } else if(st.usb){
+    fx('あと少し！ '+h.toFixed(1)+'秒で離した。Appleロゴが出ても押し続けて、10秒でリカバリー画面。','warn');
+  } else {
+    fx(h.toFixed(1)+'秒で離した。ケーブルなしなら8秒くらいで再起動する。','warn');
+  }
+  renderSteps(); renderHint();
+}
+
+function failCombo(h){
+  st.phase = 'idle';
+  resetScreenToBase();
+  if(h < 1){
+    fx('押すのが早すぎた。2つを同時に、Appleロゴが出るまで押し続けて。','bad');
+  } else if(st.usb){
+    fx('まだ足りない（'+h.toFixed(1)+'秒）。Appleロゴが出ても押し続けて、10秒でリカバリー画面。','warn');
+  } else {
+    fx('まだ足りない（'+h.toFixed(1)+'秒）。8秒くらい押し続けて。','warn');
+  }
+  renderSteps(); renderHint();
+}
+
+function failDfu(msg){
+  st.phase = 'idle'; st.dfuArmed = false; st.dfuReady = false;
+  resetScreenToBase();
+  fx('DFU失敗：'+msg+' 最初からもう一度。','bad');
+  renderSteps(); renderHint();
+}
+
+function resetScreenToBase(){
+  setScreen(SYMPTOMS[st.symptom].screen);
+}
+
+function tryArmDfu(){
+  if(st.dfuArmed) return;
+  if(!st.usb){ fx('DFUはパソコンにつないで確認するモード。先にケーブルをつなごう。','warn'); $('#usbBtn').classList.add('cue'); return; }
+  if(st.symptom !== 'black'){ fx('DFUに入れるのは画面が真っ暗（電源オフ）のときだけ。いまは電源が入っているので、リカバリーモードを使おう。','warn'); return; }
+  var h = (now() - st.holdT0)/1000;
+  if(h < 1.5){ fx('サイドをもう少し長く押してから（2秒くらい）、音量−を追加しよう。','warn'); return; }
+  st.dfuArmed = true; st.phase = 'dfu1'; st.dfu1T0 = now(); st.dfuReady = false;
+  setScreen('dfu');
+  fx('DFU挑戦中：画面は真っ黒のまま。サイドと音量−をこのまま5秒キープ。','info');
+  renderSteps(); renderHint();
+}
+
+/* ---------- 成功 ---------- */
+function successRestart(){
+  st.phase = 'idle'; st.dfuArmed = false;
+  if(st.symptom === 'lockout'){
+    setScreen('lockout');
+    fx('再起動してもロックアウトは解除されない。パスコードか、初期化（リセット）が必要。','bad');
+  } else if(st.symptom === 'stuck'){
+    setScreen('appleProgress');
+    fx('またリンゴとバーで止まった。アップデートが途中で失敗しているので、パソコンでリカバリーモード →「アップデート」へ。','warn');
+  } else {
+    setScreen('home');
+    st.finished = true;
+    st.phase = 'done';
+    fx('復旧した！ 強制再起動ではデータも設定も消えていない。<br><span style="color:#8fa0b8;font-size:11px">リカバリー画面を見たいときは、ケーブルをつないでから同じ操作を10秒。</span>','ok');
+  }
+  renderSteps(); renderHint();
+}
+
+function successRecovery(){
+  if(st.screen === 'recovery') return;
+  st.phase = 'done'; st.dfuArmed = false;
+  setScreen('recovery');
+  st.pc.state = 'problem'; st.pc.dfu = false;
+  fx('リカバリー画面に到達！ ここからはパソコン側で「アップデート」か「復元」を選ぶ。','ok');
+  renderSteps(); renderHint(); renderPC();
+  $('#usbBtn').classList.remove('cue');
+  scrollToPC();
+}
+
+function successDfu(){
+  st.phase = 'done'; st.dfuArmed = true;
+  setScreen('dfu');
+  st.pc.state = 'problem'; st.pc.dfu = true;
+  fx('DFUモードに入った！ 画面は真っ黒のまま。パソコンでは「復元」しか選べない。','ok');
+  renderSteps(); renderHint(); renderPC();
+  scrollToPC();
+}
+
+function scrollToPC(){
+  setTimeout(function(){
+    var pc = document.querySelector('.pc');
+    if(pc && pc.getBoundingClientRect().top > window.innerHeight*0.45){
+      pc.scrollIntoView({behavior:'smooth', block:'center'});
+    }
+  }, 700);
+}
+
+/* ---------- パソコン側 ---------- */
+function renderPCOSChips(){
+  var c = $('#pcOSChips'); if(!c) return;
+  c.innerHTML = '';
+  [['mac','Mac（Finder）'],['win','Windows（Apple デバイス）']].forEach(function(o){
+    var b = document.createElement('button');
+    b.className = 'chip'+(st.pcOS === o[0] ? ' on' : '');
+    b.textContent = o[1];
+    b.addEventListener('click', function(){ st.pcOS = o[0]; renderPCOSChips(); renderPC(); });
+    c.appendChild(b);
+  });
+}
+
+function renderPC(){
+  var b = $('#pcBody'); if(!b) return;
+  $('#pcTitle').textContent = st.pcOS === 'mac' ? 'Finder' : 'Apple デバイス';
+  var p = st.pc;
+  if(!st.usb){
+    b.innerHTML = '<div class="empty">🔌 ケーブルがつながっていません<br>USBケーブルで Mac／Windows パソコンにつなぐと、ここに iPhone が表示されます。</div>';
+    return;
+  }
+  if(p.state === 'working'){
+    b.innerHTML = '<div class="pcprog"><div class="h"><span>'+(p.kind === 'restore' ? 'iPhoneを復元しています…' : 'iPhoneをアップデートしています…')+'</span><span id="pcpct">'+Math.round(p.progress)+'%</span></div>'+
+      '<div class="bar"><i id="pcbar" style="width:'+p.progress+'%"></i></div>'+
+      '<div style="font-size:10px;color:#6f7d92;margin-top:7px;line-height:1.5">実際は15分以上かかることがある。終わるまでケーブルを抜かない。</div></div>';
+    return;
+  }
+  if(p.state === 'problem'){
+    var dfu = p.dfu;
+    b.innerHTML = '<div class="pcdialog"><h4>'+(dfu ? 'iPhoneを復元する必要があります。' : 'iPhoneに問題があります。')+'</h4>'+
+      '<p>'+(dfu ? 'このiPhoneはDFUモードで認識されています。画面は真っ黒のままです。' : 'アップデートまたは復元が必要です。')+'</p>'+
+      '<p class="u">support.apple.com/iphone/restore</p>'+
+      '<div class="pcrow">'+
+      (dfu ? '' : '<button class="pcbtn" id="pcUpdate">アップデート</button>')+
+      '<button class="pcbtn pri" id="pcRestore">復元</button></div>'+
+      '<p class="u">'+(dfu ? '※ DFUモードでは「復元」（初期化）しか選べない。' : '※「アップデート」はデータを残して入れ直す。「復元」は初期化。')+'</p></div>';
+    return;
+  }
+  if(p.state === 'confirm'){
+    b.innerHTML = '<div class="pcdialog"><h4>すべてのデータが消去されます</h4>'+
+      '<p>「復元」すると、iPhoneのデータと設定はすべて消えます。バックアップがないと元に戻せません。</p>'+
+      '<div class="pcrow"><button class="pcbtn" id="pcCancel">キャンセル</button><button class="pcbtn danger" id="pcDoRestore">消去して復元</button></div></div>';
+    return;
+  }
+  if(p.state === 'done'){
+    b.innerHTML = '<div class="pcok">✓ 完了しました</div><div style="font-size:11px;color:#8b97ab;line-height:1.6">'+
+      (p.kind === 'restore' ? 'iPhoneは初期化された。電源を入れ直して初期設定へ。バックアップがあれば、そこからデータを戻せる。'
+                            : 'アップデートが完了した。データはそのまま残っている（実際は消えることもあるので注意）。')+'</div>';
+    return;
+  }
+  var line = st.screen === 'home'
+    ? '正常に起動しています。バックアップ／一般から操作できます。'
+    : 'パソコンにはつながっているが、iPhoneは起動していない。リカバリー画面にすると「アップデート／復元」の案内が出る。';
+  b.innerHTML = '<div class="pcside"><div class="dev"></div><div><b>iPhone</b><span>このコンピュータを信頼／一般</span></div></div>'+
+    '<div style="font-size:11px;color:#8b97ab;line-height:1.6">'+line+'</div>';
+}
+
+function setProgress(pct){
+  var a = document.getElementById('pcbar'); if(a) a.style.width = pct+'%';
+  var b = document.getElementById('pcpct'); if(b) b.textContent = Math.round(pct)+'%';
+  var c = document.getElementById('pfill'); if(c) c.style.width = pct+'%';
+  var d = document.getElementById('ppct'); if(d) d.textContent = Math.round(pct)+'%';
+}
+
+function pcAction(kind){
+  if(st.pc.state !== 'problem') return;
+  if(kind === 'update' && st.pc.dfu) return;
+  if(kind === 'restore'){ st.pc.state = 'confirm'; renderPC(); return; }
+  startWork('update');
+}
+
+function startWork(kind){
+  clearInterval(workTimer);
+  st.working = true;
+  st.pc.state = 'working'; st.pc.kind = kind; st.pc.progress = 0;
+  setScreen('progress'); setProgress(0); renderPC();
+  fx(kind === 'restore' ? '復元中… データは消える。実際は15分以上かかることがある。' : 'アップデート中… データは残る見込み。ケーブルを抜かない。','info');
+  workTimer = setInterval(function(){
+    st.pc.progress = Math.min(100, st.pc.progress + 3);
+    setProgress(st.pc.progress);
+    if(st.pc.progress >= 100){
+      clearInterval(workTimer); workTimer = null;
+      finishWork(kind);
+    }
+  }, 110);
+}
+
+function finishWork(kind){
+  st.working = false;
+  if(kind === 'restore'){
+    setScreen('hello');
+    st.pc.state = 'done'; st.pc.kind = 'restore';
+    st.finished = true;
+    fx('復元完了。データは消えたけど、バックアップがあれば戻せる。','ok');
+  } else if(st.symptom === 'lockout'){
+    setScreen('lockout');
+    st.pc.state = 'problem'; st.pc.dfu = false;
+    fx('アップデートではパスコードは消えない。ロックアウトは「復元」（初期化）が必要。','bad');
+  } else {
+    setScreen('home');
+    st.finished = true;
+    st.pc.state = 'done'; st.pc.kind = 'update';
+    fx('アップデート成功。データはそのまま残った！','ok');
+  }
+  renderSteps(); renderHint(); renderPC();
+}
+
+/* ---------- タイマー ---------- */
+setInterval(tick, 80);
+
+function tick(){
+  if(!st || st.working) return;
+  var t = now(), M = MODELS[st.model];
+
+  if(M.gesture !== 'vols-side' && st.phase === 'one'){
+    if(st.held[M.press[0]] && st.held[M.press[1]]){
+      st.phase = 'holding';
+      st.holdT0 = Math.max(st.heldAt[M.press[0]], st.heldAt[M.press[1]]);
+      renderSteps(); renderHint();
+    } else if(t - st.oneT > 1500){
+      st.phase = 'idle';
+      fx('2つのボタンは「同時」に長押し。1.5秒以内にそろえよう。','warn');
+      renderSteps(); renderHint();
+    }
+  }
+
+  if(st.phase === 'holding'){
+    var h = (t - st.holdT0)/1000;
+    if(M.gesture === 'vols-side'){
+      if(!st.dfuArmed){
+        if(h >= 4.2 && st.screen !== 'apple') setScreen('apple');
+        if(st.usb && h >= 10) successRecovery();
+        else if(!st.usb && h >= 8) successRestart();
+      }
+    } else {
+      if(st.usb && h >= 10) successRecovery();
+      else if(!st.usb && h >= 8) successRestart();
+    }
+  }
+
+  if(st.phase === 'dfu1'){
+    var d1 = (t - st.dfu1T0)/1000;
+    if(d1 >= 5 && !st.dfuReady){
+      st.dfuReady = true;
+      fx('5秒たった。サイドだけ離して、音量−は押したまま10秒キープ！','ok');
+    }
+  }
+
+  if(st.phase === 'dfu2'){
+    var d2 = (t - st.dfu2T0)/1000;
+    var stillHeld = st.held.volDown || (M.gesture !== 'vols-side' && (st.held[M.press[0]] || st.held[M.press[1]]));
+    if(d2 >= 10 && stillHeld) successDfu();
+  }
+
+  renderMeter();
+}
+
+/* ---------- リセット・切り替え ---------- */
+function resetTo(modelKey, symptomKey){
+  clearInterval(workTimer); workTimer = null;
+  pointers = {};
+  st = newState(modelKey, symptomKey);
+  $$('.sbtn,.padbtn').forEach(function(e){ e.classList.remove('held','cue'); });
+  renderChips(); renderPCOSChips(); buildDevice(); renderSteps(); renderPad(); renderPC(); renderHint(); renderMeter();
+  $('#usbBtn').classList.remove('on','cue');
+  $('#usbBtn').textContent = '🔌 ケーブル：未接続';
+  fx('ボタンを押すか、下の大きなボタンで操作してみよう。','info');
+}
+
+function toggleUsb(){
+  st.usb = !st.usb;
+  var b = $('#usbBtn');
+  b.classList.toggle('on', st.usb);
+  b.textContent = st.usb ? '🔌 ケーブル：接続中' : '🔌 ケーブル：未接続';
+  b.classList.remove('cue');
+  if(st.usb){
+    if(st.screen === 'recovery' || st.screen === 'dfu'){ st.pc.state = 'problem'; }
+    else if(!st.working) st.pc.state = 'idle';
+    fx('パソコンと接続した。'+(st.pc.state === 'problem' ? '「アップデート／復元」の案内が出ている。' : 'リカバリー画面にすると、パソコンに案内が出る。'),'info');
+  } else {
+    st.pc.state = 'none';
+    fx('ケーブルを抜いた。パソコンからは見えなくなる。','warn');
+  }
+  renderPC(); renderSteps();
+}
+
+/* ---------- パソコン操作のバインド ---------- */
+$('#pcBody').addEventListener('click', function(e){
+  var t = e.target;
+  if(t.id === 'pcUpdate'){ pcAction('update'); return; }
+  if(t.id === 'pcRestore'){ pcAction('restore'); return; }
+  if(t.id === 'pcCancel'){ st.pc.state = 'problem'; renderPC(); return; }
+  if(t.id === 'pcDoRestore'){ startWork('restore'); return; }
+});
+
+/* ---------- 診断 ---------- */
+var DIAG = [
+  { q:'いまのiPhoneの画面は、どうなっていますか？', key:'screen', opts:[
+    {v:'black',   em:'🖤', t:'真っ暗で、何も映らない'},
+    {v:'apple',   em:'🍎', t:'リンゴマークのまま／リンゴが繰り返し出る'},
+    {v:'stuck',   em:'⏳', t:'アップデート中に止まった（進行バーが動かない）'},
+    {v:'lockout', em:'🔒', t:'「iPhoneは使用できません」と出る'},
+    {v:'freeze',  em:'🧊', t:'画面はつくけど固まる・タッチが効かない'}
+  ]},
+  { q:'電源につないで、30分以上たちますか？', key:'charge', opts:[
+    {v:'yes', em:'🔋', t:'30分以上たった（または充電中）'},
+    {v:'no',  em:'❓', t:'まだ／心当たりがない'}
+  ]},
+  { q:'Mac か Windows パソコンは使えますか？', key:'pc', opts:[
+    {v:'yes', em:'💻', t:'ある（USBケーブルもつなげる）'},
+    {v:'no',  em:'🚫', t:'ない／すぐには使えない'}
+  ]}
+];
+
+var diag = {step:0, a:{}};
+
+function renderDiag(){
+  var box = $('#diagArea');
+  if(diag.step < DIAG.length){
+    var Q = DIAG[diag.step];
+    var html = '<div class="q"><div class="qn">Q'+(diag.step+1)+' / '+DIAG.length+'</div><h4>'+Q.q+'</h4><div class="opts">';
+    Q.opts.forEach(function(o){
+      html += '<button class="opt" data-v="'+o.v+'"><span class="em">'+o.em+'</span>'+o.t+'</button>';
+    });
+    html += '</div></div>';
+    if(diag.step > 0){
+      html += '<div style="margin-top:10px"><button class="resetbtn" style="flex:none;width:100%" id="diagBack">← ひとつ戻る</button></div>';
+    }
+    box.innerHTML = html;
+    $$('#diagArea .opt').forEach(function(b){
+      b.addEventListener('click', function(){
+        diag.a[Q.key] = b.dataset.v;
+        diag.step++;
+        renderDiag();
+        window.scrollTo({top:0, behavior:'smooth'});
+      });
+    });
+    var back = $('#diagBack');
+    if(back) back.addEventListener('click', function(){ diag.step--; renderDiag(); });
+    return;
+  }
+  var r = diagResult(diag.a);
+  var h = '<div class="res"><span class="tag">'+r.tag+'</span><h3>'+r.title+'</h3><ol>';
+  r.steps.forEach(function(s){ h += '<li>'+s+'</li>'; });
+  h += '</ol>';
+  if(r.warn) h += '<div class="warnbox">'+r.warn+'</div>';
+  h += '<div class="btnline">';
+  if(r.sim) h += '<button class="pri" id="diagSim">📱 この状態を体験する</button>';
+  h += '<button id="diagAgain">↺ もう一度</button></div></div>';
+  box.innerHTML = h;
+  var sim = $('#diagSim');
+  if(sim) sim.addEventListener('click', function(){
+    resetTo(st.model, r.sim);
+    showView('sim');
+    window.scrollTo({top:0, behavior:'smooth'});
+  });
+  $('#diagAgain').addEventListener('click', function(){ diag = {step:0, a:{}}; renderDiag(); });
+}
+
+function diagResult(a){
+  var s = a.screen, ch = a.charge, pc = a.pc;
+  var noPc = 'パソコンがないときは、近くのiPhone／iPadの「復旧アシスタント」（iOS 18以降・Wi-Fi必要）を試すか、Apple Store・Apple 正規サービスプロバイダへ。';
+
+  if(s === 'freeze'){
+    return { tag:'ソフトのフリーズ', title:'強制再起動で、ほぼ直る', sim:'black',
+      steps:[
+        '音量＋（すぐ放す）→ 音量−（すぐ離す）→ サイドを8秒以上長押し。Appleロゴが出たら離す。',
+        'データも設定も消えない。充電しながらでもOK。',
+        '何度やっても固まる、本体が熱い、水没・落下した心配があるなら修理相談。'
+      ],
+      warn:'強制再起動のあとは、Face ID／Touch IDではなくパスコードで解除する。' };
+  }
+  if(s === 'lockout'){
+    return { tag:'パスコードのロックアウト', title:'再起動では直らない。消去が必要', sim:'lockout',
+      steps:[
+        'Wi-Fiかモバイル通信につながっているか確認する（このあとの操作に必要）。',
+        'iOS 17以降：画面下の「パスコードをお忘れですか？」→「セキュリティロックアウト」→「iPhoneのリセットを開始」→ Apple Accountのパスワード →「iPhoneを消去」。',
+        'それが使えない／古いiOS：パソコンでリカバリーモード →「復元」（初期化）。',
+        '初期化したら、iCloudかパソコンのバックアップから戻して、新しいパスコードを設定する。'
+      ],
+      warn:'データは消える。バックアップがないと元に戻せない。「探す」がオンで、Apple Accountにサインインしていることが条件。' };
+  }
+  if(s === 'black' && ch === 'no'){
+    return { tag:'まずは充電', title:'充電してから、もう一度', sim:'black',
+      steps:[
+        '付属のケーブルと充電器で、30分〜1時間そのまま充電する（電源が入らないときは1時間）。',
+        '画面に「充電残量低下」のアイコンが出たら、ハードウェアを確認して、30分または起動するまで充電。',
+        'それでも暗いままなら、音量＋ → 音量− → サイド長押し（8秒）で強制再起動。',
+        '変化がなければ、パソコンでリカバリーモード →「アップデート」→ だめなら「復元」。'
+      ],
+      warn:'充電中に音・振動・着信があるなら、画面だけの問題かもしれない。' };
+  }
+  if(s === 'black'){
+    return { tag:'電源が入らない', title:'強制再起動 → リカバリー → DFU の順で', sim:'black',
+      steps:[
+        '音量＋（すぐ放す）→ 音量−（すぐ放す）→ サイドを8秒以上長押し。',
+        '直らなければ、ケーブルでパソコンにつないでリカバリーモード →「アップデート」を選ぶ。',
+        'アップデートで直らなければ「復元」（初期化）。',
+        'リカバリーに入らない・復元も失敗するなら、DFUモードで復元 → それでもだめなら修理。'
+      ],
+      warn: pc==='no' ? noPc : '強い衝撃・水没・充電しても無反応は、ソフトではなくハードの故障の可能性。' };
+  }
+  if(s === 'apple'){
+    return { tag:'リンゴループ', title:'まずケーブルを外して強制再起動', sim:'apple',
+      steps:[
+        'パソコンにつないでいるなら、ケーブルを外す（つないだまま長押しするとリカバリー画面になる）。',
+        '音量＋ → 音量− → サイドを、Appleロゴが出るまで長押し。',
+        'ループが続くなら、ケーブルをつないでリカバリーモード →「アップデート」（データは残る見込み）。',
+        'それでもループするなら「復元」（初期化）。'
+      ],
+      warn: pc==='no' ? noPc : 'リンゴループは、iOSの更新が途中で失敗したときにも起きる。' };
+  }
+  return { tag:'アップデートの失敗', title:'リカバリーモードで「アップデート」', sim:'stuck',
+    steps:[
+      'パソコンとUSBケーブルでつなぐ。',
+      '音量＋ → 音量− → サイドを長押し。Appleロゴが出ても離さず、ケーブルの絵（restore画面）が出たら離す。',
+      'パソコンで「復元」ではなく「アップデート」を選ぶ。データは残る見込み。',
+      '止まる・エラーが出るなら、ケーブル・USBポート・パソコンを変えて再挑戦。それでもだめなら「復元」。'
+    ],
+    warn:'ダウンロードに15分以上かかることがある。その間にリカバリー画面が閉じたら、ダウンロード完了後に電源を切ってやり直す。' };
+}
+
+/* ---------- 手順タブ ---------- */
+var guideModel = 'faceid';
+var GUIDE = {
+  faceid:[
+    {t:'強制再起動（データは消えない）', s:[
+      '音量を上げるボタン → すぐ放す',
+      '音量を下げるボタン → すぐ放す',
+      'サイドボタンを、Appleロゴが出るまで長押し（10秒以上かかることがある）']},
+    {t:'リカバリーモード（パソコンが必要）', s:[
+      'USBケーブルでパソコンにつなぐ',
+      '音量＋ → すぐ放す、音量− → すぐ放す',
+      'サイドを長押し。Appleロゴが出ても離さず、ケーブルの絵（support.apple.com/iphone/restore）が出たら離す']},
+    {t:'DFUモード（最終手段・初期化）', s:[
+      'パソコンにつなぐ（画面が真っ暗＝電源オフの状態から）',
+      '音量＋ → すぐ放す、音量− → すぐ放す',
+      'サイドを10秒ほど長押し（画面は暗いまま）',
+      'サイドを押したまま、音量−を5秒',
+      'サイドだけ離して、音量−をさらに10秒',
+      'パソコンに「復元する必要があります」と出たら成功。画面は黒いまま']}
+  ],
+  se:[
+    {t:'強制再起動（データは消えない）', s:[
+      '音量を上げるボタン → すぐ放す',
+      '音量を下げるボタン → すぐ放す',
+      'サイドボタンを、Appleロゴが出るまで長押し']},
+    {t:'リカバリーモード（パソコンが必要）', s:[
+      'USBケーブルでパソコンにつなぐ',
+      '音量＋ → すぐ放す、音量− → すぐ放す',
+      'サイドを長押し。Appleロゴが出ても離さず、ケーブルの絵が出たら離す']},
+    {t:'DFUモード（最終手段・初期化）', s:[
+      'パソコンにつなぐ（画面が真っ暗な状態から）',
+      '音量＋ → すぐ放す、音量− → すぐ放す',
+      'サイドを10秒ほど長押し → サイドを押したまま音量−を5秒 → サイドを離して音量−を10秒']}
+  ],
+  ip7:[
+    {t:'強制再起動（データは消えない）', s:[
+      'サイドボタンと音量を下げるボタンを同時に押す',
+      'Appleロゴが出るまで押し続けて、出たら両方離す']},
+    {t:'リカバリーモード（パソコンが必要）', s:[
+      'USBケーブルでパソコンにつなぐ',
+      'サイドと音量−を同時に長押し。Appleロゴが出ても離さず、ケーブルの絵が出たら離す']},
+    {t:'DFUモード（最終手段・初期化）', s:[
+      'パソコンにつないで、サイドと音量−を長押し（Appleロゴまで）',
+      'サイドだけ離して、音量−を10秒ほど押し続ける（画面は黒いまま）']}
+  ],
+  ip6s:[
+    {t:'強制再起動（データは消えない）', s:[
+      'ホームボタンとサイドボタンを同時に押す',
+      'Appleロゴが出るまで押し続けて、出たら両方離す']},
+    {t:'リカバリーモード（パソコンが必要）', s:[
+      'USBケーブルでパソコンにつなぐ',
+      'ホームとサイドを同時に長押し。Appleロゴが出ても離さず、ケーブルの絵が出たら離す']},
+    {t:'DFUモード（最終手段・初期化）', s:[
+      'パソコンにつないで、ホームとサイドを長押し（Appleロゴまで）',
+      'サイドだけ離して、ホームを10秒ほど押し続ける（画面は黒いまま）']}
+  ]
+};
+
+function renderGuide(){
+  var c = $('#guideChips');
+  c.innerHTML = '';
+  Object.keys(MODELS).forEach(function(k){
+    var b = document.createElement('button');
+    b.className = 'chip'+(k === guideModel ? ' on' : '');
+    b.textContent = MODELS[k].name;
+    b.addEventListener('click', function(){ guideModel = k; renderGuide(); });
+    c.appendChild(b);
+  });
+  var box = $('#guideSteps');
+  box.innerHTML = GUIDE[guideModel].map(function(card){
+    return '<div class="modecard"><h4>'+card.t+'</h4><ol class="steps2" style="margin-top:8px">'+
+      card.s.map(function(x){ return '<li>'+x+'</li>'; }).join('')+'</ol></div>';
+  }).join('');
+}
+
+/* ---------- タブ ---------- */
+function showView(name){
+  $$('.view').forEach(function(v){ v.classList.remove('on'); });
+  var v = document.getElementById('view-'+name);
+  if(v) v.classList.add('on');
+  $$('#tabbar button').forEach(function(b){ b.classList.toggle('on', b.dataset.view === name); });
+  if(name === 'diag') renderDiag();
+  if(name === 'guide') renderGuide();
+  window.scrollTo(0,0);
+}
+$$('#tabbar button').forEach(function(b){
+  b.addEventListener('click', function(){ showView(b.dataset.view); });
+});
+
+/* ---------- 初期化 ---------- */
+$('#stage').addEventListener('pointerdown', function(e){
+  var g = e.target.closest ? e.target.closest('.sbtn') : null;
+  if(!g) return;
+  onDown(e, g.id.replace('btn-',''), g);
+});
+$('#stage').addEventListener('contextmenu', function(e){ e.preventDefault(); });
+$('#usbBtn').addEventListener('click', toggleUsb);
+$('#resetBtn').addEventListener('click', function(){ resetTo(st.model, st.symptom); });
+
+document.addEventListener('pointerdown', function(e){
+  var id = e.target && e.target.id;
+}, true);
+
+function boot(){
+  st = newState('faceid','black');
+  renderChips();
+  renderPCOSChips();
+  buildDevice();
+  renderPad();
+  renderSteps();
+  renderPC();
+  renderHint();
+  renderMeter();
+  renderGuide();
+  layout();
+  setTimeout(layout, 60);
+  setTimeout(layout, 350);
+}
+boot();
+window.addEventListener('load', layout);
+})();
+</script>
+</body>
+</html>
