@@ -2149,7 +2149,7 @@ h1 .l3 em{display:inline-block;margin-left:6px;font-style:normal;font-size:10px;
     if (forced === 'reboot') return { type: 'reboot' };
     if (O.id === 'iphone17' && forced !== 'strong' && forced !== 'weak') {
       const acc = accFor(c);
-      const secret = acc > 0.9;
+      const secret = Math.abs(c - B.tolCenter) < 0.0125;
       return { type: 'iphone', acc: acc, secret: secret };
     }
     if (forced) return { type: forced, acc: forced === 'perfect' ? 0.98 : accFor(c) };
