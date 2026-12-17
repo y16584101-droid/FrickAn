@@ -784,7 +784,8 @@ h1 .l3 em{display:inline-block;margin-left:6px;font-style:normal;font-size:10px;
       pos[i * 3 + 2] = G.rand(-3.6, 2.4);
     }
     dustGeo.setAttribute('position', new T.BufferAttribute(pos, 3));
-    const dust = new T.Points(dustGeo, new T.PointsMaterial({ color: 0x9fd8ff, size: 0.018, transparent: true, opacity: 0.55, blending: T.AdditiveBlending, depthWrite: false, fog: false }));
+    G.dotTex = glowTex('rgba(255,255,255,1)', 'rgba(255,255,255,0.25)');
+    const dust = new T.Points(dustGeo, new T.PointsMaterial({ color: 0x9fd8ff, size: 0.022, map: G.dotTex, transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false, fog: false }));
     scene.add(dust);
     G.dust = dust;
 
@@ -837,6 +838,7 @@ h1 .l3 em{display:inline-block;margin-left:6px;font-style:normal;font-size:10px;
     geo.setAttribute('position', new T.BufferAttribute(positions, 3));
     const mat = new T.PointsMaterial({
       color: color || 0xffe9a0,
+      map: G.dotTex || null,
       size: size || 0.05,
       transparent: true,
       opacity: 1,
