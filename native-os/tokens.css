@@ -1,0 +1,184 @@
+/* ============================================================
+   Native OS — Design Tokens
+   Source: DESIGN.md (Native iOS design system, alpha)
+   Light / Dark palette, atmosphere, typography, radii,
+   spacing, elevation and motion — all as CSS custom properties.
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+
+  /* ---- Color · Light ---- */
+  --color-canvas: #F6F6F4;
+  --color-well: #ECECE9;
+  --color-hairline: #DCDCD8;
+  --color-ink: #111113;
+  --color-ink-2: #6E6E73;
+  --color-ink-3: #B4B4B9;
+  --color-tint: #B4791F;
+  --color-glow: #F2C97A;
+  --color-mist: #DCE5EB;
+  --color-glass: rgba(255, 255, 255, 0.72);
+  --color-glass-clear: rgba(255, 255, 255, 0.50);
+  --color-glass-fallback: rgba(255, 255, 255, 0.78);
+  --color-rim: #FFFFFF;
+  --color-rim-top: rgba(255, 255, 255, 0.95);
+  --color-rim-bottom: rgba(255, 255, 255, 0.25);
+  --color-haze: #F7EAD7;
+  --color-dusk: #F4E2C8;
+  --color-band: #AEBDBC;
+  --color-error: #C2452D;
+  --color-success: #3F7D58;
+
+  /* ---- Atmosphere · Light ---- */
+  --atmo-scenic-0: #DCE5EB;
+  --atmo-scenic-1: #F3EFE8;
+  --atmo-scenic-2: #F6F6F4;
+  --atmo-glow-strong: rgba(242, 201, 122, 0.55);
+  --atmo-glow-mid: rgba(242, 201, 122, 0.16);
+  --atmo-glow-clear: rgba(242, 201, 122, 0);
+  --atmo-quiet-mist: rgba(220, 229, 235, 0.90);
+  --atmo-quiet-fade: rgba(220, 229, 235, 0);
+  --atmo-quiet-glow: rgba(242, 201, 122, 0.34);
+  --atmo-quiet-clear: rgba(242, 201, 122, 0);
+  --atmo-disc: #FFFBF0;
+  --atmo-band: rgba(174, 189, 188, 0.60);
+
+  /* ---- Chart & controls · Light ---- */
+  --chart-fill-top: rgba(242, 201, 122, 0.42);
+  --chart-fill-bottom: rgba(242, 201, 122, 0.04);
+  --chart-halo: #F9F9F8;
+  --chart-dot-fill: #F6F6F4;
+  --marker-disc: #FFFFFF;
+  --seg-selected: #FFFFFF;
+  --scrim: rgba(17, 17, 19, 0.22);
+
+  /* ---- Typography ---- */
+  --font-system: -apple-system, "SF Pro Text", "SF Pro Display", "PingFang SC", Roboto, "Helvetica Neue", Arial, "Liberation Sans", sans-serif;
+  --text-hero: 96px;
+  --text-hero-unit: 38px;
+  --text-panel: 64px;
+  --text-panel-unit: 26px;
+  --text-tile: 36px;
+  --text-tile-unit: 17px;
+  --text-large-title: 34px;
+  --text-key: 26px;
+  --text-statement: 20px;
+  --text-body: 17px;
+  --text-label: 15px;
+  --text-stamp-label: 13px;
+  --text-chart-callout: 13px;
+  --text-caption: 12px;
+  --text-tab: 10px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --tracking-hero: -2.4px;
+  --tracking-panel: -1.6px;
+  --tracking-tile: -0.9px;
+  --tracking-key: -0.4px;
+  --tracking-none: 0;
+  --leading-figure: 1.05;
+  --leading-tight: 1.25;
+  --leading-body: 1.4;
+
+  /* ---- Radius ---- */
+  --radius-4: 4px;
+  --radius-8: 8px;
+  --radius-24: 24px;
+  --radius-26: 26px;
+  --radius-28: 28px;
+  --radius-capsule: 9999px;
+  --radius-circle: 50%;
+
+  /* ---- Spacing ---- */
+  --space-page-hero: 20px;
+  --space-page-list: 16px;
+  --space-panel-gap: 14px;
+  --space-panel-gap-tight: 12px;
+  --space-panel-pad: 18px;
+  --space-panel-pad-v: 16px;
+  --row-single: 54px;
+  --row-two-line: 66px;
+  --row-hairline-inset: 60px;
+  --tabbar-height: 62px;
+  --tabbar-inset: 20px;
+  --toolbar-circle: 44px;
+  --pill-height: 44px;
+  --primary-height: 50px;
+  --primary-inset-x: 20px;
+  --primary-inset-bottom: 28px;
+
+  /* ---- Elevation ---- */
+  --shadow-panel: 0 10px 30px rgba(17, 17, 19, 0.07);
+  --shadow-chip: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-primary: 0 10px 30px rgba(17, 17, 19, 0.07);
+
+  /* ---- Material ---- */
+  --blur-glass: 24px;
+  --blur-sheet: 28px;
+  --glass-saturate: 1.4;
+
+  /* ---- Motion ---- */
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur-panel: 300ms;
+  --dur-figure: 400ms;
+  --dur-tab: 250ms;
+  --dur-press: 120ms;
+  --dur-breath: 2000ms;
+  --press-scale: 0.97;
+  --press-opacity: 0.7;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* ---- Color · Dark ---- */
+  --color-canvas: #0B0B0D;
+  --color-well: #2A2A2E;
+  --color-hairline: #303034;
+  --color-ink: #F5F5F7;
+  --color-ink-2: #98989F;
+  --color-ink-3: #4A4A50;
+  --color-tint: #E9B45C;
+  --color-glow: #F3CB84;
+  --color-mist: #141A20;
+  --color-glass: rgba(44, 44, 48, 0.60);
+  --color-glass-clear: rgba(44, 44, 48, 0.40);
+  --color-glass-fallback: rgba(30, 30, 34, 0.88);
+  --color-rim: rgba(255, 255, 255, 0.18);
+  --color-rim-top: rgba(255, 255, 255, 0.18);
+  --color-rim-bottom: rgba(255, 255, 255, 0.04);
+  --color-haze: #1B1712;
+  --color-dusk: #201A12;
+
+  /* ---- Atmosphere · Dark ---- */
+  --atmo-scenic-0: #141A20;
+  --atmo-scenic-1: #121417;
+  --atmo-scenic-2: #0B0B0D;
+  --atmo-glow-strong: rgba(243, 203, 132, 0.28);
+  --atmo-glow-mid: rgba(243, 203, 132, 0.08);
+  --atmo-glow-clear: rgba(243, 203, 132, 0);
+  --atmo-quiet-mist: rgba(20, 26, 32, 0.90);
+  --atmo-quiet-fade: rgba(20, 26, 32, 0);
+  --atmo-quiet-glow: rgba(243, 203, 132, 0.16);
+  --atmo-quiet-clear: rgba(243, 203, 132, 0);
+  --atmo-disc: rgba(255, 251, 240, 0.24);
+  --atmo-band: rgba(120, 140, 150, 0.28);
+
+  /* ---- Chart & controls · Dark ---- */
+  --chart-fill-top: rgba(243, 203, 132, 0.34);
+  --chart-fill-bottom: rgba(243, 203, 132, 0.03);
+  --chart-halo: #1C1C1F;
+  --chart-dot-fill: #0B0B0D;
+  --marker-disc: #F5F5F7;
+  --seg-selected: #3A3A3E;
+  --scrim: rgba(0, 0, 0, 0.45);
+
+  /* ---- Elevation · Dark (shadow disappears, the rim does the work) ---- */
+  --shadow-panel: 0 0 0 rgba(0, 0, 0, 0);
+  --shadow-chip: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-primary: 0 0 0 rgba(0, 0, 0, 0);
+}

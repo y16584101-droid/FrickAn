@@ -1,0 +1,2085 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6F6F4">
+<meta name="description" content="Native OS — a calm, bright mobile OS concept: frosted glass panels, warm-white canvas, one soft amber tint.">
+<title>Native OS</title>
+<style id="tokens-css">
+/* ============================================================
+   Native OS — Design Tokens
+   Source: DESIGN.md (Native iOS design system, alpha)
+   Light / Dark palette, atmosphere, typography, radii,
+   spacing, elevation and motion — all as CSS custom properties.
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+
+  /* ---- Color · Light ---- */
+  --color-canvas: #F6F6F4;
+  --color-well: #ECECE9;
+  --color-hairline: #DCDCD8;
+  --color-ink: #111113;
+  --color-ink-2: #6E6E73;
+  --color-ink-3: #B4B4B9;
+  --color-tint: #B4791F;
+  --color-glow: #F2C97A;
+  --color-mist: #DCE5EB;
+  --color-glass: rgba(255, 255, 255, 0.72);
+  --color-glass-clear: rgba(255, 255, 255, 0.50);
+  --color-glass-fallback: rgba(255, 255, 255, 0.78);
+  --color-rim: #FFFFFF;
+  --color-rim-top: rgba(255, 255, 255, 0.95);
+  --color-rim-bottom: rgba(255, 255, 255, 0.25);
+  --color-haze: #F7EAD7;
+  --color-dusk: #F4E2C8;
+  --color-band: #AEBDBC;
+  --color-error: #C2452D;
+  --color-success: #3F7D58;
+
+  /* ---- Atmosphere · Light ---- */
+  --atmo-scenic-0: #DCE5EB;
+  --atmo-scenic-1: #F3EFE8;
+  --atmo-scenic-2: #F6F6F4;
+  --atmo-glow-strong: rgba(242, 201, 122, 0.55);
+  --atmo-glow-mid: rgba(242, 201, 122, 0.16);
+  --atmo-glow-clear: rgba(242, 201, 122, 0);
+  --atmo-quiet-mist: rgba(220, 229, 235, 0.90);
+  --atmo-quiet-fade: rgba(220, 229, 235, 0);
+  --atmo-quiet-glow: rgba(242, 201, 122, 0.34);
+  --atmo-quiet-clear: rgba(242, 201, 122, 0);
+  --atmo-disc: #FFFBF0;
+  --atmo-band: rgba(174, 189, 188, 0.60);
+
+  /* ---- Chart & controls · Light ---- */
+  --chart-fill-top: rgba(242, 201, 122, 0.42);
+  --chart-fill-bottom: rgba(242, 201, 122, 0.04);
+  --chart-halo: #F9F9F8;
+  --chart-dot-fill: #F6F6F4;
+  --marker-disc: #FFFFFF;
+  --seg-selected: #FFFFFF;
+  --scrim: rgba(17, 17, 19, 0.22);
+
+  /* ---- Typography ---- */
+  --font-system: -apple-system, "SF Pro Text", "SF Pro Display", "PingFang SC", Roboto, "Helvetica Neue", Arial, "Liberation Sans", sans-serif;
+  --text-hero: 96px;
+  --text-hero-unit: 38px;
+  --text-panel: 64px;
+  --text-panel-unit: 26px;
+  --text-tile: 36px;
+  --text-tile-unit: 17px;
+  --text-large-title: 34px;
+  --text-key: 26px;
+  --text-statement: 20px;
+  --text-body: 17px;
+  --text-label: 15px;
+  --text-stamp-label: 13px;
+  --text-chart-callout: 13px;
+  --text-caption: 12px;
+  --text-tab: 10px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --tracking-hero: -2.4px;
+  --tracking-panel: -1.6px;
+  --tracking-tile: -0.9px;
+  --tracking-key: -0.4px;
+  --tracking-none: 0;
+  --leading-figure: 1.05;
+  --leading-tight: 1.25;
+  --leading-body: 1.4;
+
+  /* ---- Radius ---- */
+  --radius-4: 4px;
+  --radius-8: 8px;
+  --radius-24: 24px;
+  --radius-26: 26px;
+  --radius-28: 28px;
+  --radius-capsule: 9999px;
+  --radius-circle: 50%;
+
+  /* ---- Spacing ---- */
+  --space-page-hero: 20px;
+  --space-page-list: 16px;
+  --space-panel-gap: 14px;
+  --space-panel-gap-tight: 12px;
+  --space-panel-pad: 18px;
+  --space-panel-pad-v: 16px;
+  --row-single: 54px;
+  --row-two-line: 66px;
+  --row-hairline-inset: 60px;
+  --tabbar-height: 62px;
+  --tabbar-inset: 20px;
+  --toolbar-circle: 44px;
+  --pill-height: 44px;
+  --primary-height: 50px;
+  --primary-inset-x: 20px;
+  --primary-inset-bottom: 28px;
+
+  /* ---- Elevation ---- */
+  --shadow-panel: 0 10px 30px rgba(17, 17, 19, 0.07);
+  --shadow-chip: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-primary: 0 10px 30px rgba(17, 17, 19, 0.07);
+
+  /* ---- Material ---- */
+  --blur-glass: 24px;
+  --blur-sheet: 28px;
+  --glass-saturate: 1.4;
+
+  /* ---- Motion ---- */
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur-panel: 300ms;
+  --dur-figure: 400ms;
+  --dur-tab: 250ms;
+  --dur-press: 120ms;
+  --dur-breath: 2000ms;
+  --press-scale: 0.97;
+  --press-opacity: 0.7;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* ---- Color · Dark ---- */
+  --color-canvas: #0B0B0D;
+  --color-well: #2A2A2E;
+  --color-hairline: #303034;
+  --color-ink: #F5F5F7;
+  --color-ink-2: #98989F;
+  --color-ink-3: #4A4A50;
+  --color-tint: #E9B45C;
+  --color-glow: #F3CB84;
+  --color-mist: #141A20;
+  --color-glass: rgba(44, 44, 48, 0.60);
+  --color-glass-clear: rgba(44, 44, 48, 0.40);
+  --color-glass-fallback: rgba(30, 30, 34, 0.88);
+  --color-rim: rgba(255, 255, 255, 0.18);
+  --color-rim-top: rgba(255, 255, 255, 0.18);
+  --color-rim-bottom: rgba(255, 255, 255, 0.04);
+  --color-haze: #1B1712;
+  --color-dusk: #201A12;
+
+  /* ---- Atmosphere · Dark ---- */
+  --atmo-scenic-0: #141A20;
+  --atmo-scenic-1: #121417;
+  --atmo-scenic-2: #0B0B0D;
+  --atmo-glow-strong: rgba(243, 203, 132, 0.28);
+  --atmo-glow-mid: rgba(243, 203, 132, 0.08);
+  --atmo-glow-clear: rgba(243, 203, 132, 0);
+  --atmo-quiet-mist: rgba(20, 26, 32, 0.90);
+  --atmo-quiet-fade: rgba(20, 26, 32, 0);
+  --atmo-quiet-glow: rgba(243, 203, 132, 0.16);
+  --atmo-quiet-clear: rgba(243, 203, 132, 0);
+  --atmo-disc: rgba(255, 251, 240, 0.24);
+  --atmo-band: rgba(120, 140, 150, 0.28);
+
+  /* ---- Chart & controls · Dark ---- */
+  --chart-fill-top: rgba(243, 203, 132, 0.34);
+  --chart-fill-bottom: rgba(243, 203, 132, 0.03);
+  --chart-halo: #1C1C1F;
+  --chart-dot-fill: #0B0B0D;
+  --marker-disc: #F5F5F7;
+  --seg-selected: #3A3A3E;
+  --scrim: rgba(0, 0, 0, 0.45);
+
+  /* ---- Elevation · Dark (shadow disappears, the rim does the work) ---- */
+  --shadow-panel: 0 0 0 rgba(0, 0, 0, 0);
+  --shadow-chip: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-primary: 0 0 0 rgba(0, 0, 0, 0);
+}
+
+</style>
+<style id="app-css">
+/* ============================================================
+   Native OS — application styles
+   Built strictly from tokens.css (values from DESIGN.md)
+   ============================================================ */
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; }
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-system);
+  font-size: 17px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; }
+input, textarea { font-family: inherit; }
+h1, h2, p { margin: 0; }
+
+/* ---------- Device shell ---------- */
+.device {
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--color-canvas);
+  isolation: isolate;
+}
+@media (min-width: 600px) and (min-height: 720px) {
+  body { display: flex; align-items: center; justify-content: center; background: #E8E8E4; }
+  [data-theme="dark"] body { background: #060607; }
+  .device {
+    height: min(844px, calc(100vh - 40px));
+    border-radius: 46px;
+    box-shadow: 0 30px 80px rgba(17, 17, 19, 0.18), 0 0 0 1px rgba(255, 255, 255, 0.35);
+  }
+}
+
+/* ---------- Atmosphere backdrop ---------- */
+.backdrop { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: var(--color-canvas); }
+.bd { position: absolute; inset: 0; transition: opacity 350ms ease; }
+.bd-quiet { opacity: 0; }
+.backdrop[data-atmo="quiet"] .bd-quiet { opacity: 1; }
+.backdrop[data-atmo="quiet"] .bd-scenic { opacity: 0; }
+
+.bd-scenic-grad {
+  position: absolute; top: 0; left: 0; right: 0; height: 580px;
+  background: linear-gradient(180deg, var(--atmo-scenic-0) 0%, var(--atmo-scenic-1) 56%, var(--atmo-scenic-2) 82%, var(--atmo-scenic-2) 100%);
+}
+.bd-scenic-glow {
+  position: absolute; width: 390px; height: 390px;
+  left: calc(80% - 195px); top: -65px; border-radius: 50%;
+  background: radial-gradient(circle closest-side, var(--atmo-glow-strong) 0%, var(--atmo-glow-mid) 33%, var(--atmo-glow-clear) 100%);
+}
+.bd-scenic-disc {
+  position: absolute; width: 30px; height: 30px;
+  left: calc(80% - 15px); top: 115px; border-radius: 50%;
+  background: var(--atmo-disc); filter: blur(1.5px);
+}
+.bd-band {
+  position: absolute; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--atmo-band) 0%, transparent 100%);
+  filter: blur(12px);
+}
+.band-a { left: -18%; width: 86%; height: 112px; top: 306px; opacity: 0.78; }
+.band-b { right: -22%; width: 92%; height: 100px; top: 348px; opacity: 0.6; }
+
+.bd-quiet-mist {
+  position: absolute; top: 0; left: 0; right: 0; height: 330px;
+  background: linear-gradient(180deg, var(--atmo-quiet-mist) 0%, var(--atmo-quiet-fade) 100%);
+}
+.bd-quiet-glow {
+  position: absolute; width: 500px; height: 500px;
+  left: calc(92% - 250px); top: -165px; border-radius: 50%;
+  background: radial-gradient(circle closest-side, var(--atmo-quiet-glow) 0%, var(--atmo-quiet-clear) 100%);
+}
+
+/* ---------- Glass material ---------- */
+.glass, .panel {
+  position: relative;
+  background: var(--color-glass);
+  -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--blur-glass)) saturate(var(--glass-saturate));
+  box-shadow: var(--shadow-panel);
+}
+.glass::before, .panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 0.5px;
+  background: linear-gradient(180deg, var(--color-rim-top) 0%, var(--color-rim-bottom) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 5;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .panel { background: var(--color-glass-fallback); }
+  .panel-clear { background: var(--color-glass-fallback); }
+}
+
+/* ---------- Icons ---------- */
+.ic { display: inline-flex; align-items: center; justify-content: center; width: 1em; height: 1em; font-size: 20px; flex: none; line-height: 0; }
+.ic svg { width: 100%; height: 100%; display: block; }
+
+/* ---------- Status bar ---------- */
+.statusbar {
+  position: absolute; top: 0; left: 0; right: 0; height: 54px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 24px 0; z-index: 15; pointer-events: none; color: var(--color-ink);
+}
+.status-time { font-size: 17px; font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; width: 64px; line-height: 1; }
+.island { position: absolute; left: 50%; top: 11px; transform: translateX(-50%); width: 122px; height: 36px; border-radius: var(--radius-capsule); background: #000; }
+.status-icons { display: flex; align-items: center; gap: 6px; }
+.status-icons .ic { font-size: 15px; stroke-width: 2; }
+.status-icons .ic svg { stroke-width: 2.2; }
+.status-icons .sig, .status-icons .bat { display: block; }
+
+/* ---------- Screens ---------- */
+.screen {
+  position: absolute; inset: 0;
+  display: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 54px 20px 128px;
+  z-index: 1;
+  scrollbar-width: none;
+}
+.screen::-webkit-scrollbar { display: none; }
+.screen.active { display: block; animation: screen-in 300ms var(--ease-out) both; }
+@keyframes screen-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Figures ---------- */
+.figure { display: flex; align-items: baseline; font-weight: var(--weight-medium); line-height: var(--leading-figure); color: var(--color-ink); white-space: nowrap; letter-spacing: 0; }
+.fig-num { font-weight: inherit; }
+.fig-unit { font-weight: var(--weight-medium); color: var(--color-ink-2); letter-spacing: 0; }
+.fig-num + .fig-unit { margin-left: 3px; }
+.fig-gap { display: inline-block; width: 12px; flex: none; }
+.figure-hero { font-size: var(--text-hero); letter-spacing: var(--tracking-hero); margin-top: 2px; }
+.figure-hero .fig-unit { font-size: var(--text-hero-unit); }
+.figure-hero.tight { font-size: 72px; letter-spacing: -1.8px; }
+.figure-hero.tight .fig-unit { font-size: 29px; }
+.figure-hero.tight .fig-gap { width: 9px; }
+.figure-panel { font-size: var(--text-panel); letter-spacing: var(--tracking-panel); }
+.figure-panel .fig-unit { font-size: var(--text-panel-unit); }
+.figure-panel .fig-gap { width: 8px; }
+.figure-tile { font-size: var(--text-tile); letter-spacing: var(--tracking-tile); }
+.figure-tile .fig-unit { font-size: var(--text-tile-unit); }
+.figure-tile .fig-gap { width: 5px; }
+
+.eyebrow { font-size: 17px; font-weight: 600; color: var(--color-ink-2); line-height: var(--leading-tight); }
+.statement { font-size: 20px; font-weight: 600; color: var(--color-ink); line-height: 1.3; letter-spacing: 0; }
+.note { font-size: 15px; color: var(--color-ink-2); line-height: 1.35; }
+
+/* ---------- Toolbar controls ---------- */
+.circle-btn {
+  width: var(--toolbar-circle); height: var(--toolbar-circle);
+  border-radius: 50%; border: 0; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--color-ink); cursor: pointer;
+  transition: transform var(--dur-press) ease, opacity var(--dur-press) ease;
+}
+.circle-btn .ic { font-size: 20px; }
+.circle-btn:active { transform: scale(var(--press-scale)); opacity: var(--press-opacity); }
+.pill {
+  height: var(--pill-height); border-radius: var(--radius-capsule);
+  display: inline-flex; align-items: center; gap: 7px; padding: 0 14px;
+  font-size: 16px; font-weight: 600; letter-spacing: 0; color: var(--color-ink);
+}
+.pill-glyph { color: var(--color-tint); font-size: 15px; }
+
+/* ---------- Today (hero) ---------- */
+#today { padding-left: 20px; padding-right: 20px; }
+.hero-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 2px; }
+.hero-block { margin-top: 28px; }
+.hero-block .statement { margin-top: 6px; }
+.hero-block .note { margin-top: 3px; }
+
+.panel { border-radius: var(--radius-26); padding: 18px; }
+.panel-hero { border-radius: var(--radius-28); }
+.panel-clear { background: var(--color-glass-clear); }
+.panel-list { padding: 4px 0; }
+#batteryPanel { margin-top: 46px; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.panel-title { font-size: 16px; font-weight: 600; color: var(--color-ink); letter-spacing: 0; }
+.panel-summary { font-size: 15px; color: var(--color-ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ---------- Charts ---------- */
+.chart { width: 100%; margin-top: 6px; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart-callout { font-family: var(--font-system); font-size: 13px; font-weight: 600; fill: var(--color-ink); paint-order: stroke; stroke: var(--chart-halo); stroke-width: 3px; stroke-linejoin: round; font-variant-numeric: tabular-nums; }
+.chart-note { font-family: var(--font-system); font-size: 12px; font-weight: 600; fill: var(--color-ink-2); paint-order: stroke; stroke: var(--chart-halo); stroke-width: 3px; stroke-linejoin: round; font-variant-numeric: tabular-nums; }
+.chart-axis { font-family: var(--font-system); font-size: 12px; font-weight: 400; fill: var(--color-ink-2); font-variant-numeric: tabular-nums; }
+.chart-axis.current { font-weight: 700; fill: var(--color-ink); }
+.chart-stop-top { stop-color: var(--color-glow); stop-opacity: 0.42; }
+.chart-stop-bottom { stop-color: var(--color-glow); stop-opacity: 0.04; }
+.chart-glow-stop { stop-color: var(--color-glow); stop-opacity: 0.8; }
+.chart-glow-stop-end { stop-color: var(--color-glow); stop-opacity: 0; }
+.marker-glow { transform-box: fill-box; transform-origin: center; animation: breathe var(--dur-breath) ease-in-out infinite alternate; }
+@keyframes breathe { from { transform: scale(1); } to { transform: scale(1.08); } }
+
+/* ---------- Stamps ---------- */
+.stamps { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; column-gap: 8px; margin-top: 10px; }
+.stamp-label { font-size: 13px; color: var(--color-ink-2); line-height: 1.25; margin-bottom: 2px; }
+.stamp-value { font-size: 17px; font-weight: 600; color: var(--color-ink); font-variant-numeric: tabular-nums; line-height: 1.25; }
+.stamp.center { text-align: center; }
+.stamp.end { text-align: right; }
+
+/* ---------- Quick controls ---------- */
+.section-label { font-size: 15px; font-weight: 600; color: var(--color-ink-2); margin: 14px 0 8px; padding-left: 18px; letter-spacing: 0; line-height: 1.3; }
+.quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.quick {
+  height: 76px; border-radius: var(--radius-24); border: 0; padding: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+  cursor: pointer;
+  transition: transform 150ms ease, opacity 150ms ease;
+}
+.quick:active { transform: scale(var(--press-scale)); opacity: var(--press-opacity); }
+.quick-glyph { font-size: 22px; color: var(--color-ink-3); transition: color 200ms ease; }
+.quick-label { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--color-ink-3); line-height: 1; transition: color 200ms ease; }
+.quick.on .quick-glyph { color: var(--color-ink); }
+.quick.on .quick-label { color: var(--color-ink); }
+
+/* ---------- List rows ---------- */
+.row {
+  position: relative; display: flex; align-items: center; gap: 12px;
+  width: 100%; min-height: var(--row-single); padding: 0 18px;
+  border: 0; background: none; font: inherit; color: inherit; text-align: left;
+}
+button.row { cursor: pointer; transition: transform 120ms ease, opacity 120ms ease; }
+button.row:active { transform: scale(0.985); opacity: 0.7; }
+.row.two { min-height: var(--row-two-line); }
+.row::after { content: ''; position: absolute; left: var(--row-hairline-inset); right: 0; bottom: 0; height: 0.5px; background: var(--color-hairline); pointer-events: none; }
+.row:last-child::after { display: none; }
+.row-icon { flex: 0 0 30px; width: 30px; display: flex; align-items: center; justify-content: center; color: var(--color-ink-2); font-size: 18px; }
+.row-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 8px 0; }
+.row-title { font-size: 17px; line-height: 1.25; font-weight: 400; color: var(--color-ink); letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-sub { font-size: 15px; line-height: 1.25; font-weight: 400; color: var(--color-ink-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-value { flex: none; font-size: 17px; color: var(--color-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row-chev { flex: none; color: var(--color-ink-3); font-size: 13px; margin-left: -4px; }
+.row.current .row-icon { color: var(--color-tint); }
+.row.current .row-title { font-weight: 600; }
+.row.current .row-sub { color: var(--color-tint); }
+.row.current .row-value { color: var(--color-ink); font-weight: 600; }
+
+/* ---------- Single-row panel ---------- */
+.single-row {
+  display: flex; align-items: center; gap: 14px;
+  width: 100%; height: 72px; padding: 0 18px;
+  border: 0; border-radius: var(--radius-24);
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+.single-row:active { transform: scale(0.985); opacity: 0.72; }
+.single-row .single-icon { flex: 0 0 30px; width: 30px; display: flex; justify-content: center; color: var(--color-tint); font-size: 22px; }
+.single-row .row-title { font-weight: 600; }
+
+/* ---------- Moments (list) ---------- */
+#moments { padding-left: 16px; padding-right: 16px; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; }
+.large-title { font-size: var(--text-large-title); font-weight: 700; letter-spacing: 0; line-height: 1.15; margin: 12px 0 0; color: var(--color-ink); }
+.seg {
+  position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  height: 32px; padding: 2px; border-radius: var(--radius-capsule);
+  background: var(--color-well); margin-top: 12px; user-select: none;
+}
+.seg button {
+  position: relative; z-index: 1; border: 0; background: none; padding: 0;
+  font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--color-ink);
+  cursor: pointer; border-radius: var(--radius-capsule);
+  transition: font-weight 150ms ease;
+}
+.seg button[aria-selected="true"] { font-weight: 600; }
+.seg-pill {
+  position: absolute; top: 2px; bottom: 2px; left: 2px;
+  width: calc((100% - 4px) / 3);
+  border-radius: var(--radius-capsule); background: var(--seg-selected);
+  box-shadow: var(--shadow-chip);
+  transition: transform var(--dur-tab) var(--ease-spring);
+}
+.seg-panel { display: none; }
+.seg-panel.active { display: block; animation: fade-in 250ms ease both; }
+
+/* ---------- Monitor (chart) ---------- */
+.panel-kicker { font-size: 15px; font-weight: 600; color: var(--color-ink-2); line-height: 1.3; }
+.panel-chart .figure-panel { margin-top: 2px; }
+.panel-note { font-size: 15px; color: var(--color-ink-2); margin-top: 4px; }
+.panel-chart .chart { margin-top: 8px; }
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.stat-tile { border-radius: var(--radius-24); padding: 16px 18px; display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.stat-label { font-size: 15px; font-weight: 600; color: var(--color-ink-2); line-height: 1.3; }
+.stat-tile .figure { margin-top: 6px; }
+.stat-note { font-size: 15px; color: var(--color-ink-2); margin-top: 1px; line-height: 1.25; }
+
+/* ---------- Detail screens ---------- */
+.screen.detail { padding-left: 20px; padding-right: 20px; padding-bottom: 116px; }
+.detail-bar { height: 44px; display: flex; align-items: center; margin-top: 2px; }
+.detail-head { margin-top: 20px; }
+.detail-head .statement { margin-top: 4px; }
+.detail-head .note { margin-top: 3px; }
+.screen.detail .section-label { margin-top: 14px; }
+
+/* ---------- Primary capsule ---------- */
+.primary-btn {
+  display: none;
+  position: absolute; left: var(--primary-inset-x); right: var(--primary-inset-x); bottom: var(--primary-inset-bottom);
+  height: var(--primary-height); border: 0; border-radius: var(--radius-capsule);
+  background: var(--color-glow); color: #111113;
+  font-size: 17px; font-weight: 600; letter-spacing: 0;
+  align-items: center; justify-content: center; gap: 8px;
+  cursor: pointer; z-index: 12; box-shadow: var(--shadow-primary);
+  transition: transform 150ms ease, opacity 150ms ease;
+}
+body.detail-open .primary-btn { display: flex; animation: fade-in 250ms ease both; }
+.primary-btn:active { transform: scale(0.97); opacity: 0.78; }
+.primary-btn svg { width: 17px; height: 17px; display: block; }
+
+/* ---------- Floating chrome ---------- */
+.chrome {
+  position: absolute; left: var(--tabbar-inset); right: var(--tabbar-inset); bottom: var(--tabbar-inset);
+  display: flex; gap: 10px; z-index: 10;
+  transition: transform 280ms var(--ease-spring), opacity 220ms ease;
+}
+body.detail-open .chrome { opacity: 0; pointer-events: none; transform: translateY(16px); }
+.tabbar {
+  position: relative; flex: 1; height: var(--tabbar-height);
+  border-radius: var(--radius-capsule); display: grid; grid-template-columns: repeat(3, 1fr);
+  padding: 4px;
+}
+.tab-pill {
+  position: absolute; top: 4px; bottom: 4px; left: 4px;
+  width: calc((100% - 8px) / 3); border-radius: var(--radius-capsule);
+  background: var(--color-well);
+  transition: transform var(--dur-tab) var(--ease-spring);
+}
+.tab {
+  position: relative; z-index: 1; border: 0; background: none; padding: 0; border-radius: var(--radius-capsule);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  color: var(--color-ink); cursor: pointer; letter-spacing: 0;
+  transition: color 200ms ease;
+}
+.tab .ic { font-size: 24px; }
+.tab-label { font-size: 10px; font-weight: 600; letter-spacing: 0; line-height: 1; }
+.tab[aria-selected="true"] { color: var(--color-tint); }
+.search-fab {
+  width: 62px; height: 62px; flex: 0 0 62px; border-radius: 50%; border: 0; padding: 0;
+  display: flex; align-items: center; justify-content: center; color: var(--color-ink);
+  cursor: pointer; transition: transform 150ms ease, opacity 150ms ease;
+}
+.search-fab .ic { font-size: 24px; }
+.search-fab:active { transform: scale(0.95); opacity: 0.72; }
+
+/* ---------- Spotlight sheet ---------- */
+.scrim { position: absolute; inset: 0; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity 300ms ease; z-index: 20; }
+.scrim.open { opacity: 1; pointer-events: auto; }
+.sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; height: min(72%, 620px);
+  background: var(--color-glass);
+  -webkit-backdrop-filter: blur(var(--blur-sheet)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--blur-sheet)) saturate(var(--glass-saturate));
+  border-radius: var(--radius-28) var(--radius-28) 0 0;
+  box-shadow: 0 -10px 40px rgba(17, 17, 19, 0.10);
+  z-index: 21; transform: translateY(105%);
+  transition: transform 360ms var(--ease-spring);
+  display: flex; flex-direction: column;
+  padding: 10px 16px 0;
+}
+.sheet::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 0.5px;
+  background: linear-gradient(180deg, var(--color-rim-top) 0%, var(--color-rim-bottom) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude; pointer-events: none;
+}
+.sheet.open { transform: translateY(0); }
+.grabber { width: 36px; height: 5px; border-radius: var(--radius-capsule); background: var(--color-ink-3); margin: 0 auto 12px; flex: none; cursor: pointer; }
+.search-field { height: 44px; border-radius: var(--radius-capsule); display: flex; align-items: center; gap: 10px; padding: 0 16px; flex: none; cursor: text; }
+.search-field .ic { font-size: 16px; color: var(--color-ink-2); }
+.search-field input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 17px; color: var(--color-ink); padding: 0; }
+.search-field input::placeholder { color: var(--color-ink-3); }
+.spot-results { flex: 1; overflow-y: auto; margin-top: 12px; padding-bottom: 24px; scrollbar-width: none; }
+.spot-results::-webkit-scrollbar { display: none; }
+.spot-results .row { min-height: 54px; }
+.spot-empty { padding: 36px 20px; text-align: center; font-size: 15px; color: var(--color-ink-2); }
+
+/* ---------- Toast ---------- */
+.toast {
+  position: absolute; bottom: 98px; left: 50%;
+  transform: translate(-50%, 8px); opacity: 0; pointer-events: none;
+  padding: 10px 16px; border-radius: var(--radius-capsule);
+  font-size: 15px; font-weight: 600; color: var(--color-ink);
+  white-space: nowrap; max-width: calc(100% - 40px); z-index: 40;
+  transition: opacity 250ms ease, transform 250ms ease;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Notes editor ---------- */
+.edit-panel { margin-top: 16px; padding: 18px 18px 12px; border-radius: var(--radius-26); }
+.edit-title { width: 100%; border: 0; outline: none; background: none; padding: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.4px; color: var(--color-ink); line-height: 1.3; }
+.edit-title::placeholder { color: var(--color-ink-3); }
+.edit-meta { font-size: 13px; color: var(--color-ink-2); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.edit-body { width: 100%; border: 0; outline: none; resize: none; background: none; padding: 0; display: block; font-size: 17px; line-height: 1.5; color: var(--color-ink); margin-top: 14px; min-height: 260px; }
+.edit-body::placeholder { color: var(--color-ink-3); }
+
+/* ---------- Calculator ---------- */
+.calc-display { margin-top: 14px; padding: 0 6px; min-height: 100px; display: flex; flex-direction: column; justify-content: flex-end; text-align: right; }
+.calc-expr { font-size: 15px; color: var(--color-ink-2); min-height: 20px; font-variant-numeric: tabular-nums; letter-spacing: 0; line-height: 1.3; }
+.calc-result { font-size: 64px; font-weight: 500; letter-spacing: -1.6px; line-height: 1.05; color: var(--color-ink); font-variant-numeric: tabular-nums; white-space: nowrap; direction: ltr; }
+.calc-result.shrink { font-size: 44px; letter-spacing: -1.1px; }
+.calc-result.shrink-more { font-size: 34px; letter-spacing: -0.8px; }
+.calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
+.key {
+  height: 72px; border: 0; border-radius: var(--radius-capsule); padding: 0;
+  font-size: 26px; font-weight: 500; letter-spacing: 0; color: var(--color-ink);
+  display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none;
+  background: var(--color-glass);
+  -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--blur-glass)) saturate(var(--glass-saturate));
+  box-shadow: var(--shadow-panel);
+  transition: transform 100ms ease, opacity 100ms ease;
+}
+.key:active { transform: scale(0.94); opacity: 0.72; }
+.key .ic { font-size: 24px; }
+.key.fn { background: var(--color-well); box-shadow: none; font-size: 22px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.key.op { color: var(--color-tint); font-size: 28px; }
+.key.zero { grid-column: span 2; justify-content: flex-start; padding-left: 30px; }
+
+/* ---------- Timer ---------- */
+.timer-stage { display: flex; flex-direction: column; align-items: center; margin-top: 24px; }
+.timer-disc { position: relative; width: 256px; height: 256px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; }
+.timer-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ring-track { fill: none; stroke: var(--color-well); stroke-width: 6; }
+.ring-arc { fill: none; stroke: var(--color-tint); stroke-width: 6; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 110px 110px; transition: stroke-dashoffset 250ms linear, opacity 250ms ease; }
+.timer-center { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; }
+.timer-figure { font-variant-numeric: tabular-nums; }
+.timer-caption { font-size: 13px; color: var(--color-ink-2); margin-top: 2px; letter-spacing: 0; }
+.timer-note { margin-top: 16px; text-align: center; }
+.chips { display: flex; gap: 8px; justify-content: center; margin-top: 16px; }
+.chip {
+  height: 28px; padding: 0 12px; border-radius: var(--radius-capsule); border: 0;
+  background: var(--color-well); color: var(--color-ink-2);
+  font-size: 13px; font-weight: 500; letter-spacing: 0; cursor: pointer;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+.chip:active { transform: scale(0.95); opacity: 0.75; }
+.chip.sel { background: var(--seg-selected); color: var(--color-ink); font-weight: 600; box-shadow: var(--shadow-chip); }
+.secondary-btn {
+  margin-top: 16px; height: 44px; padding: 0 22px; border-radius: var(--radius-capsule); border: 0;
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 17px; font-weight: 400; color: var(--color-ink); cursor: pointer;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+.secondary-btn:active { transform: scale(0.96); opacity: 0.75; }
+.secondary-btn .ic { font-size: 17px; }
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
+
+</style>
+</head>
+<body>
+<div class="device" id="device">
+
+  <!-- ===== Atmosphere backdrop (Scenic / Quiet) ===== -->
+  <div class="backdrop" id="backdrop" data-atmo="scenic" aria-hidden="true">
+    <div class="bd bd-scenic">
+      <div class="bd-scenic-grad"></div>
+      <div class="bd-scenic-glow"></div>
+      <div class="bd-scenic-disc"></div>
+      <div class="bd-band band-a"></div>
+      <div class="bd-band band-b"></div>
+    </div>
+    <div class="bd bd-quiet">
+      <div class="bd-quiet-mist"></div>
+      <div class="bd-quiet-glow"></div>
+    </div>
+  </div>
+
+  <!-- ===== Status bar ===== -->
+  <div class="statusbar" aria-hidden="true">
+    <span class="status-time" id="statusTime">18:23</span>
+    <span class="island"></span>
+    <span class="status-icons">
+      <svg class="sig" viewBox="0 0 18 12" width="18" height="12" fill="currentColor">
+        <rect x="0" y="8" width="3" height="4" rx="1"/>
+        <rect x="4.5" y="5.5" width="3" height="6.5" rx="1"/>
+        <rect x="9" y="3" width="3" height="9" rx="1"/>
+        <rect x="13.5" y="0.5" width="3" height="11.5" rx="1"/>
+      </svg>
+      <span class="ic" data-icon="wifi"></span>
+      <svg class="bat" viewBox="0 0 28 13" width="28" height="13">
+        <rect x="0.75" y="1" width="23.5" height="11" rx="3.2" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.2"/>
+        <rect id="statusBatteryFill" x="2.5" y="2.75" width="12" height="7.5" rx="1.8" fill="currentColor"/>
+        <path d="M25.8 4.6c.9.4 1.4 1.1 1.4 1.9s-.5 1.5-1.4 1.9z" fill="currentColor" fill-opacity="0.45"/>
+      </svg>
+    </span>
+  </div>
+
+  <main id="screens">
+
+    <!-- ==================== TODAY (Hero) ==================== -->
+    <section class="screen active" id="today" data-screen="today" aria-label="Today">
+      <div class="hero-bar">
+        <div class="pill glass">
+          <span class="pill-glyph ic" data-icon="spark"></span>
+          <span>Native OS</span>
+        </div>
+        <button class="circle-btn glass" id="themeBtn" aria-label="Toggle light or dark appearance">
+          <span class="ic" id="themeBtnIcon" data-icon="moon"></span>
+        </button>
+      </div>
+
+      <div class="hero-block">
+        <div class="eyebrow">System uptime</div>
+        <div class="figure figure-hero" id="uptimeFigure">
+          <span class="fig-num" id="upH">14</span><span class="fig-unit">h</span><span class="fig-gap"></span><span class="fig-num" id="upM">28</span><span class="fig-unit">m</span>
+        </div>
+        <div class="statement">Calm, charged and ready to go.</div>
+        <div class="note" id="todayNote">Battery 38% · Wi-Fi connected · 120 Hz display</div>
+      </div>
+
+      <div class="panel panel-hero panel-clear" id="batteryPanel">
+        <div class="panel-head">
+          <span class="panel-title">Battery forecast</span>
+          <span class="panel-summary" id="batteryRate">3.4% per hour</span>
+        </div>
+        <div class="chart" id="batteryChart"></div>
+        <div class="stamps">
+          <div class="stamp"><div class="stamp-label">12 h ago</div><div class="stamp-value" id="stampPast">79%</div></div>
+          <div class="stamp center"><div class="stamp-label">Now</div><div class="stamp-value" id="stampNow">38%</div></div>
+          <div class="stamp end"><div class="stamp-label">Est. empty</div><div class="stamp-value" id="stampEmpty">05:35</div></div>
+        </div>
+      </div>
+
+      <div class="section-label">Quick controls</div>
+      <div class="quick-grid">
+        <button class="quick glass on" data-quick="wifi" aria-pressed="true" aria-label="Wi-Fi">
+          <span class="quick-glyph ic" data-icon="wifi"></span>
+          <span class="quick-label">Wi-Fi</span>
+        </button>
+        <button class="quick glass" data-quick="bluetooth" aria-pressed="false" aria-label="Bluetooth">
+          <span class="quick-glyph ic" data-icon="bluetooth"></span>
+          <span class="quick-label">Bluetooth</span>
+        </button>
+        <button class="quick glass" data-quick="silent" aria-pressed="false" aria-label="Silent mode">
+          <span class="quick-glyph ic" data-icon="silent"></span>
+          <span class="quick-label">Silent</span>
+        </button>
+        <button class="quick glass" id="quickTheme" data-quick="theme" aria-pressed="false" aria-label="Toggle appearance">
+          <span class="quick-glyph ic" id="quickThemeIcon" data-icon="moon"></span>
+          <span class="quick-label" id="quickThemeLabel">Dark</span>
+        </button>
+      </div>
+
+      <div class="section-label">Recent activity</div>
+      <div class="panel panel-list">
+        <div class="row two">
+          <span class="row-icon ic" data-icon="wifi"></span>
+          <div class="row-main"><div class="row-title">Wi-Fi connected</div><div class="row-sub">Home Fiber · strong signal</div></div>
+          <span class="row-value">12 ms</span>
+        </div>
+        <div class="row two current">
+          <span class="row-icon ic" data-icon="moon"></span>
+          <div class="row-main"><div class="row-title">Evening wind-down</div><div class="row-sub" id="focusSub">In progress · ends 19:05</div></div>
+          <span class="row-value">Now</span>
+        </div>
+        <div class="row two">
+          <span class="row-icon ic" data-icon="cloud"></span>
+          <div class="row-main"><div class="row-title">Cloud backup</div><div class="row-sub">114 photos synced</div></div>
+          <span class="row-value">2 min ago</span>
+        </div>
+        <div class="row two">
+          <span class="row-icon ic" data-icon="download"></span>
+          <div class="row-main"><div class="row-title">System update</div><div class="row-sub">Native OS 1.4 ready</div></div>
+          <span class="row-value">1.2 GB</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MOMENTS (List) ==================== -->
+    <section class="screen" id="moments" data-screen="moments" aria-label="Moments">
+      <div class="toolbar">
+        <button class="circle-btn glass" id="momBell" aria-label="Notifications"><span class="ic" data-icon="bell"></span></button>
+        <button class="circle-btn glass" id="momCal" aria-label="Open schedule"><span class="ic" data-icon="calendar"></span></button>
+      </div>
+      <h1 class="large-title">Moments</h1>
+      <div class="seg" id="momSeg" role="tablist" aria-label="Moments sections">
+        <span class="seg-pill" id="momPill"></span>
+        <button role="tab" aria-selected="true" data-seg="apps">Apps</button>
+        <button role="tab" aria-selected="false" data-seg="schedule">Schedule</button>
+        <button role="tab" aria-selected="false" data-seg="system">System</button>
+      </div>
+
+      <div class="seg-panel active" id="seg-apps">
+        <div class="section-label">Built-in apps</div>
+        <div class="panel panel-list">
+          <button class="row two" data-app="notes">
+            <span class="row-icon ic" data-icon="note"></span>
+            <div class="row-main"><div class="row-title">Notes</div><div class="row-sub">Quick thoughts, saved on this device</div></div>
+            <span class="row-chev ic" data-icon="chevron"></span>
+          </button>
+          <button class="row two" data-app="calculator">
+            <span class="row-icon ic" data-icon="calculator"></span>
+            <div class="row-main"><div class="row-title">Calculator</div><div class="row-sub">Fast four-function math</div></div>
+            <span class="row-chev ic" data-icon="chevron"></span>
+          </button>
+          <button class="row two" data-app="timer">
+            <span class="row-icon ic" data-icon="timer"></span>
+            <div class="row-main"><div class="row-title">Timer</div><div class="row-sub">Countdown with presets</div></div>
+            <span class="row-chev ic" data-icon="chevron"></span>
+          </button>
+          <button class="row two" data-app="settings">
+            <span class="row-icon ic" data-icon="gear"></span>
+            <div class="row-main"><div class="row-title">Settings</div><div class="row-sub">Appearance, display, about</div></div>
+            <span class="row-chev ic" data-icon="chevron"></span>
+          </button>
+        </div>
+
+        <div class="section-label">Shortcut</div>
+        <button class="panel single-row" id="momSearchRow">
+          <span class="single-icon ic" data-icon="search"></span>
+          <div class="row-main"><div class="row-title">Spotlight search</div><div class="row-sub">Find apps, settings and commands</div></div>
+          <span class="row-chev ic" data-icon="chevron"></span>
+        </button>
+      </div>
+
+      <div class="seg-panel" id="seg-schedule">
+        <div class="section-label">Today’s schedule</div>
+        <div class="panel panel-list" id="schedulePanel"></div>
+      </div>
+
+      <div class="seg-panel" id="seg-system">
+        <div class="section-label">System</div>
+        <div class="panel panel-list">
+          <div class="row"><span class="row-icon ic" data-icon="gear"></span><div class="row-main"><div class="row-title">OS version</div></div><span class="row-value">Native OS 1.4</span></div>
+          <div class="row"><span class="row-icon ic" data-icon="info"></span><div class="row-main"><div class="row-title">Build</div></div><span class="row-value">26A341</span></div>
+          <div class="row"><span class="row-icon ic" data-icon="cpu"></span><div class="row-main"><div class="row-title">Chip</div></div><span class="row-value">Native A1 · 8 cores</span></div>
+          <div class="row"><span class="row-icon ic" data-icon="monitor"></span><div class="row-main"><div class="row-title">Display</div></div><span class="row-value">6.3&quot; · 120 Hz</span></div>
+          <div class="row"><span class="row-icon ic" data-icon="memory"></span><div class="row-main"><div class="row-title">Memory</div></div><span class="row-value">8 GB</span></div>
+          <div class="row"><span class="row-icon ic" data-icon="storage"></span><div class="row-main"><div class="row-title">Storage</div></div><span class="row-value">86.4 / 128 GB</span></div>
+          <div class="row"><span class="row-icon ic" data-icon="battery"></span><div class="row-main"><div class="row-title">Battery health</div></div><span class="row-value">97%</span></div>
+          <div class="row"><span class="row-icon ic" data-icon="shield"></span><div class="row-main"><div class="row-title">Security patch</div></div><span class="row-value">December 2026</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MONITOR (Chart) ==================== -->
+    <section class="screen" id="monitor" data-screen="monitor" aria-label="Monitor">
+      <div class="toolbar">
+        <button class="circle-btn glass" id="monRefresh" aria-label="Refresh metrics"><span class="ic" data-icon="refresh"></span></button>
+        <button class="circle-btn glass" id="monInfo" aria-label="About Monitor"><span class="ic" data-icon="info"></span></button>
+      </div>
+      <h1 class="large-title">Monitor</h1>
+      <div class="seg" id="monSeg" role="tablist" aria-label="Monitor range">
+        <span class="seg-pill" id="monPill"></span>
+        <button role="tab" aria-selected="true" data-range="hourly">Hourly</button>
+        <button role="tab" aria-selected="false" data-range="weekly">Weekly</button>
+      </div>
+
+      <div class="panel panel-hero panel-chart" id="monChartPanel">
+        <div class="panel-head">
+          <span class="panel-title">Display performance</span>
+          <span class="panel-summary" id="monSummary">Last 24 h</span>
+        </div>
+        <div class="figure figure-panel" id="monFigureRow">
+          <span class="fig-num" id="monFigure">120</span><span class="fig-unit">Hz</span>
+        </div>
+        <div class="panel-note" id="monNote">Average refresh rate · today so far</div>
+        <div class="chart" id="monChart"></div>
+        <div class="stamps" id="monStamps">
+          <div class="stamp"><div class="stamp-label">Min</div><div class="stamp-value">101 Hz</div></div>
+          <div class="stamp center"><div class="stamp-label">Avg</div><div class="stamp-value">120 Hz</div></div>
+          <div class="stamp end"><div class="stamp-label">Max</div><div class="stamp-value">122 Hz</div></div>
+        </div>
+      </div>
+
+      <div class="section-label">Resources</div>
+      <div class="stat-grid">
+        <div class="panel stat-tile">
+          <div class="stat-label">Free memory</div>
+          <div class="figure figure-tile"><span class="fig-num">3.8</span><span class="fig-unit">GB</span></div>
+          <div class="stat-note">of 8 GB available</div>
+        </div>
+        <div class="panel stat-tile">
+          <div class="stat-label">Storage used</div>
+          <div class="figure figure-tile"><span class="fig-num">86.4</span><span class="fig-unit">GB</span></div>
+          <div class="stat-note">of 128 GB total</div>
+        </div>
+        <div class="panel stat-tile">
+          <div class="stat-label">Battery health</div>
+          <div class="figure figure-tile"><span class="fig-num">97</span><span class="fig-unit">%</span></div>
+          <div class="stat-note">142 cycles</div>
+        </div>
+        <div class="panel stat-tile">
+          <div class="stat-label">CPU load</div>
+          <div class="figure figure-tile"><span class="fig-num">22</span><span class="fig-unit">%</span></div>
+          <div class="stat-note">8 cores · 3.2 GHz</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== DETAIL · NOTES ==================== -->
+    <section class="screen detail" id="app-notes" data-screen="app-notes" aria-label="Notes">
+      <div class="detail-bar">
+        <button class="circle-btn glass back-btn" data-back="moments" aria-label="Back to Moments"><span class="ic" data-icon="back"></span></button>
+      </div>
+      <div class="detail-head">
+        <div class="eyebrow">Notes</div>
+        <div class="statement">Quick thoughts, kept on this device.</div>
+        <div class="note" id="notesNote">1 note · stored locally</div>
+      </div>
+      <div class="panel panel-list" id="notesList" style="margin-top:20px"></div>
+    </section>
+
+    <!-- ==================== DETAIL · NOTE EDITOR ==================== -->
+    <section class="screen detail" id="app-note-edit" data-screen="app-note-edit" aria-label="Note editor">
+      <div class="detail-bar">
+        <button class="circle-btn glass back-btn" data-back="app-notes" aria-label="Back to Notes"><span class="ic" data-icon="back"></span></button>
+      </div>
+      <div class="detail-head">
+        <div class="eyebrow" id="editorEyebrow">New note</div>
+      </div>
+      <div class="panel edit-panel">
+        <input class="edit-title" id="noteTitle" type="text" placeholder="Title" maxlength="80" autocomplete="off">
+        <div class="edit-meta" id="noteMeta">Today</div>
+        <textarea class="edit-body" id="noteBody" placeholder="Start writing…"></textarea>
+      </div>
+    </section>
+
+    <!-- ==================== DETAIL · CALCULATOR ==================== -->
+    <section class="screen detail" id="app-calc" data-screen="app-calc" aria-label="Calculator">
+      <div class="detail-bar">
+        <button class="circle-btn glass back-btn" data-back="moments" aria-label="Back to Moments"><span class="ic" data-icon="back"></span></button>
+      </div>
+      <div class="detail-head">
+        <div class="eyebrow">Calculator</div>
+      </div>
+      <div class="calc-display">
+        <div class="calc-expr" id="calcExpr">&nbsp;</div>
+        <div class="calc-result" id="calcResult">0</div>
+      </div>
+      <div class="calc-keys" id="calcKeys">
+        <button class="key fn" data-k="AC">AC</button>
+        <button class="key fn" data-k="±">±</button>
+        <button class="key fn" data-k="%">%</button>
+        <button class="key op" data-k="÷">÷</button>
+        <button class="key" data-k="7">7</button>
+        <button class="key" data-k="8">8</button>
+        <button class="key" data-k="9">9</button>
+        <button class="key op" data-k="×">×</button>
+        <button class="key" data-k="4">4</button>
+        <button class="key" data-k="5">5</button>
+        <button class="key" data-k="6">6</button>
+        <button class="key op" data-k="−">−</button>
+        <button class="key" data-k="1">1</button>
+        <button class="key" data-k="2">2</button>
+        <button class="key" data-k="3">3</button>
+        <button class="key op" data-k="+">+</button>
+        <button class="key zero" data-k="0">0</button>
+        <button class="key" data-k=".">.</button>
+        <button class="key fn" data-k="back" aria-label="Delete"><span class="ic" data-icon="backspace"></span></button>
+      </div>
+    </section>
+
+    <!-- ==================== DETAIL · TIMER ==================== -->
+    <section class="screen detail" id="app-timer" data-screen="app-timer" aria-label="Timer">
+      <div class="detail-bar">
+        <button class="circle-btn glass back-btn" data-back="moments" aria-label="Back to Moments"><span class="ic" data-icon="back"></span></button>
+      </div>
+      <div class="detail-head">
+        <div class="eyebrow">Timer</div>
+      </div>
+      <div class="timer-stage">
+        <div class="timer-disc glass">
+          <svg class="timer-svg" viewBox="0 0 220 220" aria-hidden="true">
+            <circle class="ring-track" cx="110" cy="110" r="96"/>
+            <circle class="ring-arc" id="timerArc" cx="110" cy="110" r="96"/>
+          </svg>
+          <div class="timer-center">
+            <div class="figure figure-panel timer-figure"><span class="fig-num" id="timerDigits">05:00</span></div>
+            <div class="timer-caption">minutes : seconds</div>
+          </div>
+        </div>
+        <div class="note timer-note" id="timerNote">5 minutes · ready when you are</div>
+        <div class="chips" id="timerChips">
+          <button class="chip" data-min="1">1 min</button>
+          <button class="chip" data-min="3">3 min</button>
+          <button class="chip sel" data-min="5">5 min</button>
+          <button class="chip" data-min="10">10 min</button>
+        </div>
+        <button class="secondary-btn glass" id="timerReset"><span class="ic" data-icon="reset"></span>Reset</button>
+      </div>
+    </section>
+
+    <!-- ==================== DETAIL · SETTINGS ==================== -->
+    <section class="screen detail" id="app-settings" data-screen="app-settings" aria-label="Settings">
+      <div class="detail-bar">
+        <button class="circle-btn glass back-btn" data-back="moments" aria-label="Back to Moments"><span class="ic" data-icon="back"></span></button>
+      </div>
+      <div class="detail-head">
+        <div class="eyebrow">Settings</div>
+        <div class="statement">Make Native OS feel right for you.</div>
+      </div>
+
+      <div class="section-label">Preferences</div>
+      <div class="panel panel-list">
+        <button class="row" id="setTheme">
+          <span class="row-icon ic" data-icon="moon"></span>
+          <div class="row-main"><div class="row-title">Appearance</div></div>
+          <span class="row-value" id="setThemeVal">Light</span>
+          <span class="row-chev ic" data-icon="chevron"></span>
+        </button>
+        <button class="row" id="setHz">
+          <span class="row-icon ic" data-icon="monitor"></span>
+          <div class="row-main"><div class="row-title">Display mode</div></div>
+          <span class="row-value" id="setHzVal">120Hz adaptive</span>
+          <span class="row-chev ic" data-icon="chevron"></span>
+        </button>
+        <button class="row" id="setSilent">
+          <span class="row-icon ic" data-icon="silent"></span>
+          <div class="row-main"><div class="row-title">Silent mode</div></div>
+          <span class="row-value" id="setSilentVal">Off</span>
+          <span class="row-chev ic" data-icon="chevron"></span>
+        </button>
+      </div>
+
+      <div class="section-label">About</div>
+      <div class="panel panel-list">
+        <div class="row"><span class="row-icon ic" data-icon="spark"></span><div class="row-main"><div class="row-title">OS version</div></div><span class="row-value">Native OS 1.4</span></div>
+        <div class="row"><span class="row-icon ic" data-icon="info"></span><div class="row-main"><div class="row-title">Build</div></div><span class="row-value">26A341</span></div>
+        <div class="row"><span class="row-icon ic" data-icon="cpu"></span><div class="row-main"><div class="row-title">Device</div></div><span class="row-value">Native One</span></div>
+        <div class="row"><span class="row-icon ic" data-icon="storage"></span><div class="row-main"><div class="row-title">Storage</div></div><span class="row-value">86.4 / 128 GB</span></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== Shared primary capsule (detail screens) ===== -->
+  <button class="primary-btn" id="primaryBtn"></button>
+
+  <!-- ===== Floating chrome: tab capsule + Spotlight circle ===== -->
+  <nav class="chrome" id="chrome" aria-label="Primary navigation">
+    <div class="tabbar glass">
+      <span class="tab-pill" id="tabPill"></span>
+      <button class="tab" data-tab="today" aria-selected="true">
+        <span class="ic" data-icon="today"></span><span class="tab-label">Today</span>
+      </button>
+      <button class="tab" data-tab="moments" aria-selected="false">
+        <span class="ic" data-icon="moments"></span><span class="tab-label">Moments</span>
+      </button>
+      <button class="tab" data-tab="monitor" aria-selected="false">
+        <span class="ic" data-icon="monitor"></span><span class="tab-label">Monitor</span>
+      </button>
+    </div>
+    <button class="search-fab glass" id="searchFab" aria-label="Open Spotlight search">
+      <span class="ic" data-icon="search"></span>
+    </button>
+  </nav>
+
+  <!-- ===== Spotlight sheet ===== -->
+  <div class="scrim" id="scrim"></div>
+  <section class="sheet" id="spotlight" role="dialog" aria-label="Spotlight search" aria-modal="true">
+    <div class="grabber" id="spotGrabber"></div>
+    <label class="search-field glass">
+      <span class="ic" data-icon="search"></span>
+      <input id="spotInput" type="text" placeholder="Search apps, settings, commands" autocomplete="off" spellcheck="false">
+    </label>
+    <div class="spot-results" id="spotResults"></div>
+  </section>
+
+  <div class="toast glass" id="toast" role="status"></div>
+</div>
+<script>
+/* ============================================================
+   Native OS — interactive OS logic (vanilla JS, single file)
+   ============================================================ */
+(function () {
+  'use strict';
+
+  /* ---------------- Helpers ---------------- */
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.prototype.slice.call((r || document).querySelectorAll(s));
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const fmtHM = (d) => pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  const store = {
+    get(k, d) {
+      try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; }
+    },
+    set(k, v) {
+      try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ }
+    }
+  };
+
+  /* ---------------- Icons (24px line set, 2pt stroke) ---------------- */
+  const ICONS = {
+    spark: '<path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z"/><path d="M18.5 15.5l.6 1.9 1.9.6-1.9.6-.6 1.9-.6-1.9-1.9-.6 1.9-.6z"/>',
+    sliders: '<path d="M4 7h9"/><path d="M17 7h3"/><circle cx="15" cy="7" r="2"/><path d="M4 17h3"/><path d="M11 17h9"/><circle cx="9" cy="17" r="2"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/>',
+    moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    today: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/>',
+    moments: '<path d="M4 18.5h16"/><path d="M7.5 18.5a4.5 4.5 0 0 1 9 0"/><path d="M12 5v3M4.6 9.6l1.8 1.8M19.4 9.6l-1.8 1.8"/>',
+    monitor: '<path d="M3 12h4l3-7.5 4 15 3-7.5h4"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M16.2 16.2L21 21"/>',
+    wifi: '<path d="M4.5 11.5a10.5 10.5 0 0 1 15 0"/><path d="M7.8 14.8a5.8 5.8 0 0 1 8.4 0"/><path d="M12 18.5h.01"/>',
+    bluetooth: '<path d="M7 8l10 8-5 4V4l5 4L7 16"/>',
+    silent: '<path d="M6 16.5h11l-1.6-2.6V10a4.4 4.4 0 0 0-8.8 0v3.9z"/><path d="M10 19.5a2 2 0 0 0 4 0"/><path d="M4 4l16 16"/>',
+    bell: '<path d="M6 16.5h12l-1.6-2.6V10a4.4 4.4 0 0 0-8.8 0v3.9z"/><path d="M10 19.5a2 2 0 0 0 4 0"/>',
+    cloud: '<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 11.5 3.5 3.5 0 0 0 7 18z"/>',
+    download: '<path d="M12 4v11"/><path d="M8 11.5l4 4 4-4"/><path d="M5 20h14"/>',
+    battery: '<rect x="2.5" y="8" width="16" height="8" rx="2.5"/><path d="M21.5 11v2"/><rect x="5" y="10.5" width="8" height="3" rx="1" fill="currentColor" stroke="none"/>',
+    note: '<path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8h5"/><path d="M9.5 12.5h6M9.5 16h4"/>',
+    calculator: '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01M8.5 18.5h.01M12 18.5h.01M15.5 18.5h.01"/>',
+    timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.6 2"/><path d="M9.5 2.5h5"/><path d="M12 2.5v3.5"/>',
+    gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+    chevron: '<path d="M9 5.5l6.5 6.5L9 18.5"/>',
+    back: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    backspace: '<path d="M20.5 6H9L3 12l6 6h11.5z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5"/>',
+    play: '<path d="M8 5.2l11 6.8-11 6.8z" fill="currentColor" stroke="none"/>',
+    pause: '<rect x="7" y="5" width="3.4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="13.6" y="5" width="3.4" height="14" rx="1" fill="currentColor" stroke="none"/>',
+    reset: '<path d="M4.5 4.5v5h5"/><path d="M5 9.5A8 8 0 1 1 4.5 14"/>',
+    refresh: '<path d="M20 11a8 8 0 0 0-14.5-3"/><path d="M4 4v4.5h4.5"/><path d="M4 13a8 8 0 0 0 14.5 3"/><path d="M20 20v-4.5h-4.5"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.5h.01"/>',
+    cpu: '<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9.5 2.5v3.5M14.5 2.5v3.5M9.5 18v3.5M14.5 18v3.5M2.5 9.5h3.5M2.5 14.5h3.5M18 9.5h3.5M18 14.5h3.5"/>',
+    storage: '<rect x="3.5" y="5" width="17" height="6" rx="2.5"/><rect x="3.5" y="13" width="17" height="6" rx="2.5"/><path d="M7 8h.01M7 16h.01"/>',
+    memory: '<rect x="3" y="7" width="18" height="10" rx="2.5"/><path d="M7 10.5v3M11 10.5v3M15 10.5v3M19 10.5v3"/>',
+    shield: '<path d="M12 3l7 2.8V11c0 4.4-2.9 7.7-7 9.5-4.1-1.8-7-5.1-7-9.5V5.8z"/><path d="M8.8 12l2.3 2.3 4-4.6"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/>'
+  };
+  function iconSvg(name) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
+  }
+  function hydrateIcons(root) {
+    $$('[data-icon]', root || document).forEach((el) => { el.innerHTML = iconSvg(el.dataset.icon); });
+  }
+  function setIcon(el, name) {
+    if (!el) return;
+    el.dataset.icon = name;
+    el.innerHTML = iconSvg(name);
+  }
+
+  /* ---------------- State ---------------- */
+  const DEFAULT_NOTES = [{
+    id: 'welcome',
+    title: 'Welcome to Native OS',
+    body: 'A calm, bright place for the things you do every day.\n\nTry Spotlight (bottom right) to search, or open Calculator, Timer and Notes from Moments.',
+    updated: Date.now() - 1000 * 60 * 26
+  }];
+
+  const state = {
+    theme: store.get('nativeos.theme', 'light'),
+    boot: store.get('nativeos.boot', null),
+    toggles: Object.assign({ wifi: true, bluetooth: false, silent: false }, store.get('nativeos.toggles', {})),
+    hz: store.get('nativeos.hz', 120),
+    notes: store.get('nativeos.notes', null),
+    screen: 'today',
+    momentsSeg: 'apps',
+    monitorRange: 'hourly',
+    editingId: null
+  };
+  if (state.boot === null) {
+    /* First launch: the OS reports 14 h 28 min of uptime (the reference value) and keeps counting live. */
+    state.boot = Date.now() - ((14 * 60 + 28) * 60 * 1000);
+    store.set('nativeos.boot', state.boot);
+  }
+  if (!Array.isArray(state.notes)) {
+    state.notes = DEFAULT_NOTES.slice();
+    store.set('nativeos.notes', state.notes);
+  }
+
+  /* ---------------- Toast ---------------- */
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  /* ---------------- Theme & quick controls ---------------- */
+  const rootEl = document.documentElement;
+  function applyTheme(persist) {
+    rootEl.setAttribute('data-theme', state.theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', state.theme === 'dark' ? '#0B0B0D' : '#F6F6F4');
+    setIcon($('#themeBtnIcon'), state.theme === 'dark' ? 'sun' : 'moon');
+    setIcon($('#quickThemeIcon'), state.theme === 'dark' ? 'sun' : 'moon');
+    const ql = $('#quickThemeLabel');
+    if (ql) ql.textContent = state.theme === 'dark' ? 'Light' : 'Dark';
+    const qt = $('#quickTheme');
+    if (qt) {
+      qt.classList.toggle('on', state.theme === 'dark');
+      qt.setAttribute('aria-pressed', String(state.theme === 'dark'));
+    }
+    const tv = $('#setThemeVal');
+    if (tv) tv.textContent = state.theme === 'dark' ? 'Dark' : 'Light';
+    if (persist) store.set('nativeos.theme', state.theme);
+  }
+  function toggleTheme() {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(true);
+    toast(state.theme === 'dark' ? 'Dark appearance' : 'Light appearance');
+  }
+  function updateQuickUI() {
+    $$('.quick[data-quick]').forEach((btn) => {
+      const k = btn.dataset.quick;
+      if (k === 'theme') return;
+      const on = !!state.toggles[k];
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-pressed', String(on));
+    });
+    applyTheme(false);
+  }
+  function toggleQuick(k) {
+    if (k === 'theme') { toggleTheme(); return; }
+    state.toggles[k] = !state.toggles[k];
+    store.set('nativeos.toggles', state.toggles);
+    updateQuickUI();
+    renderSettings();
+    renderBattery(true);
+    const names = { wifi: 'Wi-Fi', bluetooth: 'Bluetooth', silent: 'Silent mode' };
+    toast(names[k] + ' ' + (state.toggles[k] ? 'on' : 'off'));
+  }
+
+  /* ---------------- Charts (SVG curve) ---------------- */
+  const CH_W = 314, CH_H = 146;
+
+  function catmull(p0, p1, p2, p3, t) {
+    const t2 = t * t, t3 = t2 * t;
+    return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
+  }
+
+  function renderCurveChart(host, cfg) {
+    const W = CH_W, H = CH_H;
+    const L = 6, R = 6, T = 26, B = 24;
+    const baseY = H - B, plotH = baseY - T;
+    const vals = cfg.values, n = vals.length;
+    const yMin = cfg.yMin, yMax = cfg.yMax;
+    const x = (i) => L + (i / (n - 1)) * (W - L - R);
+    const y = (v) => baseY - ((clamp(v, yMin, yMax) - yMin) / (yMax - yMin)) * plotH;
+    const S = 16;
+
+    const samples = [];
+    for (let i = 0; i < n - 1; i++) {
+      const p0 = vals[Math.max(0, i - 1)], p1 = vals[i], p2 = vals[i + 1], p3 = vals[Math.min(n - 1, i + 2)];
+      for (let s = 0; s < S; s++) {
+        const t = s / S, idx = i + t;
+        samples.push({ idx: idx, x: x(idx), y: y(catmull(p0, p1, p2, p3, t)) });
+      }
+    }
+    samples.push({ idx: n - 1, x: x(n - 1), y: y(vals[n - 1]) });
+
+    const nowIdx = clamp(cfg.nowIndex, 0, n - 1);
+    const sPos = nowIdx * S;
+    const i0 = Math.min(Math.floor(sPos), samples.length - 1);
+    const i1 = Math.min(i0 + 1, samples.length - 1);
+    const f = sPos - i0;
+    const nowPt = {
+      idx: nowIdx,
+      x: samples[i0].x + (samples[i1].x - samples[i0].x) * f,
+      y: samples[i0].y + (samples[i1].y - samples[i0].y) * f
+    };
+
+    const travelled = samples.filter((s) => s.idx < nowIdx - 1e-9);
+    travelled.push(nowPt);
+    const future = [nowPt].concat(samples.filter((s) => s.idx > nowIdx + 1e-9));
+
+    const dPath = (pts) => pts.map((p, i) => (i ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join(' ');
+    const tPath = dPath(travelled);
+    const fPath = dPath(future);
+    /* soft area fill under the whole curve (travelled + forecast), glow 42% → 4% */
+    const lastS0 = samples[samples.length - 1];
+    const firstS0 = samples[0];
+    const areaPath = dPath(samples) + ' L ' + lastS0.x.toFixed(1) + ' ' + baseY + ' L ' + firstS0.x.toFixed(1) + ' ' + baseY + ' Z';
+
+    const id = cfg.id;
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(cfg.aria || 'Chart') + '">';
+    svg += '<defs>';
+    svg += '<linearGradient id="' + id + '-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="chart-stop-top"/><stop offset="1" class="chart-stop-bottom"/></linearGradient>';
+    svg += '<radialGradient id="' + id + '-glow"><stop offset="0" class="chart-glow-stop"/><stop offset="1" class="chart-glow-stop-end"/></radialGradient>';
+    svg += '</defs>';
+
+    /* baseline */
+    svg += '<line x1="' + L + '" y1="' + baseY + '" x2="' + (W - R) + '" y2="' + baseY + '" stroke="var(--color-hairline)" stroke-width="1"/>';
+
+    /* area fill under the travelled curve */
+    svg += '<path d="' + areaPath + '" fill="url(#' + id + '-fill)"/>';
+
+    /* future: dotted */
+    if (future.length > 1) {
+      svg += '<path d="' + fPath + '" fill="none" stroke="var(--color-ink-3)" stroke-width="2" stroke-linecap="round" stroke-dasharray="0.1 6"/>';
+    }
+
+    /* travelled: solid amber */
+    svg += '<path d="' + tPath + '" fill="none" stroke="var(--color-tint)" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/>';
+
+    /* hollow end points */
+    const firstS = samples[0], lastS = samples[samples.length - 1];
+    svg += '<circle cx="' + firstS.x.toFixed(1) + '" cy="' + firstS.y.toFixed(1) + '" r="4.5" fill="var(--chart-dot-fill)" stroke="var(--color-ink-3)" stroke-width="1.5"/>';
+    if (nowIdx < n - 1 - 0.02) {
+      svg += '<circle cx="' + lastS.x.toFixed(1) + '" cy="' + lastS.y.toFixed(1) + '" r="4.5" fill="var(--chart-dot-fill)" stroke="var(--color-ink-3)" stroke-width="1.5"/>';
+    }
+
+    /* peak callout — shifted sideways when it would collide with the "now" label */
+    if (cfg.peakIdx != null) {
+      const pk = samples[Math.min(samples.length - 1, Math.round(cfg.peakIdx * S))];
+      const conflict = Math.abs(pk.x - nowPt.x) < 105 && Math.abs(pk.y - nowPt.y) < 44;
+      let lx, anchor = 'middle';
+      if (conflict) {
+        if (pk.x - 14 > 64) { anchor = 'end'; lx = pk.x - 14; }
+        else { anchor = 'start'; lx = pk.x + 14; }
+      } else {
+        lx = clamp(pk.x, 34, W - 34);
+      }
+      let ly = pk.y - 12;
+      if (ly < 13) ly = pk.y + 20;
+      svg += '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="' + anchor + '" class="chart-note">' + esc(cfg.peakLabel || '') + '</text>';
+    }
+
+    /* now marker: glow + white disc + amber dot */
+    svg += '<g transform="translate(' + nowPt.x.toFixed(1) + ' ' + nowPt.y.toFixed(1) + ')">';
+    svg += '<circle class="marker-glow" r="30" fill="url(#' + id + '-glow)"/>';
+    svg += '<circle r="10.5" fill="var(--marker-disc)" stroke="var(--color-hairline)" stroke-width="0.5"/>';
+    svg += '<circle r="6.5" fill="var(--color-tint)"/>';
+    svg += '</g>';
+
+    /* direct now label */
+    if (cfg.nowLabel) {
+      let lx = nowPt.x, anchor = 'middle';
+      if (nowPt.x > W - 66) { anchor = 'end'; lx = nowPt.x + 10; }
+      else if (nowPt.x < 66) { anchor = 'start'; lx = nowPt.x - 10; }
+      let ly = nowPt.y - 20;
+      if (ly < 14) ly = nowPt.y + 30;
+      svg += '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="' + anchor + '" class="chart-callout">' + esc(cfg.nowLabel) + '</text>';
+    }
+
+    /* axis labels */
+    (cfg.axis || []).forEach((a) => {
+      const ax = x(a.pos);
+      const anchor = a.anchor || 'middle';
+      svg += '<text x="' + ax.toFixed(1) + '" y="' + (H - 5) + '" text-anchor="' + anchor + '" class="chart-axis' + (a.current ? ' current' : '') + '">' + esc(a.text) + '</text>';
+    });
+
+    svg += '</svg>';
+    host.innerHTML = svg;
+  }
+
+  /* ---------------- Clock, uptime & battery ---------------- */
+  const DRAIN_PER_HOUR = 3.4;
+  let batteryKey = '';
+
+  function batteryLevelAt(date) {
+    const hours = date.getHours() + date.getMinutes() / 60;
+    return clamp(Math.round(100 - DRAIN_PER_HOUR * hours), 6, 100);
+  }
+
+  function renderBattery(force) {
+    const d = new Date();
+    const level = batteryLevelAt(d);
+    const key = d.getHours() + ':' + d.getMinutes();
+
+    $('#todayNote').textContent = 'Battery ' + level + '% · ' + (state.toggles.wifi ? 'Wi-Fi connected' : 'Wi-Fi off') + ' · ' + state.hz + ' Hz display';
+    $('#focusSub').textContent = 'In progress · ends ' + fmtHM(new Date(Date.now() + 42 * 60000));
+
+    const fill = $('#statusBatteryFill');
+    if (fill) fill.setAttribute('width', Math.max(1.5, (level / 100) * 20).toFixed(1));
+
+    if (!force && key === batteryKey) return;
+    batteryKey = key;
+
+    /* 12 h of history + 6 h forecast, sampled hourly */
+    const vals = [];
+    for (let i = 0; i <= 12; i++) vals.push(Math.min(100, level + DRAIN_PER_HOUR * (12 - i)));
+    for (let i = 1; i <= 6; i++) vals.push(Math.max(0, level - DRAIN_PER_HOUR * i));
+
+    renderCurveChart($('#batteryChart'), {
+      id: 'battery',
+      values: vals,
+      nowIndex: 12,
+      yMin: 0,
+      yMax: 100,
+      axis: [
+        { text: '−12h', pos: 0, anchor: 'start' },
+        { text: 'Now', pos: 12, anchor: 'middle', current: true },
+        { text: '+6h', pos: 18, anchor: 'end' }
+      ],
+      nowLabel: 'Now ' + level + '%',
+      aria: 'Battery forecast: past 12 hours and next 6 hours'
+    });
+
+    $('#stampPast').textContent = Math.round(vals[0]) + '%';
+    $('#stampNow').textContent = level + '%';
+    const hoursLeft = level / DRAIN_PER_HOUR;
+    $('#stampEmpty').textContent = fmtHM(new Date(Date.now() + hoursLeft * 3600000));
+  }
+
+  function tick() {
+    const d = new Date();
+    $('#statusTime').textContent = fmtHM(d);
+    const ms = Math.max(0, Date.now() - state.boot);
+    const totalMin = Math.floor(ms / 60000);
+    const h = Math.floor(totalMin / 60), m = totalMin % 60;
+    $('#upH').textContent = String(h);
+    $('#upM').textContent = pad2(m);
+    $('#uptimeFigure').classList.toggle('tight', h >= 100);
+    renderBattery(false);
+  }
+
+  /* ---------------- Moments: segmented sections ---------------- */
+  function setMomentsSeg(name) {
+    const order = ['apps', 'schedule', 'system'];
+    const i = order.indexOf(name);
+    if (i < 0) return;
+    state.momentsSeg = name;
+    $$('#momSeg button').forEach((b, j) => b.setAttribute('aria-selected', j === i ? 'true' : 'false'));
+    $('#momPill').style.transform = 'translateX(' + (i * 100) + '%)';
+    $$('.seg-panel').forEach((p) => p.classList.toggle('active', p.id === 'seg-' + name));
+    if (name === 'schedule') renderSchedule();
+  }
+
+  function fmtDelta(min) {
+    if (min >= 60) return 'in ' + Math.floor(min / 60) + ' h ' + pad2(min % 60) + ' min';
+    return 'in ' + Math.max(1, min) + ' min';
+  }
+
+  function renderSchedule() {
+    const panel = $('#schedulePanel');
+    if (!panel) return;
+    const now = Date.now();
+    const defs = [
+      { off: -360, dur: 30, title: 'Wake up & stretch', icon: 'sun' },
+      { off: -235, dur: 85, title: 'Focus block · deep work', icon: 'note' },
+      { off: -150, dur: 45, title: 'Coffee break', icon: 'clock' },
+      { off: -25, dur: 67, title: 'Evening wind-down', icon: 'moon', current: true },
+      { off: 78, dur: 45, title: 'Reading time', icon: 'note' },
+      { off: 170, dur: 30, title: 'Plan tomorrow', icon: 'spark' }
+    ];
+    panel.innerHTML = defs.map((it) => {
+      const s = new Date(now + it.off * 60000);
+      const e = new Date(s.getTime() + it.dur * 60000);
+      const isPast = e.getTime() <= now;
+      let sub;
+      if (it.current) sub = 'Now · ends ' + fmtHM(e);
+      else if (isPast) sub = 'Done · ' + fmtHM(e);
+      else sub = 'Upcoming · ' + fmtDelta(Math.round((s.getTime() - now) / 60000));
+      return '<div class="row two' + (it.current ? ' current' : '') + '">' +
+        '<span class="row-icon ic" data-icon="' + it.icon + '"></span>' +
+        '<div class="row-main"><div class="row-title">' + esc(it.title) + '</div><div class="row-sub">' + esc(sub) + '</div></div>' +
+        '<span class="row-value">' + fmtHM(s) + '</span>' +
+        '</div>';
+    }).join('');
+    hydrateIcons(panel);
+  }
+
+  /* ---------------- Monitor ---------------- */
+  const HOURLY_BASE = [112, 106, 101, 104, 108, 114, 118, 120, 121, 119, 118, 120, 122, 121, 119, 118, 120, 121, 119, 118, 116, 114, 112, 110];
+  const WEEKLY_BASE = [117, 119, 121, 118, 120, 121, 119]; /* Mon → Sun */
+
+  function monitorData(range) {
+    const d = new Date();
+    if (range === 'hourly') {
+      const nowH = d.getHours() + d.getMinutes() / 60;
+      const cut = Math.floor(nowH);
+      const nowIdx = clamp(nowH, 0.02, 23.98);
+      const soFar = HOURLY_BASE.slice(0, Math.min(24, cut + 1));
+      const recent = soFar.slice(-4);
+      const recentAvg = recent.reduce((a, b) => a + b, 0) / Math.max(1, recent.length);
+      const values = [];
+      for (let h = 0; h < 24; h++) {
+        if (h <= cut) values.push(HOURLY_BASE[h]);
+        else values.push(Math.round(recentAvg - 1 + Math.sin(h * 1.3) * 2));
+      }
+      const avg = Math.round(soFar.reduce((a, b) => a + b, 0) / soFar.length);
+      const mn = Math.min.apply(null, soFar), mx = Math.max.apply(null, soFar);
+      let peakIdx = 0;
+      soFar.forEach((v, i) => { if (v > soFar[peakIdx]) peakIdx = i; });
+      return {
+        values: values, nowIndex: nowIdx, yMin: 90, yMax: 128,
+        figure: avg, note: 'Average refresh rate · today so far', summary: 'Last 24 h',
+        stamps: [mn + ' Hz', avg + ' Hz', mx + ' Hz'],
+        axis: [
+          { text: '00:00', pos: 0, anchor: 'start' },
+          { text: '12:00', pos: 12, anchor: 'middle' },
+          { text: '23:00', pos: 23, anchor: 'end' }
+        ],
+        nowLabel: 'Now ' + HOURLY_BASE[Math.min(23, cut)] + ' Hz',
+        peakIdx: peakIdx, peakLabel: 'Peak ' + mx + ' Hz'
+      };
+    }
+    const todayIdx = (d.getDay() + 6) % 7; /* Mon = 0 */
+    const nowIdx = Math.min(6, todayIdx + d.getHours() / 24);
+    const soFar = WEEKLY_BASE.slice(0, todayIdx + 1);
+    const avg = Math.round(soFar.reduce((a, b) => a + b, 0) / soFar.length);
+    const mn = Math.min.apply(null, soFar), mx = Math.max.apply(null, soFar);
+    let peakIdx = 0;
+    soFar.forEach((v, i) => { if (v > soFar[peakIdx]) peakIdx = i; });
+    const letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    return {
+      values: WEEKLY_BASE.slice(), nowIndex: nowIdx, yMin: 110, yMax: 126,
+      figure: avg, note: 'Average refresh rate · this week', summary: 'Mon – Sun',
+      stamps: [mn + ' Hz', avg + ' Hz', mx + ' Hz'],
+      axis: letters.map((t, i) => ({ text: t, pos: i, anchor: i === 0 ? 'start' : (i === 6 ? 'end' : 'middle'), current: i === todayIdx })),
+      nowLabel: 'Now ' + WEEKLY_BASE[todayIdx] + ' Hz',
+      peakIdx: peakIdx, peakLabel: 'Peak ' + mx + ' Hz'
+    };
+  }
+
+  function renderMonitor() {
+    const m = monitorData(state.monitorRange);
+    $('#monFigure').textContent = String(m.figure);
+    $('#monSummary').textContent = m.summary;
+    $('#monNote').textContent = m.note;
+    const st = $$('#monStamps .stamp-value');
+    st[0].textContent = m.stamps[0];
+    st[1].textContent = m.stamps[1];
+    st[2].textContent = m.stamps[2];
+    renderCurveChart($('#monChart'), {
+      id: 'mon-' + state.monitorRange,
+      values: m.values, nowIndex: m.nowIndex, yMin: m.yMin, yMax: m.yMax,
+      axis: m.axis, nowLabel: m.nowLabel,
+      peakIdx: m.peakIdx, peakLabel: m.peakLabel,
+      aria: 'Display performance curve'
+    });
+  }
+
+  function setMonitorRange(r) {
+    state.monitorRange = r;
+    $$('#monSeg button').forEach((b) => b.setAttribute('aria-selected', b.dataset.range === r ? 'true' : 'false'));
+    $('#monPill').style.transform = 'translateX(' + (r === 'hourly' ? 0 : 100) + '%)';
+    renderMonitor();
+  }
+
+  /* ---------------- Notes ---------------- */
+  function fmtNoteDate(ts) {
+    const d = new Date(ts), n = new Date();
+    return d.toDateString() === n.toDateString() ? fmtHM(d) : (d.getMonth() + 1) + '/' + d.getDate();
+  }
+  function fmtNoteMeta(ts) {
+    const d = new Date(ts), n = new Date();
+    return d.toDateString() === n.toDateString() ? 'Today, ' + fmtHM(d) : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + fmtHM(d);
+  }
+  function notePreview(body) {
+    return String(body || '').replace(/\s+/g, ' ').trim() || 'No additional text';
+  }
+  function renderNotesList() {
+    const panel = $('#notesList');
+    if (!panel) return;
+    const notes = state.notes.slice().sort((a, b) => b.updated - a.updated);
+    $('#notesNote').textContent = notes.length + (notes.length === 1 ? ' note' : ' notes') + ' · stored locally';
+    if (!notes.length) {
+      panel.innerHTML = '<div class="row"><span class="row-icon ic" data-icon="note"></span><div class="row-main"><div class="row-title">No notes yet</div><div class="row-sub">Tap New note to write your first one</div></div></div>';
+    } else {
+      panel.innerHTML = notes.map((n) =>
+        '<button class="row two" data-note="' + esc(n.id) + '">' +
+        '<span class="row-icon ic" data-icon="note"></span>' +
+        '<div class="row-main"><div class="row-title">' + esc(n.title || 'Untitled') + '</div><div class="row-sub">' + esc(notePreview(n.body)) + '</div></div>' +
+        '<span class="row-value">' + esc(fmtNoteDate(n.updated)) + '</span>' +
+        '<span class="row-chev ic" data-icon="chevron"></span>' +
+        '</button>'
+      ).join('');
+    }
+    hydrateIcons(panel);
+    $$('[data-note]', panel).forEach((b) => b.addEventListener('click', () => openNoteEditor(b.dataset.note)));
+  }
+  function autoGrowBody() {
+    const b = $('#noteBody');
+    b.style.height = 'auto';
+    b.style.height = Math.max(260, b.scrollHeight) + 'px';
+  }
+  function openNoteEditor(id) {
+    state.editingId = id || null;
+    const note = id ? state.notes.find((n) => n.id === id) : null;
+    $('#editorEyebrow').textContent = note ? 'Edit note' : 'New note';
+    $('#noteTitle').value = note ? note.title : '';
+    $('#noteBody').value = note ? note.body : '';
+    $('#noteMeta').textContent = note ? 'Last edited ' + fmtNoteMeta(note.updated) : 'Today, ' + fmtHM(new Date());
+    autoGrowBody();
+    showScreen('app-note-edit');
+    if (!note) setTimeout(() => { try { $('#noteTitle').focus(); } catch (e) {} }, 340);
+  }
+  function saveNote() {
+    const title = $('#noteTitle').value.trim();
+    const body = $('#noteBody').value;
+    if (!title && !body.trim()) { toast('Add a title or some text first'); return; }
+    const now = Date.now();
+    if (state.editingId) {
+      const n = state.notes.find((x) => x.id === state.editingId);
+      if (n) { n.title = title || 'Untitled'; n.body = body; n.updated = now; }
+    } else {
+      state.notes.push({ id: 'n' + now.toString(36) + Math.random().toString(36).slice(2, 5), title: title || 'Untitled', body: body, updated: now });
+    }
+    store.set('nativeos.notes', state.notes);
+    toast('Note saved');
+    showScreen('app-notes');
+  }
+
+  /* ---------------- Calculator ---------------- */
+  const calc = { display: '0', acc: null, op: null, waiting: true, expr: '', error: false };
+
+  function calcFormat(n) {
+    if (!isFinite(n)) return 'Error';
+    if (n === 0) return '0';
+    const abs = Math.abs(n);
+    if (abs >= 1e12 || abs < 1e-9) return n.toExponential(6).replace(/\.?0+e/, 'e');
+    return String(parseFloat(n.toPrecision(12)));
+  }
+  function calcRender() {
+    const res = $('#calcResult');
+    res.textContent = calc.display;
+    const len = calc.display.length;
+    res.classList.toggle('shrink', len > 9 && len <= 13);
+    res.classList.toggle('shrink-more', len > 13);
+    $('#calcExpr').innerHTML = calc.expr ? esc(calc.expr) : '&nbsp;';
+  }
+  function calcCompute(a, b, op) {
+    switch (op) {
+      case '+': return a + b;
+      case '−': return a - b;
+      case '×': return a * b;
+      case '÷': return b === 0 ? NaN : a / b;
+    }
+    return b;
+  }
+  function calcReset() {
+    calc.display = '0'; calc.acc = null; calc.op = null; calc.waiting = true; calc.expr = ''; calc.error = false;
+    calcRender();
+  }
+  function calcInput(key) {
+    if (/^[0-9]$/.test(key)) {
+      if (calc.error) calcReset();
+      if (calc.waiting) { calc.display = key; calc.waiting = false; }
+      else if (calc.display.replace(/[-.]/g, '').length < 12) calc.display = calc.display === '0' ? key : calc.display + key;
+    } else if (key === '.') {
+      if (calc.error) calcReset();
+      if (calc.waiting) { calc.display = '0.'; calc.waiting = false; }
+      else if (calc.display.indexOf('.') === -1) calc.display += '.';
+    } else if (key === 'AC') {
+      calcReset(); return;
+    } else if (key === '±') {
+      if (calc.display !== '0' && !calc.error && calc.display !== 'Error') {
+        calc.display = calc.display.charAt(0) === '-' ? calc.display.slice(1) : '-' + calc.display;
+      }
+    } else if (key === '%') {
+      if (!calc.error && calc.display !== 'Error') calc.display = calcFormat(parseFloat(calc.display) / 100);
+    } else if (key === 'back') {
+      if (calc.error) { calcReset(); return; }
+      if (!calc.waiting) {
+        calc.display = calc.display.length > 1 ? calc.display.slice(0, -1) : '0';
+        if (calc.display === '-' || calc.display === '') calc.display = '0';
+      }
+    } else if (['+', '−', '×', '÷'].indexOf(key) !== -1) {
+      if (calc.error) return;
+      const val = parseFloat(calc.display);
+      if (calc.op !== null && !calc.waiting) {
+        const r = calcCompute(calc.acc, val, calc.op);
+        if (!isFinite(r)) {
+          calc.error = true; calc.display = 'Error'; calc.expr = ''; calc.acc = null; calc.op = null; calc.waiting = true;
+          calcRender(); return;
+        }
+        calc.acc = r;
+        calc.display = calcFormat(r);
+      } else if (calc.op === null) {
+        calc.acc = val;
+      } else {
+        calc.acc = parseFloat(calc.display);
+      }
+      calc.op = key;
+      calc.waiting = true;
+      calc.expr = calcFormat(calc.acc) + ' ' + key;
+    }
+    calcRender();
+  }
+  function calcEquals() {
+    if (calc.error) { calcReset(); return; }
+    if (calc.op === null) return;
+    const val = parseFloat(calc.display);
+    const a = calc.acc;
+    const r = calcCompute(a, val, calc.op);
+    const exprText = calcFormat(a) + ' ' + calc.op + ' ' + calcFormat(val) + ' =';
+    if (!isFinite(r)) {
+      calc.error = true; calc.display = 'Error'; calc.expr = exprText; calc.acc = null; calc.op = null; calc.waiting = true;
+      calcRender(); return;
+    }
+    calc.expr = exprText;
+    calc.display = calcFormat(r);
+    calc.acc = null; calc.op = null; calc.waiting = true;
+    calcRender();
+  }
+
+  /* ---------------- Timer ---------------- */
+  const RING_C = 2 * Math.PI * 96;
+  const timer = { total: 5 * 60, remaining: 5 * 60, endsAt: null, running: false };
+
+  function timerRemaining() {
+    if (timer.running && timer.endsAt) return Math.max(0, (timer.endsAt - Date.now()) / 1000);
+    return timer.remaining;
+  }
+  function timerFmt(sec) {
+    sec = Math.max(0, Math.ceil(sec));
+    return pad2(Math.floor(sec / 60)) + ':' + pad2(sec % 60);
+  }
+  function renderTimer() {
+    const rem = timerRemaining();
+    $('#timerDigits').textContent = timerFmt(rem);
+    const arc = $('#timerArc');
+    arc.style.strokeDasharray = String(RING_C);
+    const frac = timer.total > 0 ? clamp(rem / timer.total, 0, 1) : 0;
+    arc.style.strokeDashoffset = String(RING_C * (1 - frac));
+    arc.style.opacity = frac <= 0.0005 ? '0' : '1';
+
+    const note = $('#timerNote');
+    if (rem <= 0 && !timer.running) note.textContent = "Time's up · ready for another round";
+    else if (timer.running) note.textContent = Math.ceil(timer.total / 60) + ' minute timer · running';
+    else if (rem < timer.total - 0.5) note.textContent = Math.ceil(timer.total / 60) + ' minute timer · paused';
+    else note.textContent = Math.ceil(timer.total / 60) + ' minutes · ready when you are';
+
+    $$('#timerChips .chip').forEach((c) => c.classList.toggle('sel', Number(c.dataset.min) * 60 === timer.total));
+
+    if (state.screen === 'app-timer') renderPrimary();
+  }
+  function timerToggle() {
+    if (timer.running) {
+      timer.remaining = Math.max(0, (timer.endsAt - Date.now()) / 1000);
+      timer.running = false;
+      timer.endsAt = null;
+    } else {
+      if (timer.remaining <= 0.05) timer.remaining = timer.total;
+      timer.endsAt = Date.now() + timer.remaining * 1000;
+      timer.running = true;
+    }
+    renderTimer();
+  }
+  function timerReset() {
+    timer.remaining = timer.total;
+    timer.running = false;
+    timer.endsAt = null;
+    renderTimer();
+  }
+  function beep() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      [0, 0.22, 0.44].forEach((t) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.value = 880;
+        const t0 = ctx.currentTime + t;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.16, t0 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t0); o.stop(t0 + 0.18);
+      });
+      setTimeout(() => { try { ctx.close(); } catch (e) {} }, 1400);
+    } catch (e) { /* audio unavailable */ }
+  }
+  function timerComplete() {
+    renderTimer();
+    toast("Time's up");
+    beep();
+    try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
+  }
+  function timerPulse() {
+    if (!timer.running) return;
+    const rem = (timer.endsAt - Date.now()) / 1000;
+    if (rem <= 0) {
+      timer.running = false;
+      timer.remaining = 0;
+      timer.endsAt = null;
+      timerComplete();
+      return;
+    }
+    if (state.screen === 'app-timer') renderTimer();
+  }
+
+  /* ---------------- Settings ---------------- */
+  function renderSettings() {
+    const tv = $('#setThemeVal'); if (tv) tv.textContent = state.theme === 'dark' ? 'Dark' : 'Light';
+    const hv = $('#setHzVal'); if (hv) hv.textContent = state.hz === 120 ? '120Hz adaptive' : '60Hz balanced';
+    const sv = $('#setSilentVal'); if (sv) sv.textContent = state.toggles.silent ? 'On' : 'Off';
+  }
+
+  /* ---------------- Navigation ---------------- */
+  const DETAIL_SCREENS = ['app-notes', 'app-note-edit', 'app-calc', 'app-timer', 'app-settings'];
+  const PRIMARY_CFG = {
+    'app-notes': { label: 'New note', icon: 'plus', run: function () { openNoteEditor(null); } },
+    'app-note-edit': { label: 'Save note', icon: null, run: saveNote },
+    'app-calc': { label: '=', icon: null, run: calcEquals },
+    'app-timer': { label: 'Start timer', icon: 'play', run: timerToggle },
+    'app-settings': { label: 'Done', icon: null, run: function () { showScreen('moments'); } }
+  };
+
+  function renderPrimary() {
+    const pb = $('#primaryBtn');
+    if (!pb) return;
+    if (state.screen === 'app-timer') {
+      const rem = timerRemaining();
+      let label, icon;
+      if (timer.running) { label = 'Pause'; icon = 'pause'; }
+      else if (rem <= 0) { label = 'Start again'; icon = 'play'; }
+      else if (rem < timer.total - 0.5) { label = 'Resume'; icon = 'play'; }
+      else { label = 'Start timer'; icon = 'play'; }
+      pb.innerHTML = iconSvg(icon) + '<span>' + label + '</span>';
+      return;
+    }
+    const cfg = PRIMARY_CFG[state.screen];
+    if (!cfg) return;
+    pb.innerHTML = (cfg.icon ? iconSvg(cfg.icon) : '') + '<span>' + cfg.label + '</span>';
+  }
+
+  function showScreen(id) {
+    const target = document.getElementById(id);
+    if (!target) return;
+    state.screen = id;
+    $$('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
+    const isDetail = DETAIL_SCREENS.indexOf(id) !== -1;
+    document.body.classList.toggle('detail-open', isDetail);
+    $('#backdrop').setAttribute('data-atmo', (id === 'today' || isDetail) ? 'scenic' : 'quiet');
+
+    const tabIndex = { today: 0, moments: 1, monitor: 2 }[id];
+    if (tabIndex !== undefined) {
+      $$('.tab').forEach((t, i) => t.setAttribute('aria-selected', i === tabIndex ? 'true' : 'false'));
+      $('#tabPill').style.transform = 'translateX(' + (tabIndex * 100) + '%)';
+    }
+
+    if (isDetail) renderPrimary();
+
+    if (id === 'monitor') renderMonitor();
+    if (id === 'moments' && state.momentsSeg === 'schedule') renderSchedule();
+    if (id === 'app-timer') renderTimer();
+    if (id === 'app-settings') renderSettings();
+    if (id === 'app-notes') renderNotesList();
+    if (id === 'today') renderBattery(false);
+
+    target.scrollTop = 0;
+  }
+
+  function openApp(name) {
+    if (name === 'notes') { showScreen('app-notes'); }
+    else if (name === 'calculator') { showScreen('app-calc'); }
+    else if (name === 'timer') { showScreen('app-timer'); }
+    else if (name === 'settings') { showScreen('app-settings'); }
+  }
+
+  /* ---------------- Spotlight ---------------- */
+  const SPOT_ITEMS = [
+    { title: 'Today', sub: 'Tab · Home & hero', icon: 'today', keys: ['today', 'home', 'uptime', 'battery', 'forecast', 'hero'], run: function () { showScreen('today'); } },
+    { title: 'Moments', sub: 'Tab · Apps & timeline', icon: 'moments', keys: ['moments', 'apps', 'schedule', 'system', 'timeline'], run: function () { showScreen('moments'); setMomentsSeg('apps'); } },
+    { title: 'Monitor', sub: 'Tab · System statistics', icon: 'monitor', keys: ['monitor', 'stats', 'chart', 'performance', 'memory', 'storage', 'cpu'], run: function () { showScreen('monitor'); } },
+    { title: 'Notes', sub: 'App · Write and edit', icon: 'note', keys: ['notes', 'note', 'memo', 'write', 'editor'], run: function () { openApp('notes'); } },
+    { title: 'Calculator', sub: 'App · Four-function math', icon: 'calculator', keys: ['calculator', 'calc', 'math', 'compute'], run: function () { openApp('calculator'); } },
+    { title: 'Timer', sub: 'App · Countdown', icon: 'timer', keys: ['timer', 'countdown', 'alarm', 'clock'], run: function () { openApp('timer'); } },
+    { title: 'Settings', sub: 'App · Appearance & display', icon: 'gear', keys: ['settings', 'about', 'version', 'display', 'appearance', '120hz'], run: function () { openApp('settings'); } },
+    { title: 'Toggle appearance', sub: 'Command · Light / Dark', icon: 'moon', keys: ['theme', 'dark', 'light', 'appearance', 'toggle', 'mode'], run: function () { toggleTheme(); } },
+    { title: 'Toggle Wi-Fi', sub: 'Command · Quick control', icon: 'wifi', keys: ['wifi', 'wireless', 'network', 'toggle'], run: function () { toggleQuick('wifi'); } },
+    { title: 'Toggle Bluetooth', sub: 'Command · Quick control', icon: 'bluetooth', keys: ['bluetooth', 'bt', 'toggle'], run: function () { toggleQuick('bluetooth'); } },
+    { title: 'Toggle Silent mode', sub: 'Command · Quick control', icon: 'silent', keys: ['silent', 'mute', 'bell', 'toggle'], run: function () { toggleQuick('silent'); } },
+    { title: 'New note', sub: 'Command · Notes', icon: 'plus', keys: ['new note', 'write', 'create', 'compose', 'add note'], run: function () { showScreen('app-notes'); openNoteEditor(null); } },
+    { title: 'Start or pause timer', sub: 'Command · Timer', icon: 'play', keys: ['start timer', 'pause timer', 'countdown', 'run timer'], run: function () { showScreen('app-timer'); timerToggle(); } },
+    { title: 'Toggle 120Hz display mode', sub: 'Command · Settings', icon: 'monitor', keys: ['120hz', 'hz', 'refresh', 'display', '120', '60hz'], run: function () { state.hz = state.hz === 120 ? 60 : 120; store.set('nativeos.hz', state.hz); renderSettings(); renderBattery(true); toast(state.hz === 120 ? '120Hz adaptive on' : '60Hz balanced on'); } },
+    { title: 'Refresh dashboard', sub: 'Command · Today', icon: 'refresh', keys: ['refresh', 'reload', 'update', 'dashboard'], run: function () { renderBattery(true); renderMonitor(); toast('Dashboard refreshed'); } }
+  ];
+
+  let spotOpen = false, spotResults = [], spotIndex = 0;
+
+  function filterSpot(q) {
+    q = q.trim().toLowerCase();
+    if (!q) return SPOT_ITEMS.slice(0, 8);
+    const words = q.split(/\s+/);
+    const scored = [];
+    SPOT_ITEMS.forEach((it) => {
+      const title = it.title.toLowerCase();
+      const hay = (it.title + ' ' + it.sub + ' ' + it.keys.join(' ')).toLowerCase();
+      let score = 0;
+      if (title.indexOf(q) === 0) score += 5;
+      else if (title.indexOf(q) !== -1) score += 4;
+      if (it.keys.some((k) => k.toLowerCase().indexOf(q) === 0)) score += 3;
+      else if (hay.indexOf(q) !== -1) score += 1;
+      if (words.every((w) => hay.indexOf(w) !== -1)) score += 1;
+      if (score > 0) scored.push({ it: it, score: score });
+    });
+    return scored.sort((a, b) => b.score - a.score).map((s) => s.it).slice(0, 8);
+  }
+  function renderSpotlight(q) {
+    spotResults = filterSpot(q);
+    const host = $('#spotResults');
+    if (!spotResults.length) {
+      host.innerHTML = '<div class="spot-empty">No results for “' + esc(q) + '”</div>';
+      return;
+    }
+    host.innerHTML = spotResults.map((it, i) =>
+      '<button class="row" data-spot="' + i + '">' +
+      '<span class="row-icon ic" data-icon="' + it.icon + '"></span>' +
+      '<div class="row-main"><div class="row-title">' + esc(it.title) + '</div><div class="row-sub">' + esc(it.sub) + '</div></div>' +
+      '<span class="row-chev ic" data-icon="chevron"></span>' +
+      '</button>'
+    ).join('');
+    hydrateIcons(host);
+    $$('[data-spot]', host).forEach((b) => b.addEventListener('click', () => runSpot(Number(b.dataset.spot))));
+    host.scrollTop = 0;
+  }
+  function runSpot(i) {
+    const it = spotResults[i];
+    if (!it) return;
+    closeSpotlight();
+    setTimeout(() => { try { it.run(); } catch (e) {} }, 50);
+  }
+  function openSpotlight() {
+    spotOpen = true;
+    spotIndex = 0;
+    $('#scrim').classList.add('open');
+    $('#spotlight').classList.add('open');
+    const inp = $('#spotInput');
+    inp.value = '';
+    renderSpotlight('');
+    setTimeout(() => { try { inp.focus(); } catch (e) {} }, 300);
+  }
+  function closeSpotlight() {
+    if (!spotOpen) return;
+    spotOpen = false;
+    $('#scrim').classList.remove('open');
+    $('#spotlight').classList.remove('open');
+    try { $('#spotInput').blur(); } catch (e) {}
+  }
+
+  /* ---------------- Event wiring ---------------- */
+  function wire() {
+    /* Tabs */
+    $$('.tab').forEach((t) => t.addEventListener('click', () => showScreen(t.dataset.tab)));
+
+    /* Today */
+    $('#themeBtn').addEventListener('click', toggleTheme);
+    $$('.quick[data-quick]').forEach((btn) => btn.addEventListener('click', () => toggleQuick(btn.dataset.quick)));
+
+    /* Moments */
+    $$('#momSeg button').forEach((b) => b.addEventListener('click', () => setMomentsSeg(b.dataset.seg)));
+    $('#momBell').addEventListener('click', () => toast('No new notifications'));
+    $('#momCal').addEventListener('click', () => setMomentsSeg('schedule'));
+    $('#momSearchRow').addEventListener('click', openSpotlight);
+    $$('[data-app]').forEach((b) => b.addEventListener('click', () => openApp(b.dataset.app)));
+
+    /* Monitor */
+    $$('#monSeg button').forEach((b) => b.addEventListener('click', () => setMonitorRange(b.dataset.range)));
+    $('#monRefresh').addEventListener('click', () => { renderBattery(true); renderMonitor(); toast('Metrics refreshed'); });
+    $('#monInfo').addEventListener('click', () => toast('Monitor · live sandbox metrics'));
+
+    /* Back buttons */
+    $$('[data-back]').forEach((b) => b.addEventListener('click', () => {
+      if (b.dataset.back === 'app-notes') showScreen('app-notes');
+      else showScreen('moments');
+    }));
+
+    /* Primary capsule */
+    $('#primaryBtn').addEventListener('click', () => {
+      const cfg = PRIMARY_CFG[state.screen];
+      if (cfg) cfg.run();
+    });
+
+    /* Notes editor */
+    $('#noteBody').addEventListener('input', autoGrowBody);
+
+    /* Calculator keys */
+    $$('#calcKeys .key').forEach((k) => k.addEventListener('click', () => calcInput(k.dataset.k)));
+
+    /* Timer */
+    $('#timerReset').addEventListener('click', timerReset);
+    $$('#timerChips .chip').forEach((c) => c.addEventListener('click', () => {
+      timer.total = Number(c.dataset.min) * 60;
+      timer.remaining = timer.total;
+      timer.running = false;
+      timer.endsAt = null;
+      renderTimer();
+    }));
+
+    /* Settings */
+    $('#setTheme').addEventListener('click', toggleTheme);
+    $('#setHz').addEventListener('click', () => {
+      state.hz = state.hz === 120 ? 60 : 120;
+      store.set('nativeos.hz', state.hz);
+      renderSettings();
+      renderBattery(true);
+      toast(state.hz === 120 ? '120Hz adaptive on' : '60Hz balanced on');
+    });
+    $('#setSilent').addEventListener('click', () => toggleQuick('silent'));
+
+    /* Spotlight */
+    $('#searchFab').addEventListener('click', openSpotlight);
+    $('#scrim').addEventListener('click', closeSpotlight);
+    $('#spotGrabber').addEventListener('click', closeSpotlight);
+    $('#spotInput').addEventListener('input', (e) => { spotIndex = 0; renderSpotlight(e.target.value); });
+    $('#spotInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); runSpot(spotIndex); }
+      if (e.key === 'Escape') closeSpotlight();
+    });
+
+    /* Keyboard shortcuts (desktop convenience) */
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && spotOpen) { closeSpotlight(); return; }
+      if (spotOpen) return;
+      if (state.screen === 'app-calc') {
+        const k = e.key;
+        if (/^[0-9.]$/.test(k)) calcInput(k);
+        else if (k === '+') calcInput('+');
+        else if (k === '-') calcInput('−');
+        else if (k === '*') calcInput('×');
+        else if (k === '/') calcInput('÷');
+        else if (k === '=' || k === 'Enter') { e.preventDefault(); calcEquals(); }
+        else if (k === 'Backspace') calcInput('back');
+        else if (k === 'Escape' || k === 'c' || k === 'C') calcInput('AC');
+      }
+    });
+  }
+
+  /* ---------------- Init ---------------- */
+  function init() {
+    hydrateIcons();
+    applyTheme(false);
+    updateQuickUI();
+
+    /* Segmented-control / tab pill geometry */
+    $('#momPill').style.width = 'calc((100% - 4px) / 3)';
+    $('#monPill').style.width = 'calc((100% - 4px) / 2)';
+    $('#tabPill').style.width = 'calc((100% - 8px) / 3)';
+
+    renderNotesList();
+    renderSettings();
+    renderMonitor();
+    renderSchedule();
+    calcRender();
+    renderTimer();
+
+    wire();
+
+    tick();
+    showScreen('today');
+
+    setInterval(tick, 1000);
+    setInterval(timerPulse, 200);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+
+  /* Small public surface for debugging / verification */
+  window.NativeOS = {
+    state: state,
+    showScreen: showScreen,
+    openApp: openApp,
+    openSpotlight: openSpotlight,
+    closeSpotlight: closeSpotlight,
+    toggleTheme: toggleTheme,
+    calcInput: calcInput,
+    calcEquals: calcEquals,
+    timerToggle: timerToggle,
+    timerReset: timerReset,
+    openNoteEditor: openNoteEditor,
+    saveNote: saveNote,
+    setMomentsSeg: setMomentsSeg,
+    setMonitorRange: setMonitorRange,
+    timer: timer,
+    calc: calc
+  };
+})();
+
+</script>
+</body>
+</html>
